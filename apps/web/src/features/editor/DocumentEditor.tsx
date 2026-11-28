@@ -11,7 +11,7 @@ import {
 import type { ReactNode } from 'react';
 import { CommentsPanel } from '../comments/CommentsPanel';
 import { PresencePanel } from '../presence/PresencePanel';
-import styles from '../../styles/workspace.module.css';
+import styles from '../workspace/workspace.module.css';
 import { MarkdownEditor } from './MarkdownEditor';
 import { statusLabels, type useDocumentEditor } from './useDocumentEditor';
 

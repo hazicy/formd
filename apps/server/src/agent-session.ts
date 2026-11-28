@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { toByteArray } from 'base64-js';
 import WebSocket from 'ws';
 import * as Y from 'yjs';
-import type { PresenceUser } from '@formd/core';
+import type { PresenceUser } from '@formd/shared';
 
 type PendingEdit = (error?: string) => void;
 

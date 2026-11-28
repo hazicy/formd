@@ -416,7 +416,7 @@
   "devDependencies": {
     "@types/vscode": "^1.95.0",
     "@types/ws": "^8.18.1",
-    "@formd/core": "workspace:*",
+    "@formd/shared": "workspace:*",
     "@vscode/vsce": "^3.6.0",
     "esbuild": "^0.25.0"
   },

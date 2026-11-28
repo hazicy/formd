@@ -1,7 +1,7 @@
 import { Button } from '../../ui';
 import type { CommentInboxItem, FormdClient } from '@formd/client';
 import { useEffect, useState } from 'react';
-import styles from '../../styles/workspace.module.css';
+import styles from '../workspace/workspace.module.css';
 
 export function CommentInbox({
   client,

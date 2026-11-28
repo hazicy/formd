@@ -1,4 +1,8 @@
-import { MAX_TITLE_LENGTH, type Folder, type DocumentMeta } from '@formd/core';
+import {
+  MAX_TITLE_LENGTH,
+  type Folder,
+  type DocumentMeta,
+} from '@formd/shared';
 
 export interface StoredDocument extends DocumentMeta {
   state: Uint8Array;

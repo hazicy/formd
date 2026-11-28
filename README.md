@@ -9,15 +9,14 @@ Formd 采用 **TypeScript + pnpm monorepo，三个客户端共用一个服务端
 - **HTTP**：Hono 提供文档和文件夹的列表、新建、重命名、移动和删除。服务端校验请求，变更写入 PostgreSQL 后再返回成功。
 - **实时协作**：客户端通过 `/sync/:id` 连接服务端，使用 Yjs 的 `Y.Text` 合并正文编辑。在线成员和光标通过同一个 WebSocket 广播，只存在内存中，不写数据库。
 - **持久化**：服务端通过 `DocumentStore` 保存文档元数据和 Yjs 状态。运行时使用 Drizzle ORM + PostgreSQL，自动化测试使用独立的内存存储。服务端启动时从数据库恢复文档，正文更新合并后异步写入。
-- **部署边界**：当前每个数据库只运行一个服务端实例。PostgreSQL 负责持久化，不负责跨进程同步 Yjs 房间。
+- **部署边界**：当前每个数据库只运行一个服务端实例。PostgreSQL 负责持久化，不负责跨进程同步 Yjs 房间。多实例部署时需要提供 `DocumentSync` 的实现（例如 Redis pub/sub）并传给 `createFormdServer`，目前只有空操作的本地实现。
 
 ### 目录结构
 
 ```text
 apps/
   web/src/
-    features/              editor 编辑与预览、library 文档库、comments 评论、presence 在线成员
-    workspace/             工作区布局与侧栏
+    features/              editor 编辑与预览、library 文档库、comments 评论、presence 在线成员、workspace 工作区布局与侧栏
     ui/                    通用组件
   mobile/src/
     app/                   Expo Router 路由（文档列表与 `note/[id]` 编辑页）
@@ -40,7 +39,9 @@ apps/
       server.ts            组装 HTTP、协作和文档服务，协调关闭顺序
       http.ts              Hono 路由、跨域、请求校验与错误响应
       collaboration.ts     WebSocket 房间、心跳、在线成员与 Yjs 消息
-      documents.ts         文档操作、Yjs 文档生命周期、评论收件箱与持久化写入队列
+      documents.ts         文档操作、Yjs 文档生命周期与持久化写入队列
+      comments.ts          评论收件箱：扫描文档中的评论线程，生成提及与回复
+      sync.ts              多实例同步接口（DocumentSync），默认实现为单实例空操作
       mcp.ts               MCP 服务入口（stdio），向 Agent 暴露文档读写工具
       agent-session.ts     Agent 通过 WebSocket 加入文档并写入 Y.Text 的会话
       storage/
@@ -49,7 +50,7 @@ apps/
         schema.ts          PostgreSQL 文档表定义
     test/                  服务端单元与集成测试、内存存储、浏览器测试服务入口
 packages/
-  core/src/                文档类型、输入校验、在线成员数据类型
+  shared/src/              文档类型、输入校验、在线成员数据类型
   client/src/              跨平台 HTTP API、Yjs 会话、评论和断线重连
   yjs-vscode/src/          VS Code 编辑器与 Y.Text 的增量绑定和撤销
 tests/
@@ -58,9 +59,9 @@ design/
   brand/                   当前品牌标志源文件
 ```
 
-评论保存在文档自身的 Yjs 状态中，随正文同步，没有独立的数据表；`/api/comment-inbox` 由文档服务扫描文档生成提及与回复。MCP 服务和 `AgentSession` 位于服务端包内，但作为独立进程运行，只通过公开的 HTTP 与 WebSocket 接口访问服务端。
+评论保存在文档自身的 Yjs 状态中，随正文同步，没有独立的数据表；`/api/comment-inbox` 由 `comments.ts` 扫描文档生成提及与回复。MCP 服务和 `AgentSession` 位于服务端包内，但作为独立进程运行，只通过公开的 HTTP 与 WebSocket 接口访问服务端。
 
-依赖方向：客户端应用依赖 `packages/client`，共享客户端和服务端均依赖 `packages/core`；VS Code 额外使用 `packages/yjs-vscode`。共享包不反向依赖应用。新增协议与校验放在共享层，新增平台交互放在对应客户端，数据库读写留在服务端。共享包的单元测试与源码同目录，服务端测试放在 `apps/server/test/`。
+依赖方向：客户端应用依赖 `packages/client`，共享客户端和服务端均依赖 `packages/shared`；VS Code 额外使用 `packages/yjs-vscode`。共享包不反向依赖应用。新增协议与校验放在共享层，新增平台交互放在对应客户端，数据库读写留在服务端。共享包的单元测试与源码同目录，服务端测试放在 `apps/server/test/`。
 
 服务端内部，HTTP 路由只调用文档服务，不直接读写数据库；协作层通过文档服务获取 Yjs 文档，并接收更新和删除通知。文档服务负责串行化持久化写入，存储层只负责读写。
 
@@ -95,7 +96,7 @@ pnpm --filter @formd/web run build
 
 ## Expo / React Native
 
-由官方 `create-expo-app` TypeScript 模板创建，目前使用 Expo SDK 58，原生 iOS/Android 使用 Expo Router 路由。共享 `@formd/client` 与 `@formd/core`，原生界面独立实现。
+由官方 `create-expo-app` TypeScript 模板创建，目前使用 Expo SDK 58，原生 iOS/Android 使用 Expo Router 路由。共享 `@formd/client` 与 `@formd/shared`，原生界面独立实现。
 
 ```bash
 # 在一个终端启动后端，并允许局域网设备连接

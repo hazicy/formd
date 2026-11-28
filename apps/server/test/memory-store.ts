@@ -1,4 +1,4 @@
-import type { Folder } from '@formd/core';
+import type { Folder } from '@formd/shared';
 import {
   StorageConflict,
   folderRemoval,

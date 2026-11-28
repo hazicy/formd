@@ -11,10 +11,10 @@ import {
   type PresenceUser,
   type PresenceMember,
   type RelativeSelection,
-} from '@formd/core';
+} from '@formd/shared';
 export * from './presence';
 export * from './comments';
-export * from '@formd/core';
+export * from '@formd/shared';
 export type ConnectionStatus =
   'connecting' | 'connected' | 'offline' | 'deleted' | 'error';
 export class FormdClient {

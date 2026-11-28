@@ -3,14 +3,16 @@ import { createServer } from 'node:http';
 import { createCollaboration } from './collaboration.js';
 import { createHttpApp } from './http.js';
 import { createDocumentService } from './documents.js';
+import type { DocumentSync } from './sync.js';
 import type { DocumentStore } from './storage/index.js';
 
 export async function createFormdServer(
   store: DocumentStore,
   allowedOrigins = ['http://localhost:5173'],
+  sync?: DocumentSync,
 ) {
   const collaboration = createCollaboration();
-  const docs = await createDocumentService(store, collaboration).catch(
+  const docs = await createDocumentService(store, collaboration, sync).catch(
     async (error) => {
       await collaboration.close();
       throw error;

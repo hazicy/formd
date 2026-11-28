@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@formd/client": "workspace:*",
-    "@formd/core": "workspace:*",
+    "@formd/shared": "workspace:*",
     "@hono/node-server": "^2.1.9",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "base64-js": "^1.5.1",

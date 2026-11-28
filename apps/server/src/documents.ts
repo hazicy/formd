@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import * as Y from 'yjs';
-import { DocumentComments, type CommentInboxItem } from '@formd/client';
-import { normalizeTitle, type DocumentMeta } from '@formd/core';
+import { normalizeTitle, type DocumentMeta } from '@formd/shared';
+import { createLocalSync, type DocumentSync } from './sync.js';
 import type { DocumentStore } from './storage/index.js';
+
+const REMOTE_INSTANCE = Symbol('remote-instance');
 
 interface DocumentEvents {
   onUpdate(id: string, update: Uint8Array, origin: unknown): void;
@@ -12,6 +14,7 @@ interface DocumentEvents {
 export async function createDocumentService(
   store: DocumentStore,
   events: DocumentEvents,
+  sync: DocumentSync = createLocalSync(),
 ) {
   const stored = await store.load();
   const metas = new Map<string, DocumentMeta>();
@@ -93,6 +96,7 @@ export async function createDocumentService(
       if (!meta) return;
       meta.updatedAt = new Date().toISOString();
       events.onUpdate(id, update, origin);
+      if (origin !== REMOTE_INSTANCE) sync.publishUpdate(id, update);
       queueSave(id);
     });
   }
@@ -102,6 +106,20 @@ export async function createDocumentService(
     metas.set(meta.id, meta);
     attach(meta.id, doc);
   }
+  sync.subscribe({
+    onUpdate(id, update) {
+      const doc = docs.get(id);
+      if (doc) Y.applyUpdate(doc, update, REMOTE_INSTANCE);
+    },
+    onDelete(id) {
+      if (!metas.has(id)) return;
+      pendingSaves.delete(id);
+      metas.delete(id);
+      events.onDelete(id);
+      docs.get(id)?.destroy();
+      docs.delete(id);
+    },
+  });
   async function add(title: string, content: string, folderId: string | null) {
     const now = new Date().toISOString();
     const meta: DocumentMeta = {
@@ -154,49 +172,18 @@ export async function createDocumentService(
       pendingSaves.delete(id);
       metas.delete(id);
       events.onDelete(id);
+      sync.publishDelete(id);
       docs.get(id)?.destroy();
       docs.delete(id);
       return true;
     });
   }
   return {
-    commentInbox(name: string): CommentInboxItem[] {
-      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const mention = new RegExp(
-        `(?<![a-zA-Z0-9_.+@])@${escaped}(?![\\p{L}\\p{N}_])`,
-        'u',
-      );
-      const items: CommentInboxItem[] = [];
-      for (const [id, doc] of docs) {
-        const meta = metas.get(id);
-        if (!meta) continue;
-        for (const thread of new DocumentComments(doc, () => '').list()) {
-          if (thread.resolved) continue;
-          const latest = thread.messages.at(-1)!;
-          let mentioned: (typeof thread.messages)[number] | undefined;
-          for (const message of thread.messages) {
-            if (message.author.trim() !== name && mention.test(message.body)) {
-              mentioned = message;
-            }
-          }
-          const reply =
-            thread.messages[0].author.trim() === name &&
-            latest.author.trim() !== name;
-          if (!mentioned && !reply) continue;
-          const useReply =
-            reply && (!mentioned || latest.createdAt > mentioned.createdAt);
-          items.push({
-            documentId: id,
-            documentTitle: meta.title,
-            threadId: thread.id,
-            anchor: thread.anchor,
-            reason: useReply ? 'reply' : 'mention',
-            message: useReply ? latest : mentioned!,
-          });
-        }
-      }
-      return items.sort((a, b) => b.message.createdAt - a.message.createdAt);
-    },
+    entries: (): Iterable<[DocumentMeta, Y.Doc]> =>
+      [...metas].flatMap(([id, meta]) => {
+        const doc = docs.get(id);
+        return doc ? [[meta, doc] as [DocumentMeta, Y.Doc]] : [];
+      }),
     list: () =>
       [...metas.values()].sort((a, b) =>
         b.updatedAt.localeCompare(a.updatedAt),
@@ -223,6 +210,7 @@ export async function createDocumentService(
         await write(flushDirty);
       } finally {
         for (const doc of docs.values()) doc.destroy();
+        await sync.close();
         await store.close();
       }
     },
@@ -237,6 +225,6 @@ export type DocumentService = Pick<
   | 'create'
   | 'update'
   | 'remove'
-  | 'commentInbox'
+  | 'entries'
   | 'deleteFolder'
 >;

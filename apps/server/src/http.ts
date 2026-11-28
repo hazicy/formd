@@ -8,8 +8,9 @@ import {
   isDocumentId,
   MAX_CONTENT_LENGTH,
   MAX_TITLE_LENGTH,
-} from '@formd/core';
+} from '@formd/shared';
 import { StorageConflict, type DocumentStore } from './storage/index.js';
+import { buildCommentInbox } from './comments.js';
 import type { DocumentService } from './documents.js';
 
 export function createHttpApp(
@@ -107,7 +108,7 @@ export function createHttpApp(
     const name = c.req.query('name')?.trim();
     if (!name || name.length > 48)
       return c.json({ error: '显示名称无效' }, 400);
-    return c.json(docs.commentInbox(name));
+    return c.json(buildCommentInbox(name, docs.entries()));
   });
   app.post('/api/documents', limitJsonBody, parseJsonBody, async (c) => {
     const {

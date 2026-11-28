@@ -20,7 +20,7 @@ import {
   Ellipsis,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import styles from '../../styles/workspace.module.css';
+import styles from '../workspace/workspace.module.css';
 
 export type LibraryAction = {
   title: string;

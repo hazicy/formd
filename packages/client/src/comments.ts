@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import { validRelativeSelection, type RelativeSelection } from '@formd/core';
+import { validRelativeSelection, type RelativeSelection } from '@formd/shared';
 
 export const MAX_COMMENT_LENGTH = 4000;
 export const COMMENT_REACTIONS = ['👍', '👎', '❤️', '🎉', '😄', '👀'] as const;

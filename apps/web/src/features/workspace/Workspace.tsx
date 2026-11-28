@@ -1,22 +1,19 @@
-import { Button } from '../ui';
+import { Button } from '../../ui';
 import {
   FormdClient,
   type CommentInboxItem,
   type PresenceUser,
 } from '@formd/client';
 import { useEffect, useState } from 'react';
-import { CommentInbox } from '../features/comments/CommentInbox';
-import { DocumentEditor } from '../features/editor/DocumentEditor';
-import { useDocumentEditor } from '../features/editor/useDocumentEditor';
-import {
-  DocumentLibrary,
-  LibraryHeader,
-} from '../features/library/DocumentLibrary';
-import { ActionDialog } from '../features/library/LibraryControls';
-import { useDocumentLibrary } from '../features/library/useDocumentLibrary';
-import { loadProfile, saveProfile } from '../features/presence/profile';
+import { CommentInbox } from '../comments/CommentInbox';
+import { DocumentEditor } from '../editor/DocumentEditor';
+import { useDocumentEditor } from '../editor/useDocumentEditor';
+import { DocumentLibrary, LibraryHeader } from '../library/DocumentLibrary';
+import { ActionDialog } from '../library/LibraryControls';
+import { useDocumentLibrary } from '../library/useDocumentLibrary';
+import { loadProfile, saveProfile } from '../presence/profile';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
-import styles from '../styles/workspace.module.css';
+import styles from './workspace.module.css';
 
 const initialProfile = loadProfile();
 const client = new FormdClient(

@@ -9,7 +9,7 @@ import {
   validPresenceUser,
   validRelativeSelection,
   type PresenceMember,
-} from '@formd/core';
+} from '@formd/shared';
 
 export function createCollaboration() {
   const peers = new Map<string, Set<WebSocket>>();

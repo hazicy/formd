@@ -1,4 +1,4 @@
-import { Button, Input } from '../ui';
+import { Button, Input } from '../../ui';
 import type { Folder, DocumentMeta, PresenceUser } from '@formd/client';
 import {
   SquarePen,
@@ -13,9 +13,9 @@ import {
   EntryMenu,
   FolderTree,
   type EntryCommand,
-} from '../features/library/LibraryControls';
+} from '../library/LibraryControls';
 import { useState } from 'react';
-import styles from '../styles/workspace.module.css';
+import styles from './workspace.module.css';
 
 export function WorkspaceSidebar({
   open,

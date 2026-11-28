@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from 'react';
 import { EntryMenu, type EntryCommand } from './LibraryControls';
 import type { DocumentView, useDocumentLibrary } from './useDocumentLibrary';
-import styles from '../../styles/workspace.module.css';
+import styles from '../workspace/workspace.module.css';
 
 const documentViews = {
   all: { label: '全部文档', empty: '暂无文档', icon: FileText },

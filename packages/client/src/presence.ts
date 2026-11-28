@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import { fromByteArray, toByteArray } from 'base64-js';
-import type { RelativeSelection } from '@formd/core';
+import type { RelativeSelection } from '@formd/shared';
 function encodePosition(text: Y.Text, index: number, association = 0) {
   return fromByteArray(
     Y.encodeRelativePosition(

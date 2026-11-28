@@ -255,9 +255,9 @@ importers:
       '@formd/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@formd/core':
+      '@formd/shared':
         specifier: workspace:*
-        version: link:../../packages/core
+        version: link:../../packages/shared
       '@hono/node-server':
         specifier: ^2.1.9
         version: 2.1.9(hono@4.13.19)
@@ -314,9 +314,9 @@ importers:
         specifier: ^13.6.27
         version: 13.6.33
     devDependencies:
-      '@formd/core':
+      '@formd/shared':
         specifier: workspace:*
-        version: link:../../packages/core
+        version: link:../../packages/shared
       '@types/vscode':
         specifier: ^1.95.0
         version: 1.146.0
@@ -402,7 +402,7 @@ importers:
 
   packages/client:
     dependencies:
-      '@formd/core':
+      '@formd/shared':
         specifier: workspace:*
         version: link:../core
       base64-js:
@@ -412,7 +412,7 @@ importers:
         specifier: ^13.6.27
         version: 13.6.33
 
-  packages/core: {}
+  packages/shared: {}
 
   packages/yjs-vscode:
     dependencies:
