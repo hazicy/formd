@@ -3,7 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
   FormdClient,
   MAX_CONTENT_LENGTH,
-  isNoteId,
+  isDocumentId,
   PRESENCE_COLORS,
 } from '@formd/client';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ const client = new FormdClient(baseUrl.href.replace(/\/$/, ''));
 const name = process.env.FORMD_AGENT_NAME?.trim().slice(0, 48) || 'Formd Agent';
 const sessions = new Map<string, AgentSession>();
 const server = new McpServer({ name: 'formd', version: '0.1.0' });
-const id = z.string().refine(isNoteId).describe('The Formd document ID.');
+const id = z.string().refine(isDocumentId).describe('The Formd document ID.');
 
 function sessionFor(id: string) {
   const previous = sessions.get(id);
@@ -53,7 +53,7 @@ server.registerTool(
     const documents = await client.list();
     return result({
       documents: search
-        ? documents.filter((note) => note.title.toLowerCase().includes(search))
+        ? documents.filter((doc) => doc.title.toLowerCase().includes(search))
         : documents,
     });
   },

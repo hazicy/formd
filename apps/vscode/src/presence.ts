@@ -1,14 +1,14 @@
 import * as vscode from 'vscode';
-import type { VscodeBinding } from '@formd/y-vscode';
+import type { VscodeBinding } from '@formd/yjs-vscode';
 import {
   captureSelection,
   resolveSelection,
-  type NoteSession,
+  type DocumentSession,
   type PresenceMember,
 } from '@formd/client';
 interface Entry {
   uri: vscode.Uri;
-  session: NoteSession;
+  session: DocumentSession;
   binding?: VscodeBinding;
 }
 interface Decorations {

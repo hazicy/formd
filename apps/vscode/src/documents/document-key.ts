@@ -2,31 +2,31 @@ import * as vscode from 'vscode';
 
 export interface DocumentKey {
   server: string;
-  noteId: string;
+  documentId: string;
 }
 
-export function documentKeyString({ server, noteId }: DocumentKey) {
-  return JSON.stringify([server, noteId]);
+export function documentKeyString({ server, documentId }: DocumentKey) {
+  return JSON.stringify([server, documentId]);
 }
 
 export function documentUri(key: DocumentKey, filename: string) {
   return vscode.Uri.from({
     scheme: 'formd',
     authority: Buffer.from(key.server).toString('hex'),
-    path: `/${key.noteId}/${filename}`,
+    path: `/${key.documentId}/${filename}`,
   });
 }
 
 export function keyFromUri(uri: vscode.Uri): DocumentKey | undefined {
-  const [, noteId] = uri.path.split('/');
+  const [, documentId] = uri.path.split('/');
   const server = Buffer.from(uri.authority, 'hex').toString();
   if (
     uri.scheme !== 'formd' ||
-    !/^[a-zA-Z0-9_-]+$/.test(noteId ?? '') ||
+    !/^[a-zA-Z0-9_-]+$/.test(documentId ?? '') ||
     Buffer.from(server).toString('hex') !== uri.authority ||
     !/^https?:\/\//.test(server)
   ) {
     return undefined;
   }
-  return { server, noteId };
+  return { server, documentId };
 }

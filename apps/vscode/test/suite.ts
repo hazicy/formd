@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import * as Y from 'yjs';
 import { DraftStore } from '../src/documents/draft-store.js';
 import { chromium } from '@playwright/test';
-import type { Folder, Note } from '@formd/core';
-import type { NotesView } from '../src/notes-view.js';
+import type { Folder, DocumentMeta } from '@formd/core';
+import type { DocumentsView } from '../src/documents-view.js';
 import type { PresenceController } from '../src/presence.js';
 async function until(
   predicate: () => boolean | Promise<boolean>,
@@ -25,7 +25,7 @@ function verifyDraftRecovery() {
   const remote = new Y.Doc();
   const reopened = new Y.Doc();
   const server = 'http://example.test';
-  const key = { server, noteId: 'note' };
+  const key = { server, documentId: 'doc' };
   try {
     original.getText('content').insert(0, 'base');
     Y.applyUpdate(remote, Y.encodeStateAsUpdate(original));
@@ -67,7 +67,7 @@ export async function run() {
     vscode.ConfigurationTarget.Global,
   );
   const extension = vscode.extensions.getExtension<{
-    notes: NotesView;
+    docs: DocumentsView;
     presence: PresenceController;
   }>('formd-local.formd-vscode');
   assert.ok(extension);
@@ -87,26 +87,26 @@ export async function run() {
   }
   const client = {
     create: (title: string, content: string) =>
-      request<Note>('/api/notes', 'POST', { title, content }),
+      request<DocumentMeta>('/api/documents', 'POST', { title, content }),
     rename: (id: string, title: string) =>
-      request<Note>(`/api/notes/${id}`, 'PATCH', { title }),
-    delete: (id: string) => request(`/api/notes/${id}`, 'DELETE'),
+      request<DocumentMeta>(`/api/documents/${id}`, 'PATCH', { title }),
+    delete: (id: string) => request(`/api/documents/${id}`, 'DELETE'),
   };
-  const note = await client.create('VS Code ↔ Web', 'start\nsecond');
+  const doc = await client.create('VS Code ↔ Web', 'start\nsecond');
   const browser = await chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     headless: true,
   });
   try {
     await vscode.commands.executeCommand('workbench.view.extension.formd');
-    await vscode.commands.executeCommand('formd.refreshNotes');
+    await vscode.commands.executeCommand('formd.refreshDocuments');
     await until(
-      () => api.notes.getChildren().some((n) => n.id === note.id),
-      'Sidebar did not load the fixture note',
+      () => api.docs.getChildren().some((n) => n.id === doc.id),
+      'Sidebar did not load the fixture doc',
     );
-    const item = api.notes.getTreeItem(note);
-    assert.equal(item.contextValue, 'formdNote');
-    assert.equal(item.command?.command, 'formd.openNote');
+    const item = api.docs.getTreeItem(doc);
+    assert.equal(item.contextValue, 'formdDocument');
+    assert.equal(item.command?.command, 'formd.openDocument');
     assert.equal(
       item.command?.title,
       vscode.env.language.toLowerCase() === 'zh-cn'
@@ -120,28 +120,32 @@ export async function run() {
       name: 'Drafts',
       parentId: root.id,
     });
-    const nestedNote = await request<Note>('/api/notes', 'POST', {
-      title: 'Nested note',
-      folderId: child.id,
-    });
-    await vscode.commands.executeCommand('formd.refreshNotes');
-    assert.equal(api.notes.getTreeItem(root).contextValue, 'formdFolder');
-    assert.ok(api.notes.getChildren().some((entry) => entry.id === root.id));
+    const nestedDocument = await request<DocumentMeta>(
+      '/api/documents',
+      'POST',
+      {
+        title: 'Nested doc',
+        folderId: child.id,
+      },
+    );
+    await vscode.commands.executeCommand('formd.refreshDocuments');
+    assert.equal(api.docs.getTreeItem(root).contextValue, 'formdFolder');
+    assert.ok(api.docs.getChildren().some((entry) => entry.id === root.id));
     assert.deepEqual(
-      api.notes.getChildren(root).map((entry) => entry.id),
+      api.docs.getChildren(root).map((entry) => entry.id),
       [child.id],
     );
     assert.deepEqual(
-      api.notes.getChildren(child).map((entry) => entry.id),
-      [nestedNote.id],
+      api.docs.getChildren(child).map((entry) => entry.id),
+      [nestedDocument.id],
     );
     assert.ok(
-      !api.notes.getChildren().some((entry) => entry.id === nestedNote.id),
+      !api.docs.getChildren().some((entry) => entry.id === nestedDocument.id),
     );
-    console.log('PASS Formd sidebar view and note item command');
+    console.log('PASS Formd sidebar view and doc item command');
     const uri = await vscode.commands.executeCommand<vscode.Uri>(
-      'formd.openNote',
-      note,
+      'formd.openDocument',
+      doc,
     );
     assert.ok(uri);
     const document = await vscode.workspace.openTextDocument(uri);
@@ -153,7 +157,7 @@ export async function run() {
         JSON.stringify({ name: 'Web Bob', color: '#b45e46', client: 'web' }),
       ),
     );
-    await page.goto(`${process.env.FORMD_TEST_WEB_URL}/#${note.id}`);
+    await page.goto(`${process.env.FORMD_TEST_WEB_URL}/#${doc.id}`);
     const webEditor = page.getByRole('textbox', { name: 'Markdown 编辑器' });
     const webText = () =>
       webEditor.locator('.cm-line').evaluateAll((lines) =>
@@ -422,29 +426,33 @@ export async function run() {
     await workbenchBrowser.close();
     console.log('PASS native VS Code comments synchronize both ways with Web');
 
-    const moved = await request<Note>(`/api/notes/${note.id}`, 'PATCH', {
-      folderId: child.id,
-    });
-    await vscode.commands.executeCommand('formd.refreshNotes');
+    const moved = await request<DocumentMeta>(
+      `/api/documents/${doc.id}`,
+      'PATCH',
+      {
+        folderId: child.id,
+      },
+    );
+    await vscode.commands.executeCommand('formd.refreshDocuments');
     assert.ok(
-      api.notes.getChildren(child).some((entry) => entry.id === moved.id),
+      api.docs.getChildren(child).some((entry) => entry.id === moved.id),
     );
     assert.equal(
       (
         await vscode.commands.executeCommand<vscode.Uri>(
-          'formd.openNote',
+          'formd.openDocument',
           moved,
         )
       )?.toString(),
       uri.toString(),
     );
     console.log('PASS move preserves the open editor URI');
-    await client.rename(note.id, 'Renamed remotely');
-    await vscode.commands.executeCommand('formd.refreshNotes');
-    assert.equal(api.notes.findNote(note.id)?.title, 'Renamed remotely');
+    await client.rename(doc.id, 'Renamed remotely');
+    await vscode.commands.executeCommand('formd.refreshDocuments');
+    assert.equal(api.docs.findDocument(doc.id)?.title, 'Renamed remotely');
     const sameUri = await vscode.commands.executeCommand<vscode.Uri>(
-      'formd.openNote',
-      { ...note, title: 'Renamed remotely' },
+      'formd.openDocument',
+      { ...doc, title: 'Renamed remotely' },
     );
     assert.equal(
       sameUri.toString(),
@@ -463,14 +471,14 @@ export async function run() {
     );
     await document.save();
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
-    await client.delete(note.id);
-    await vscode.commands.executeCommand('formd.refreshNotes');
-    assert.ok(!api.notes.getChildren().some((n) => n.id === note.id));
+    await client.delete(doc.id);
+    await vscode.commands.executeCommand('formd.refreshDocuments');
+    assert.ok(!api.docs.getChildren().some((n) => n.id === doc.id));
     console.log('PASS close/dispose and sidebar deletion');
 
-    const sharedId = { ...note, id: 'same-note-id', title: 'Server identity' };
+    const sharedId = { ...doc, id: 'same-doc-id', title: 'Server identity' };
     const firstUri = await vscode.commands.executeCommand<vscode.Uri>(
-      'formd.openNote',
+      'formd.openDocument',
       sharedId,
     );
     const firstDocument = await vscode.workspace.openTextDocument(firstUri);
@@ -481,7 +489,7 @@ export async function run() {
       vscode.ConfigurationTarget.Global,
     );
     const secondUri = await vscode.commands.executeCommand<vscode.Uri>(
-      'formd.openNote',
+      'formd.openDocument',
       sharedId,
     );
     const secondDocument = await vscode.workspace.openTextDocument(secondUri);

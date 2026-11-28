@@ -71,12 +71,12 @@
         "title": "%formd.retrySync%"
       },
       {
-        "command": "formd.openNote",
-        "title": "%formd.openNote%"
+        "command": "formd.openDocument",
+        "title": "%formd.openDocument%"
       },
       {
-        "command": "formd.createNote",
-        "title": "%formd.createNote%",
+        "command": "formd.createDocument",
+        "title": "%formd.createDocument%",
         "category": "Formd",
         "icon": "$(add)"
       },
@@ -87,19 +87,19 @@
         "icon": "$(new-folder)"
       },
       {
-        "command": "formd.deleteNote",
-        "title": "%formd.deleteNote%",
+        "command": "formd.deleteDocument",
+        "title": "%formd.deleteDocument%",
         "category": "Formd",
         "icon": "$(trash)"
       },
       {
-        "command": "formd.refreshNotes",
-        "title": "%formd.refreshNotes%",
+        "command": "formd.refreshDocuments",
+        "title": "%formd.refreshDocuments%",
         "icon": "$(refresh)"
       },
       {
-        "command": "formd.renameNote",
-        "title": "%formd.renameNote%",
+        "command": "formd.renameDocument",
+        "title": "%formd.renameDocument%",
         "category": "Formd",
         "icon": "$(edit)"
       },
@@ -149,8 +149,8 @@
         "icon": "$(clear-all)"
       },
       {
-        "command": "formd.moveNote",
-        "title": "%formd.moveNote%",
+        "command": "formd.moveDocument",
+        "title": "%formd.moveDocument%",
         "category": "Formd"
       },
       {
@@ -208,8 +208,8 @@
     "views": {
       "formd": [
         {
-          "id": "formd.notes",
-          "name": "%view.notes%",
+          "id": "formd.documents",
+          "name": "%view.documents%",
           "icon": "media/formd.svg",
           "contextualTitle": "Formd"
         },
@@ -264,23 +264,23 @@
       ],
       "view/title": [
         {
-          "command": "formd.createNote",
-          "when": "view == formd.notes",
+          "command": "formd.createDocument",
+          "when": "view == formd.documents",
           "group": "navigation@1"
         },
         {
           "command": "formd.createFolder",
-          "when": "view == formd.notes",
+          "when": "view == formd.documents",
           "group": "navigation@2"
         },
         {
-          "command": "formd.refreshNotes",
-          "when": "view == formd.notes",
+          "command": "formd.refreshDocuments",
+          "when": "view == formd.documents",
           "group": "navigation@3"
         },
         {
           "command": "formd.configureServer",
-          "when": "view == formd.notes",
+          "when": "view == formd.documents",
           "group": "navigation@4"
         },
         {
@@ -291,48 +291,48 @@
       ],
       "view/item/context": [
         {
-          "command": "formd.createNote",
-          "when": "view == formd.notes && viewItem == formdFolder",
+          "command": "formd.createDocument",
+          "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_create@1"
         },
         {
           "command": "formd.createFolder",
-          "when": "view == formd.notes && viewItem == formdFolder",
+          "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_create@2"
         },
         {
           "command": "formd.openInBrowser",
-          "when": "(view == formd.notes || view == formd.recent) && viewItem == formdNote",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
           "group": "inline@1"
         },
         {
-          "command": "formd.renameNote",
-          "when": "(view == formd.notes || view == formd.recent) && viewItem == formdNote",
+          "command": "formd.renameDocument",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
           "group": "1_modify@1"
         },
         {
-          "command": "formd.deleteNote",
-          "when": "(view == formd.notes || view == formd.recent) && viewItem == formdNote",
+          "command": "formd.deleteDocument",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
           "group": "1_modify@2"
         },
         {
-          "command": "formd.moveNote",
-          "when": "(view == formd.notes || view == formd.recent) && viewItem == formdNote",
+          "command": "formd.moveDocument",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
           "group": "1_modify@3"
         },
         {
           "command": "formd.renameFolder",
-          "when": "view == formd.notes && viewItem == formdFolder",
+          "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_modify@4"
         },
         {
           "command": "formd.moveFolder",
-          "when": "view == formd.notes && viewItem == formdFolder",
+          "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_modify@5"
         },
         {
           "command": "formd.deleteFolder",
-          "when": "view == formd.notes && viewItem == formdFolder",
+          "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_modify@6"
         }
       ],
@@ -409,7 +409,7 @@
   },
   "dependencies": {
     "@formd/client": "workspace:*",
-    "@formd/y-vscode": "workspace:*",
+    "@formd/yjs-vscode": "workspace:*",
     "ws": "^8.18.3",
     "yjs": "^13.6.27"
   },

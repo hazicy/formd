@@ -23,7 +23,11 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { FormdClient, type Note, type NoteSession } from '@formd/client';
+import {
+  FormdClient,
+  type DocumentMeta,
+  type DocumentSession,
+} from '@formd/client';
 import { BackendContext } from '../lib/backend';
 import { ServerSettings } from './ServerSettings';
 
@@ -42,20 +46,20 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
       mounted.current = false;
     };
   }, []);
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const note = notes.find((n) => n.id === id) || null;
+  const doc = docs.find((n) => n.id === id) || null;
   const [title, setTitle] = useState<string | undefined>();
   const [content, setContent] = useState('');
   const [status, setStatus] = useState('connecting');
   const [preview, setPreview] = useState(false);
   const [loading, setLoading] = useState(true);
-  const session = useRef<NoteSession | null>(null);
+  const session = useRef<DocumentSession | null>(null);
   const load = useCallback(() => {
     return client
       .list()
       .then((data) => {
-        if (mounted.current) setNotes(data);
+        if (mounted.current) setDocuments(data);
       })
       .catch((error) => {
         if (mounted.current)
@@ -87,18 +91,20 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     try {
       const created = await client.create();
       if (!mounted.current) return;
-      setNotes((prev) => [created, ...prev]);
-      router.push({ pathname: '/note/[id]', params: { id: created.id } });
+      setDocuments((prev) => [created, ...prev]);
+      router.push({ pathname: '/doc/[id]', params: { id: created.id } });
     } catch (e) {
       if (mounted.current) Alert.alert('创建失败', String(e));
     }
   }
   async function rename() {
-    if (!note || title === undefined || title === note.title) return;
+    if (!doc || title === undefined || title === doc.title) return;
     try {
-      const updated = await client.rename(note.id, title);
+      const updated = await client.rename(doc.id, title);
       setTitle(updated.title);
-      setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+      setDocuments((prev) =>
+        prev.map((n) => (n.id === updated.id ? updated : n)),
+      );
     } catch (e) {
       Alert.alert('保存失败', String(e));
     }
@@ -109,7 +115,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     void load();
   }
   function remove() {
-    if (!note) return;
+    if (!doc) return;
     Alert.alert('删除文档', '删除后无法恢复，是否继续？', [
       { text: '取消', style: 'cancel' },
       {
@@ -117,7 +123,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
         style: 'destructive',
         onPress: () => {
           void client
-            .delete(note.id)
+            .delete(doc.id)
             .then(() => {
               router.replace('/');
               void load();
@@ -127,7 +133,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
       },
     ]);
   }
-  if (id && !note)
+  if (id && !doc)
     return (
       <SafeAreaView style={s.root}>
         <View style={s.header}>
@@ -150,12 +156,12 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
         <View style={s.header}>
           <Pressable
             onPress={() => {
-              if (note) void back();
+              if (doc) void back();
             }}
           >
-            <Text style={s.brand}>{note ? '‹ 文档列表' : 'Formd.'}</Text>
+            <Text style={s.brand}>{doc ? '‹ 文档列表' : 'Formd.'}</Text>
           </Pressable>
-          {!note && Platform.OS === 'android' && (
+          {!doc && Platform.OS === 'android' && (
             <Pressable
               accessibilityRole="button"
               onPress={() => setShowSettings(true)}
@@ -165,23 +171,23 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
           )}
           <Pressable
             onPress={() => {
-              if (note)
+              if (doc)
                 void Share.share({
                   message: content,
-                  title: title ?? note.title,
+                  title: title ?? doc.title,
                 });
               else void create();
             }}
           >
-            <Text style={s.action}>{note ? '导出内容' : '＋ 新建'}</Text>
+            <Text style={s.action}>{doc ? '导出内容' : '＋ 新建'}</Text>
           </Pressable>
         </View>
-        {note ? (
+        {doc ? (
           <>
             <TextInput
               style={s.title}
               accessibilityLabel="文档标题"
-              value={title ?? note.title}
+              value={title ?? doc.title}
               maxLength={160}
               onChangeText={setTitle}
               onBlur={() => void rename()}
@@ -239,7 +245,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
           <>
             <Text style={s.subtitle}>为每一个灵感留一页。</Text>
             <FlatList
-              data={notes}
+              data={docs}
               keyExtractor={(item) => item.id}
               refreshing={loading}
               onRefresh={() => {
@@ -255,7 +261,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
                   style={s.card}
                   onPress={() =>
                     router.push({
-                      pathname: '/note/[id]',
+                      pathname: '/doc/[id]',
                       params: { id: item.id },
                     })
                   }
@@ -270,7 +276,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
           </>
         )}
       </KeyboardAvoidingView>
-      {showSettings && !note && (
+      {showSettings && !doc && (
         <ServerSettings onClose={() => setShowSettings(false)} />
       )}
     </SafeAreaView>

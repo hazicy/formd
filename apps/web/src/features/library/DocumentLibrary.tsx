@@ -1,5 +1,5 @@
 import { Button, Input } from '../../ui';
-import type { Note } from '@formd/client';
+import type { DocumentMeta } from '@formd/client';
 import {
   Clock,
   FileText,
@@ -85,7 +85,7 @@ function LibraryToolbar({
   onViewChange,
   busy,
   onCreateFolder,
-  onCreateNote,
+  onCreateDocument,
   query,
   onQueryChange,
 }: {
@@ -95,7 +95,7 @@ function LibraryToolbar({
   onViewChange: (view: DocumentView) => void;
   busy: boolean;
   onCreateFolder: () => void;
-  onCreateNote: () => void;
+  onCreateDocument: () => void;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
@@ -139,7 +139,7 @@ function LibraryToolbar({
             aria-label="快速新建文档"
             title="新建文档"
             disabled={busy}
-            onClick={onCreateNote}
+            onClick={onCreateDocument}
           >
             <Plus size={18} />
           </Button>
@@ -150,7 +150,7 @@ function LibraryToolbar({
 }
 
 function DocumentTable({
-  notes,
+  docs,
   view,
   folderId,
   query,
@@ -164,7 +164,7 @@ function DocumentTable({
   onManage,
   onDownload,
 }: {
-  notes: Note[];
+  docs: DocumentMeta[];
   view: DocumentView;
   folderId: string | null;
   query: string;
@@ -175,13 +175,13 @@ function DocumentTable({
   folderPath: (id: string) => string;
   onOpen: (id: string) => void;
   onFavorite: (id: string) => void;
-  onManage: (note: Note, command: EntryCommand) => void;
-  onDownload: (note: Note) => void;
+  onManage: (doc: DocumentMeta, command: EntryCommand) => void;
+  onDownload: (doc: DocumentMeta) => void;
 }) {
   const favoriteIds = new Set(favorites);
   const recentOrder = new Map(recent.map((id, index) => [id, index]));
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleNotes = notes.filter(
+  const visibleDocuments = docs.filter(
     (entry) =>
       entry.title.toLowerCase().includes(normalizedQuery) &&
       (!folderId || entry.folderId === folderId) &&
@@ -189,7 +189,7 @@ function DocumentTable({
       (view !== 'recent' || recentOrder.has(entry.id)),
   );
   if (view === 'recent')
-    visibleNotes.sort(
+    visibleDocuments.sort(
       (a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!,
     );
 
@@ -206,7 +206,7 @@ function DocumentTable({
           </tr>
         </thead>
         <tbody>
-          {visibleNotes.map((entry) => (
+          {visibleDocuments.map((entry) => (
             <tr key={entry.id}>
               <td>
                 <Button
@@ -257,7 +257,7 @@ function DocumentTable({
               </td>
             </tr>
           ))}
-          {!visibleNotes.length && (
+          {!visibleDocuments.length && (
             <tr>
               <td className={styles['list-empty']} colSpan={5}>
                 {loading
@@ -279,7 +279,7 @@ export function DocumentLibrary({
   query,
   onQueryChange,
   onOpenSidebar,
-  onOpenNote,
+  onOpenDocument,
   onDownload,
   children,
 }: {
@@ -287,8 +287,8 @@ export function DocumentLibrary({
   query: string;
   onQueryChange: (query: string) => void;
   onOpenSidebar: () => void;
-  onOpenNote: (id: string) => void;
-  onDownload: (note: Note) => void;
+  onOpenDocument: (id: string) => void;
+  onDownload: (doc: DocumentMeta) => void;
   children: ReactNode;
 }) {
   return (
@@ -300,13 +300,13 @@ export function DocumentLibrary({
         onViewChange={library.setView}
         busy={library.busy}
         onCreateFolder={library.createFolder}
-        onCreateNote={library.createNote}
+        onCreateDocument={library.createDocument}
         query={query}
         onQueryChange={onQueryChange}
       />
       {children}
       <DocumentTable
-        notes={library.notes}
+        docs={library.docs}
         query={query}
         view={library.view}
         folderId={library.currentFolderId}
@@ -315,7 +315,7 @@ export function DocumentLibrary({
         favorites={library.favorites}
         recent={library.recent}
         folderPath={library.folderPath}
-        onOpen={onOpenNote}
+        onOpen={onOpenDocument}
         onFavorite={library.toggleFavorite}
         onManage={library.manageEntry}
         onDownload={onDownload}

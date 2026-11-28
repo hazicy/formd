@@ -4,12 +4,12 @@ test('edit with live Markdown, collaborate, export and delete a document', async
   context,
   request,
 }) => {
-  const response = await request.post('http://127.0.0.1:3002/api/notes', {
+  const response = await request.post('http://127.0.0.1:3002/api/documents', {
     data: { title: 'Browser collaboration', content: '# Initial' },
   });
-  const note = await response.json();
+  const doc = await response.json();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/#${note.id}`);
+  await page.goto(`/#${doc.id}`);
   const editor = page.getByRole('textbox', { name: 'Markdown 编辑器' });
   await expect(editor).toBeEnabled();
   await editor.fill('# Browser test\n\n**Shared** ideas.');
@@ -17,7 +17,7 @@ test('edit with live Markdown, collaborate, export and delete a document', async
     'Browser test',
   );
   const second = await context.newPage();
-  await second.goto(`/#${note.id}`);
+  await second.goto(`/#${doc.id}`);
   const otherEditor = second.getByRole('textbox', { name: 'Markdown 编辑器' });
   await expect(otherEditor).toBeEnabled();
   await expect(otherEditor.locator('.md-strong')).toHaveText('Shared');
@@ -27,22 +27,27 @@ test('edit with live Markdown, collaborate, export and delete a document', async
   await expect(editor.getByText('From another window.')).toBeVisible();
   await expect(page.getByRole('button', { name: '分屏' })).toHaveCount(0);
   const title = page.getByRole('textbox', { name: '文档标题' });
-  await title.fill('Shared browser note');
+  await title.fill('Shared browser doc');
   await title.press('Enter');
   await expect(
     page.getByRole('navigation', { name: '最近访问' }).getByRole('button', {
-      name: 'Shared browser note',
+      name: 'Shared browser doc',
       exact: true,
     }),
   ).toBeVisible();
-  const documentRow = page.getByRole('treeitem', { name: 'Shared browser note', exact: true });
-  const documentMenu = page.getByRole('button', { name: '「Shared browser note」的更多操作' });
+  const documentRow = page.getByRole('treeitem', {
+    name: 'Shared browser doc',
+    exact: true,
+  });
+  const documentMenu = page.getByRole('button', {
+    name: '「Shared browser doc」的更多操作',
+  });
   await documentRow.hover();
   await documentMenu.click();
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: '下载 Markdown' }).click();
   expect((await downloadEvent).suggestedFilename()).toBe(
-    'Shared browser note.md',
+    'Shared browser doc.md',
   );
   await page.screenshot({
     path: 'test-results/workspace-desktop.png',
@@ -51,9 +56,7 @@ test('edit with live Markdown, collaborate, export and delete a document', async
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(editor.getByRole('heading', { level: 1 })).toBeVisible();
   await page.getByRole('button', { name: '打开侧栏' }).click();
-  await expect(
-    page.getByRole('tree', { name: '文档库文件树' }),
-  ).toBeVisible();
+  await expect(page.getByRole('tree', { name: '文档库文件树' })).toBeVisible();
   await page.getByRole('button', { name: '关闭侧栏' }).click();
   await page.screenshot({
     path: 'test-results/workspace-mobile.png',
@@ -86,10 +89,10 @@ test('online members, names, colored selections and wrapped/scrolled remote curs
     (_, i) =>
       `${i + 1}. A long collaborative line with several words and 中文文字, wrapping across the editor at narrow widths. Keep writing together.`,
   ).join('\n');
-  const response = await request.post('http://127.0.0.1:3002/api/notes', {
+  const response = await request.post('http://127.0.0.1:3002/api/documents', {
     data: { title: 'Presence and cursors', content },
   });
-  const note = await response.json();
+  const doc = await response.json();
   await page.addInitScript(() =>
     localStorage.setItem(
       'formd.profile',
@@ -97,7 +100,7 @@ test('online members, names, colored selections and wrapped/scrolled remote curs
     ),
   );
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/#${note.id}`);
+  await page.goto(`/#${doc.id}`);
   const first = page.getByRole('textbox', { name: 'Markdown 编辑器' });
   await expect(first).toBeEnabled();
   const second = await context.newPage();
@@ -108,7 +111,7 @@ test('online members, names, colored selections and wrapped/scrolled remote curs
     ),
   );
   await second.setViewportSize({ width: 1440, height: 900 });
-  await second.goto(`/#${note.id}`);
+  await second.goto(`/#${doc.id}`);
   const other = second.getByRole('textbox', { name: 'Markdown 编辑器' });
   await expect(other).toBeEnabled();
   await expect(
@@ -162,7 +165,7 @@ test('online members, names, colored selections and wrapped/scrolled remote curs
   await expect(
     page.getByRole('button', { name: '在线成员 1 人' }),
   ).toBeVisible();
-  await request.delete(`http://127.0.0.1:3002/api/notes/${note.id}`);
+  await request.delete(`http://127.0.0.1:3002/api/documents/${doc.id}`);
 });
 
 test('organize a document in nested folders without changing its link', async ({
@@ -178,8 +181,8 @@ test('organize a document in nested folders without changing its link', async ({
       data: { name: 'Drafts', parentId: parent.id },
     })
   ).json();
-  const note = await (
-    await request.post(`${api}/notes`, {
+  const doc = await (
+    await request.post(`${api}/docs`, {
       data: { title: 'Move this document', content: '# Draft' },
     })
   ).json();
@@ -192,7 +195,7 @@ test('organize a document in nested folders without changing its link', async ({
   });
   expect(duplicate.status()).toBe(409);
 
-  await page.goto(`/#${note.id}`);
+  await page.goto(`/#${doc.id}`);
   const tree = page.getByRole('tree', { name: '文档库文件树' });
   const project = tree.getByRole('treeitem', { name: 'Projects', exact: true });
   await project.focus();
@@ -200,8 +203,12 @@ test('organize a document in nested folders without changing its link', async ({
   await expect(
     tree.getByRole('treeitem', { name: 'Drafts', exact: true }),
   ).toBeVisible();
-  await tree.getByRole('treeitem', { name: 'Move this document', exact: true }).hover();
-  await tree.getByRole('button', { name: '「Move this document」的更多操作' }).click();
+  await tree
+    .getByRole('treeitem', { name: 'Move this document', exact: true })
+    .hover();
+  await tree
+    .getByRole('button', { name: '「Move this document」的更多操作' })
+    .click();
   await page.getByRole('menuitem', { name: '移动到…', exact: true }).click();
   const move = page.getByRole('dialog', { name: '移动文档' });
   await move.getByRole('combobox', { name: '移动文件夹到' }).click();
@@ -215,12 +222,14 @@ test('organize a document in nested folders without changing its link', async ({
   const dialog = page.getByRole('dialog', { name: '删除「Projects」？' });
   await dialog.getByRole('button', { name: '删除', exact: true }).click();
   await expect(project).toHaveCount(0);
-  await expect(tree.getByRole('treeitem', { name: 'Drafts', exact: true })).toBeVisible();
+  await expect(
+    tree.getByRole('treeitem', { name: 'Drafts', exact: true }),
+  ).toBeVisible();
   await expect(location).toHaveCount(0);
   await expect(
     page.getByRole('textbox', { name: 'Markdown 编辑器' }),
   ).toContainText('Draft');
-  await expect(page).toHaveURL(new RegExp(`#${note.id}$`));
+  await expect(page).toHaveURL(new RegExp(`#${doc.id}$`));
   expect(
     (await request.delete(`${api}/folders/${folder.id}`)).ok(),
   ).toBeTruthy();
@@ -231,8 +240,8 @@ test('browse and search the workspace without opening an editor', async ({
   request,
 }) => {
   const api = 'http://127.0.0.1:3002/api';
-  const note = await (
-    await request.post(`${api}/notes`, {
+  const doc = await (
+    await request.post(`${api}/docs`, {
       data: { title: 'Workspace search example', content: '# From the list' },
     })
   ).json();
@@ -248,27 +257,27 @@ test('browse and search the workspace without opening an editor', async ({
     await page.getByRole('button', { name: '打开侧栏' }).click();
     await expect(sidebar).toBeVisible();
     await expect(sidebar.getByRole('button', { name: '首页' })).toBeVisible();
-    await expect(table.getByText(note.title)).toBeVisible();
+    await expect(table.getByText(doc.title)).toBeVisible();
     await search.fill('no matching document');
     await expect(table.getByText('没有匹配的文档')).toBeVisible();
     await search.fill('workspace search');
-    await table.getByRole('button', { name: note.title, exact: true }).click();
+    await table.getByRole('button', { name: doc.title, exact: true }).click();
     await expect(
       page.getByRole('textbox', { name: 'Markdown 编辑器' }),
     ).toContainText('From the list');
     await page.goBack();
-    await expect(table.getByText(note.title)).toBeVisible();
+    await expect(table.getByText(doc.title)).toBeVisible();
     await search.clear();
     await page.getByRole('button', { name: '最近访问', exact: true }).click();
-    await expect(table.getByText(note.title)).toBeVisible();
-    await table.getByRole('button', { name: `收藏 ${note.title}` }).click();
+    await expect(table.getByText(doc.title)).toBeVisible();
+    await table.getByRole('button', { name: `收藏 ${doc.title}` }).click();
     await page.reload();
     await page.getByRole('button', { name: '收藏', exact: true }).click();
-    await expect(table.getByText(note.title)).toBeVisible();
-    await table.getByRole('button', { name: `取消收藏 ${note.title}` }).click();
+    await expect(table.getByText(doc.title)).toBeVisible();
+    await table.getByRole('button', { name: `取消收藏 ${doc.title}` }).click();
     await expect(table.getByText('暂无收藏文档')).toBeVisible();
   } finally {
-    await request.delete(`${api}/notes/${note.id}`);
+    await request.delete(`${api}/docs/${doc.id}`);
   }
 });
 
@@ -278,8 +287,8 @@ test('comments follow text edits, reload, and resolve across clients', async ({
   request,
 }) => {
   const api = 'http://127.0.0.1:3002/api';
-  const note = await (
-    await request.post(`${api}/notes`, {
+  const doc = await (
+    await request.post(`${api}/docs`, {
       data: {
         title: 'Comment anchors',
         content: 'Before\nReview this paragraph\nAfter',
@@ -287,7 +296,7 @@ test('comments follow text edits, reload, and resolve across clients', async ({
     })
   ).json();
   try {
-    await page.goto(`/#${note.id}`);
+    await page.goto(`/#${doc.id}`);
     const editor = page.getByRole('textbox', { name: 'Markdown 编辑器' });
     await expect(editor.getByText('Review this paragraph')).toBeVisible();
     await editor.getByText('Review this paragraph').click();
@@ -300,7 +309,7 @@ test('comments follow text edits, reload, and resolve across clients', async ({
       .fill('Can we expand this?');
     await comments.getByRole('button', { name: '发布评论' }).click();
     const second = await context.newPage();
-    await second.goto(`/#${note.id}`);
+    await second.goto(`/#${doc.id}`);
     await second.getByRole('button', { name: '评论', exact: true }).click();
     const peerComments = second.getByRole('complementary', {
       name: '文档评论',
@@ -331,6 +340,6 @@ test('comments follow text edits, reload, and resolve across clients', async ({
       comments.getByRole('textbox', { name: '回复内容' }),
     ).toBeVisible();
   } finally {
-    await request.delete(`${api}/notes/${note.id}`);
+    await request.delete(`${api}/docs/${doc.id}`);
   }
 });

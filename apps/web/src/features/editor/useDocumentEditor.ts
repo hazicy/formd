@@ -2,8 +2,8 @@ import {
   markdownFilename,
   type CommentInboxItem,
   type FormdClient,
-  type Note,
-  type NoteSession,
+  type DocumentMeta,
+  type DocumentSession,
   type PresenceUser,
   type RelativeSelection,
 } from '@formd/client';
@@ -19,38 +19,41 @@ export const statusLabels = {
 };
 export function useDocumentEditor({
   client,
-  noteId,
-  note,
-  onNoteUpdated,
+  documentId,
+  doc,
+  onDocumentUpdated,
   reportError,
 }: {
   client: FormdClient;
-  noteId: string;
-  note: Note | undefined;
-  onNoteUpdated: (note: Note) => void;
+  documentId: string;
+  doc: DocumentMeta | undefined;
+  onDocumentUpdated: (doc: DocumentMeta) => void;
   reportError: (message: string) => void;
 }) {
   const [documentSize, setDocumentSize] = useState({ length: 0, lines: 1 });
   const [title, setTitle] = useState('');
   const [status, setStatus] = useState<keyof typeof statusLabels>('connecting');
-  const sessionRef = useRef<NoteSession | null>(null);
-  const [activeSession, setActiveSession] = useState<NoteSession | null>(null);
-  const noteSession = activeSession?.id === noteId ? activeSession : null;
+  const sessionRef = useRef<DocumentSession | null>(null);
+  const [activeSession, setActiveSession] = useState<DocumentSession | null>(
+    null,
+  );
+  const documentSession =
+    activeSession?.id === documentId ? activeSession : null;
   const [commentPanel, setCommentPanel] = useState<{
-    noteId: string;
+    documentId: string;
     draft: RelativeSelection | null;
   } | null>(null);
   const [commentTarget, setCommentTarget] = useState<CommentInboxItem | null>(
     null,
   );
   const pendingCommentTarget = useRef<CommentInboxItem | null>(null);
-  const commentsOpen = commentPanel?.noteId === noteId;
+  const commentsOpen = commentPanel?.documentId === documentId;
   const commentDraft = commentsOpen ? commentPanel.draft : null;
   function setCommentDraft(draft: RelativeSelection | null) {
-    setCommentPanel({ noteId, draft });
+    setCommentPanel({ documentId, draft });
   }
   function openInboxComment(item: CommentInboxItem) {
-    setCommentPanel({ noteId: item.noteId, draft: null });
+    setCommentPanel({ documentId: item.documentId, draft: null });
     setCommentTarget(item);
     pendingCommentTarget.current = item;
   }
@@ -64,9 +67,9 @@ export function useDocumentEditor({
   useEffect(() => {
     if (
       !commentTarget ||
-      commentTarget.noteId !== noteSession?.id ||
+      commentTarget.documentId !== documentSession?.id ||
       status !== 'connected' ||
-      noteSession.status !== 'connected'
+      documentSession.status !== 'connected'
     )
       return;
     const frame = requestAnimationFrame(() => {
@@ -75,11 +78,11 @@ export function useDocumentEditor({
       editorRef.current?.locateComment(commentTarget.anchor);
     });
     return () => cancelAnimationFrame(frame);
-  }, [commentTarget, noteSession, status]);
+  }, [commentTarget, documentSession, status]);
   useEffect(() => {
-    if (!noteId) return;
+    if (!documentId) return;
     titleDirty.current = false;
-    const active = client.connect(noteId);
+    const active = client.connect(documentId);
     sessionRef.current = active;
     setActiveSession(active);
     const update = () => {
@@ -92,17 +95,17 @@ export function useDocumentEditor({
       active.destroy();
       sessionRef.current = null;
     };
-  }, [client, noteId]);
+  }, [client, documentId]);
   useEffect(() => {
-    if (!titleDirty.current) setTitle(note?.title || '');
-  }, [note?.title, noteId]);
+    if (!titleDirty.current) setTitle(doc?.title || '');
+  }, [doc?.title, documentId]);
   async function saveTitle() {
-    if (!titleDirty.current || !note) return;
-    const id = note.id;
+    if (!titleDirty.current || !doc) return;
+    const id = doc.id;
     const version = titleVersion.current;
     try {
       const updated = await client.rename(id, title);
-      onNoteUpdated(updated);
+      onDocumentUpdated(updated);
       if (location.hash.slice(1) === id && titleVersion.current === version) {
         titleDirty.current = false;
         setTitle(updated.title);
@@ -112,12 +115,12 @@ export function useDocumentEditor({
     }
   }
   const addComment = useCallback(
-    (draft: RelativeSelection) => setCommentPanel({ noteId, draft }),
-    [noteId],
+    (draft: RelativeSelection) => setCommentPanel({ documentId, draft }),
+    [documentId],
   );
-  async function downloadMarkdown(target: Note) {
+  async function downloadMarkdown(target: DocumentMeta) {
     try {
-      const active = noteSession?.id === target.id ? noteSession : null;
+      const active = documentSession?.id === target.id ? documentSession : null;
       const local =
         active &&
         (active.status === 'connected' || active.status === 'offline');
@@ -136,10 +139,10 @@ export function useDocumentEditor({
       reportError(String(error));
     }
   }
-  const editable = !!note && (status === 'connected' || status === 'offline');
+  const editable = !!doc && (status === 'connected' || status === 'offline');
 
   return {
-    noteSession,
+    documentSession,
     editorRef,
     status,
     editable,
@@ -161,7 +164,9 @@ export function useDocumentEditor({
     openInboxComment,
     clearCommentTarget,
     activeThreadId:
-      commentTarget?.noteId === noteId ? commentTarget.threadId : undefined,
+      commentTarget?.documentId === documentId
+        ? commentTarget.threadId
+        : undefined,
     updatePresence: (user: PresenceUser) => sessionRef.current?.setUser(user),
   };
 }

@@ -26,13 +26,13 @@ const client = new FormdClient(
 
 type WorkspacePage = 'inbox' | 'plugins';
 
-function readNoteId() {
+function readDocumentId() {
   return location.hash.slice(1);
 }
 
 export function Workspace() {
   const [user, setUser] = useState(initialProfile);
-  const [noteId, setNoteId] = useState(readNoteId);
+  const [documentId, setDocumentId] = useState(readDocumentId);
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(
     null,
   );
@@ -43,24 +43,24 @@ export function Workspace() {
   const [toast, setToast] = useState('');
   const library = useDocumentLibrary({
     client,
-    noteId,
-    openNote,
+    documentId,
+    openDocument,
     reportError: setError,
     notify: setToast,
   });
-  const { selectedNote } = library;
+  const { selectedDocument } = library;
   const editor = useDocumentEditor({
     client,
-    noteId,
-    note: selectedNote,
-    onNoteUpdated: library.updateNote,
+    documentId,
+    doc: selectedDocument,
+    onDocumentUpdated: library.updateDocument,
     reportError: setError,
   });
 
   useEffect(() => {
-    const syncNoteId = () => setNoteId(readNoteId());
-    window.addEventListener('hashchange', syncNoteId);
-    return () => window.removeEventListener('hashchange', syncNoteId);
+    const syncDocumentId = () => setDocumentId(readDocumentId());
+    window.addEventListener('hashchange', syncDocumentId);
+    return () => window.removeEventListener('hashchange', syncDocumentId);
   }, []);
   useEffect(() => {
     if (!toast) return;
@@ -68,23 +68,23 @@ export function Workspace() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  function openNote(id: string) {
+  function openDocument(id: string) {
     setWorkspacePage(null);
     editor.clearCommentTarget();
     if (id) location.hash = id;
     else if (location.hash)
       history.pushState(null, '', location.pathname + location.search);
-    setNoteId(id);
+    setDocumentId(id);
     setSidebarOpen(false);
   }
 
   function openPage(page: WorkspacePage) {
-    openNote('');
+    openDocument('');
     setWorkspacePage(page);
   }
 
   function openInboxItem(item: CommentInboxItem) {
-    openNote(item.noteId);
+    openDocument(item.documentId);
     editor.openInboxComment(item);
   }
 
@@ -106,7 +106,7 @@ export function Workspace() {
     </div>
   );
 
-  return (  
+  return (
     <div className={styles.app} data-sidebar-collapsed={sidebarCollapsed}>
       <WorkspaceSidebar
         open={sidebarOpen}
@@ -117,41 +117,41 @@ export function Workspace() {
             setSidebarOpen(false);
           else setSidebarCollapsed(true);
         }}
-        onCreate={library.createNote}
+        onCreate={library.createDocument}
         user={user}
         folders={library.folders}
-        notes={library.notes}
+        docs={library.docs}
         busy={library.busy}
         currentFolderId={library.currentFolderId}
-        activeNoteId={noteId}
+        activeDocumentId={documentId}
         workspacePage={workspacePage}
         onClose={() => setSidebarOpen(false)}
         onHome={() => {
           setQuery('');
           library.chooseFolder(null);
           library.setView('all');
-          openNote('');
+          openDocument('');
         }}
         onInbox={() => openPage('inbox')}
         onPlugins={() => openPage('plugins')}
         onChooseFolder={(id) => {
           library.chooseFolder(id);
-          if (noteId || workspacePage) openNote('');
+          if (documentId || workspacePage) openDocument('');
           else setSidebarOpen(false);
         }}
-        onOpenNote={openNote}
+        onOpenDocument={openDocument}
         onManage={library.manageEntry}
         onDownload={editor.downloadMarkdown}
       />
       <main className={styles.main}>
-        {noteId ? (
+        {documentId ? (
           <DocumentEditor
             editor={editor}
-            noteId={noteId}
-            note={selectedNote}
+            documentId={documentId}
+            doc={selectedDocument}
             folderBreadcrumb={
-              selectedNote?.folderId
-                ? library.folderPath(selectedNote.folderId)
+              selectedDocument?.folderId
+                ? library.folderPath(selectedDocument.folderId)
                 : null
             }
             user={user}
@@ -159,8 +159,8 @@ export function Workspace() {
             busy={library.busy}
             onUserChange={updateProfile}
             onOpenSidebar={openSidebar}
-            onCloseNote={() => openNote('')}
-            onCreateNote={library.createNote}
+            onCloseDocument={() => openDocument('')}
+            onCreateDocument={library.createDocument}
             notify={setToast}
             reportError={setError}
           >
@@ -195,7 +195,7 @@ export function Workspace() {
             query={query}
             onQueryChange={setQuery}
             onOpenSidebar={openSidebar}
-            onOpenNote={openNote}
+            onOpenDocument={openDocument}
             onDownload={editor.downloadMarkdown}
           >
             {errorNotice}

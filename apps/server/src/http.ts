@@ -5,16 +5,16 @@ import { createMiddleware } from 'hono/factory';
 import { randomUUID } from 'node:crypto';
 import {
   isFolderId,
-  isNoteId,
+  isDocumentId,
   MAX_CONTENT_LENGTH,
   MAX_TITLE_LENGTH,
 } from '@formd/core';
-import { StorageConflict, type NoteStore } from './storage/index.js';
-import type { NoteService } from './notes.js';
+import { StorageConflict, type DocumentStore } from './storage/index.js';
+import type { DocumentService } from './documents.js';
 
 export function createHttpApp(
-  notes: NoteService,
-  store: NoteStore,
+  docs: DocumentService,
+  store: DocumentStore,
   allowedOrigins: string[],
 ) {
   const app = new Hono<{ Variables: { jsonBody: Record<string, unknown> } }>();
@@ -98,17 +98,18 @@ export function createHttpApp(
   app.delete('/api/folders/:id', async (c) => {
     const id = c.req.param('id');
     if (!isFolderId(id)) return c.json({ error: '文件夹不存在' }, 404);
-    const parentId = await notes.deleteFolder(id);
+    const parentId = await docs.deleteFolder(id);
     return c.json({ ok: true, parentId });
   });
   app.get('/api/health', (c) => c.json({ ok: true }));
-  app.get('/api/notes', (c) => c.json(notes.list()));
+  app.get('/api/documents', (c) => c.json(docs.list()));
   app.get('/api/comment-inbox', (c) => {
     const name = c.req.query('name')?.trim();
-    if (!name || name.length > 48) return c.json({ error: '显示名称无效' }, 400);
-    return c.json(notes.commentInbox(name));
+    if (!name || name.length > 48)
+      return c.json({ error: '显示名称无效' }, 400);
+    return c.json(docs.commentInbox(name));
   });
-  app.post('/api/notes', limitJsonBody, parseJsonBody, async (c) => {
+  app.post('/api/documents', limitJsonBody, parseJsonBody, async (c) => {
     const {
       title = '未命名文档',
       content = '',
@@ -122,16 +123,16 @@ export function createHttpApp(
     ) {
       return c.json({ error: '标题或正文格式错误，正文最多 100 万字符' }, 400);
     }
-    return c.json(await notes.create(title, content, folderId), 201);
+    return c.json(await docs.create(title, content, folderId), 201);
   });
-  app.use('/api/notes/:id', async (c, next) => {
+  app.use('/api/documents/:id', async (c, next) => {
     const id = c.req.param('id');
-    if (!isNoteId(id) || !notes.has(id)) {
+    if (!isDocumentId(id) || !docs.has(id)) {
       return c.json({ error: '文档不存在' }, 404);
     }
     await next();
   });
-  app.patch('/api/notes/:id', limitJsonBody, parseJsonBody, async (c) => {
+  app.patch('/api/documents/:id', limitJsonBody, parseJsonBody, async (c) => {
     const { title, folderId } = c.get('jsonBody');
     if (
       (title === undefined && folderId === undefined) ||
@@ -140,19 +141,19 @@ export function createHttpApp(
     ) {
       return c.json({ error: '无效的标题或目录' }, 400);
     }
-    const note = await notes.update(c.req.param('id'), {
+    const doc = await docs.update(c.req.param('id'), {
       ...(title === undefined ? {} : { title }),
       ...(folderId === undefined ? {} : { folderId }),
     });
-    return note ? c.json(note) : c.json({ error: '文档不存在' }, 404);
+    return doc ? c.json(doc) : c.json({ error: '文档不存在' }, 404);
   });
-  app.get('/api/notes/:id', (c) => {
-    const doc = notes.getDoc(c.req.param('id'));
+  app.get('/api/documents/:id', (c) => {
+    const doc = docs.getDoc(c.req.param('id'));
     if (!doc) return c.json({ error: '文档不存在' }, 404);
     return c.json({ content: doc.getText('content').toString() });
   });
-  app.delete('/api/notes/:id', async (c) => {
-    const deleted = await notes.remove(c.req.param('id'));
+  app.delete('/api/documents/:id', async (c) => {
+    const deleted = await docs.remove(c.req.param('id'));
     return deleted
       ? c.json({ ok: true })
       : c.json({ error: '文档不存在' }, 404);

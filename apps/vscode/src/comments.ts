@@ -4,13 +4,13 @@ import {
   captureCommentAnchor,
   resolveSelection,
   type CommentMessage,
-  type NoteSession,
+  type DocumentSession,
 } from '@formd/client';
-import type { VscodeBinding } from '@formd/y-vscode';
+import type { VscodeBinding } from '@formd/yjs-vscode';
 
 interface Entry {
   uri: vscode.Uri;
-  session: NoteSession;
+  session: DocumentSession;
   binding?: VscodeBinding;
 }
 

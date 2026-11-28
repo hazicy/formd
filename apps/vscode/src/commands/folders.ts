@@ -1,0 +1,66 @@
+import * as vscode from 'vscode';
+import type { Folder } from '@formd/client';
+import { pickDestination } from '../folder-picker.js';
+import type { CommandContext } from './context.js';
+
+export function registerFolderCommands(ctx: CommandContext) {
+  const { register, client, tree } = ctx;
+  register<Folder>('formd.createFolder', async (folder) => {
+    const target = client();
+    const name = await vscode.window.showInputBox({
+      prompt: folder?.id
+        ? vscode.l10n.t('Create folder in “{0}”', folder.name)
+        : vscode.l10n.t('Create a folder at the root'),
+      placeHolder: vscode.l10n.t('Folder name'),
+      validateInput: (value) =>
+        value.trim() ? undefined : vscode.l10n.t('Enter a folder name'),
+    });
+    if (!name?.trim()) return;
+    await target.createFolder(name.trim(), folder?.id);
+    await tree.refresh();
+  });
+  register<Folder>('formd.renameFolder', async (folder) => {
+    if (!folder?.id) return;
+    const target = client();
+    const name = (
+      await vscode.window.showInputBox({
+        prompt: vscode.l10n.t('Rename Formd folder'),
+        value: folder.name,
+        validateInput: (value) =>
+          value.trim() ? undefined : vscode.l10n.t('Enter a folder name'),
+      })
+    )?.trim();
+    if (!name || name === folder.name) return;
+    await target.updateFolder(folder.id, { name });
+    await tree.refresh();
+  });
+  register<Folder>('formd.moveFolder', async (folder) => {
+    if (!folder?.id) return;
+    const target = client();
+    const destination = await pickDestination(
+      target,
+      folder.parentId,
+      folder.id,
+    );
+    if (!destination) return;
+    await target.updateFolder(folder.id, { parentId: destination.id });
+    await tree.refresh();
+  });
+  register<Folder>('formd.deleteFolder', async (folder) => {
+    if (!folder?.id) return;
+    const target = client();
+    if (
+      (await vscode.window.showWarningMessage(
+        vscode.l10n.t(
+          'Delete the folder “{0}”? Its contents will move up one level. Conflicting folder names will be numbered.',
+          folder.name,
+        ),
+        { modal: true },
+        vscode.l10n.t('Delete'),
+      )) !== vscode.l10n.t('Delete')
+    )
+      return;
+    await target.deleteFolder(folder.id);
+    await tree.refresh();
+  });
+}

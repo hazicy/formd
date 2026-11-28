@@ -57,9 +57,9 @@ export function CommentInbox({
       {!!items?.length && (
         <ul>
           {items.map((item) => (
-            <li key={`${item.noteId}:${item.threadId}`}>
+            <li key={`${item.documentId}:${item.threadId}`}>
               <Button onClick={() => onOpen(item)}>
-                <strong>{item.noteTitle}</strong>
+                <strong>{item.documentTitle}</strong>
                 <span>
                   {item.message.author} ·{' '}
                   {item.reason === 'mention' ? '@了你' : '回复了你'}

@@ -1,6 +1,6 @@
 import { runTests } from '@vscode/test-electron';
 import { createFormdServer } from '../../server/src/server.js';
-import { createMemoryNoteStore } from '../../server/test/memory-store.js';
+import { createMemoryDocumentStore } from '../../server/test/memory-store.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname, join } from 'node:path';
@@ -13,12 +13,12 @@ const root = resolve(import.meta.dirname, '../../..');
 const temp = mkdtempSync(join(tmpdir(), 'formd-vscode-test-'));
 const webUrl = 'http://127.0.0.1:5175';
 async function fixtureServer(content: string) {
-  const store = createMemoryNoteStore();
+  const store = createMemoryDocumentStore();
   const doc = new Y.Doc();
   doc.getText('content').insert(0, content);
   const now = new Date().toISOString();
   await store.upsert({
-    id: 'same-note-id',
+    id: 'same-doc-id',
     title: 'Server identity',
     folderId: null,
     createdAt: now,
@@ -88,7 +88,7 @@ try {
       '--disable-extensions',
       '--disable-workspace-trust',
       '--skip-welcome',
-      '--skip-release-notes',
+      '--skip-release-docs',
       '--locale',
       process.env.VSCODE_TEST_LOCALE || 'en',
       '--no-sandbox',

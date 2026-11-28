@@ -15,7 +15,7 @@
 
 设置 `formd.serverUrl`（默认 `http://localhost:3001`）与 Web 连接同一个后端。设置 `formd.webUrl`（默认 `http://localhost:5173`）用于浏览器打开文档。
 
-正文通过 `@formd/y-vscode` 双向增量绑定到 Y.Text，**无需保存**，未保存状态也能和 Web 实时协作。支持多光标编辑、离线会话重连和当前客户端的 Yjs 撤销/重做（Cmd/Ctrl+Z，macOS Cmd+Shift+Z / 其他平台 Ctrl+Y）。远端更新应用时继续输入会重算增量，避免覆盖本地文字。
+正文通过 `@formd/yjs-vscode` 双向增量绑定到 Y.Text，**无需保存**，未保存状态也能和 Web 实时协作。支持多光标编辑、离线会话重连和当前客户端的 Yjs 撤销/重做（Cmd/Ctrl+Z，macOS Cmd+Shift+Z / 其他平台 Ctrl+Y）。远端更新应用时继续输入会重算增量，避免覆盖本地文字。
 
 Ctrl/Cmd+S 只确认编辑器保存状态，不会再次把整篇旧快照写回共享文档。标题修改后刷新列表；打开中的文档保留原 URI，避免重复绑定。
 

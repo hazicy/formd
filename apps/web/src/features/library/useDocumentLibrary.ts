@@ -1,4 +1,4 @@
-import type { Folder, FormdClient, Note } from '@formd/client';
+import type { Folder, FormdClient, DocumentMeta } from '@formd/client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EntryCommand, LibraryAction } from './LibraryControls';
 export type DocumentView = 'all' | 'recent' | 'favorites';
@@ -16,18 +16,18 @@ function readStoredIds(key: string): string[] {
 
 export function useDocumentLibrary({
   client,
-  noteId,
-  openNote,
+  documentId,
+  openDocument,
   reportError,
   notify,
 }: {
   client: FormdClient;
-  noteId: string;
-  openNote: (id: string) => void;
+  documentId: string;
+  openDocument: (id: string) => void;
   reportError: (message: string) => void;
   notify: (message: string) => void;
 }) {
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const refreshVersion = useRef(0);
   const [folderId, setFolderId] = useState<string | null>(null);
@@ -49,17 +49,17 @@ export function useDocumentLibrary({
   const [busy, setBusy] = useState(false);
   const currentFolder = folders.find((folder) => folder.id === folderId);
   const currentFolderId = currentFolder?.id ?? null;
-  const selectedNote = notes.find((note) => note.id === noteId);
-  const openedNoteId = selectedNote?.id;
+  const selectedDocument = docs.find((doc) => doc.id === documentId);
+  const openedDocumentId = selectedDocument?.id;
   useEffect(() => {
-    if (openedNoteId)
+    if (openedDocumentId)
       setRecent((previous) =>
-        [openedNoteId, ...previous.filter((id) => id !== openedNoteId)].slice(
-          0,
-          100,
-        ),
+        [
+          openedDocumentId,
+          ...previous.filter((id) => id !== openedDocumentId),
+        ].slice(0, 100),
       );
-  }, [openedNoteId]);
+  }, [openedDocumentId]);
   function toggleFavorite(id: string) {
     setFavorites((previous) =>
       previous.includes(id)
@@ -128,7 +128,7 @@ export function useDocumentLibrary({
       ]);
       if (version === refreshVersion.current) {
         setFolders(directories);
-        setNotes(data);
+        setDocuments(data);
         reportError('');
       }
       return data;
@@ -146,26 +146,28 @@ export function useDocumentLibrary({
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  function createNote() {
+  function createDocument() {
     void runMutation(async () => {
       const created = await client.create(
         undefined,
         undefined,
         currentFolderId,
       );
-      setNotes((entries) => [created, ...entries]);
-      openNote(created.id);
+      setDocuments((entries) => [created, ...entries]);
+      openDocument(created.id);
     });
   }
-  function deleteNote(target: Note) {
+  function deleteDocument(target: DocumentMeta) {
     void runMutation(async () => {
       await client.delete(target.id);
-      setNotes((entries) => entries.filter((entry) => entry.id !== target.id));
+      setDocuments((entries) =>
+        entries.filter((entry) => entry.id !== target.id),
+      );
       if (location.hash.slice(1) === target.id)
-        openNote(notes.find((entry) => entry.id !== target.id)?.id ?? '');
+        openDocument(docs.find((entry) => entry.id !== target.id)?.id ?? '');
     });
   }
-  function manageEntry(entry: Folder | Note, command: EntryCommand) {
+  function manageEntry(entry: Folder | DocumentMeta, command: EntryCommand) {
     if ('parentId' in entry) {
       manageFolder(entry, command);
       return;
@@ -191,7 +193,7 @@ export function useDocumentLibrary({
       setAction({
         title: `删除「${entry.title}」？`,
         description: '此操作无法撤销。',
-        run: () => deleteNote(entry),
+        run: () => deleteDocument(entry),
       });
     }
   }
@@ -239,9 +241,9 @@ export function useDocumentLibrary({
   }
 
   return {
-    notes,
+    docs,
     folders,
-    selectedNote,
+    selectedDocument,
     currentFolder,
     currentFolderId,
     chooseFolder: setFolderId,
@@ -255,12 +257,12 @@ export function useDocumentLibrary({
     toggleFavorite,
     manageEntry,
     createFolder,
-    createNote,
+    createDocument,
     refresh,
     action,
     dismissAction: () => setAction(null),
-    updateNote: (updated: Note) =>
-      setNotes((entries) =>
+    updateDocument: (updated: DocumentMeta) =>
+      setDocuments((entries) =>
         entries.map((entry) => (entry.id === updated.id ? updated : entry)),
       ),
   };

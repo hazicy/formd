@@ -2,27 +2,27 @@ import { getRequestListener } from '@hono/node-server';
 import { createServer } from 'node:http';
 import { createCollaboration } from './collaboration.js';
 import { createHttpApp } from './http.js';
-import { createNoteService } from './notes.js';
-import type { NoteStore } from './storage/index.js';
+import { createDocumentService } from './documents.js';
+import type { DocumentStore } from './storage/index.js';
 
 export async function createFormdServer(
-  store: NoteStore,
+  store: DocumentStore,
   allowedOrigins = ['http://localhost:5173'],
 ) {
   const collaboration = createCollaboration();
-  const notes = await createNoteService(store, collaboration).catch(
+  const docs = await createDocumentService(store, collaboration).catch(
     async (error) => {
       await collaboration.close();
       throw error;
     },
   );
-  const app = createHttpApp(notes, store, allowedOrigins);
+  const app = createHttpApp(docs, store, allowedOrigins);
   const server = createServer(getRequestListener(app.fetch));
   collaboration.bind(
     server,
-    notes.getDoc,
+    docs.getDoc,
     allowedOrigins,
-    notes.confirmPersistence,
+    docs.confirmPersistence,
   );
 
   async function shutdown() {
@@ -34,7 +34,7 @@ export async function createFormdServer(
         : Promise.resolve();
       await Promise.all([httpClosed, collaboration.close()]);
     } finally {
-      await notes.close();
+      await docs.close();
     }
   }
 

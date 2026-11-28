@@ -13,7 +13,7 @@
     "dev:mobile": "pnpm --filter @formd/mobile run start",
     "build": "pnpm --filter @formd/web run build && pnpm --filter @formd/server run build && pnpm --filter formd-vscode run build",
     "typecheck": "pnpm -r --filter \"./apps/**\" --filter \"./packages/**\" --if-present run typecheck",
-    "test": "tsx --test packages/core/src/*.test.ts packages/y-vscode/src/*.test.ts apps/server/src/*.test.ts",
+    "test": "tsx --test packages/core/src/*.test.ts packages/yjs-vscode/src/*.test.ts apps/server/test/*.test.ts",
     "package:vscode": "pnpm --filter formd-vscode run package",
     "test:e2e": "playwright test",
     "format": "prettier --write .",

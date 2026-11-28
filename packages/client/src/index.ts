@@ -1,11 +1,11 @@
 import * as Y from 'yjs';
-import { NoteComments, type CommentInboxItem } from './comments';
+import { DocumentComments, type CommentInboxItem } from './comments';
 import { fromByteArray, toByteArray } from 'base64-js';
 import {
   createGuestUser,
   validPresenceUser,
   validRelativeSelection,
-  type Note,
+  type DocumentMeta,
   type Folder,
   type ExcerptReplaced,
   type PresenceUser,
@@ -37,13 +37,16 @@ export class FormdClient {
     }
     return response.json() as Promise<T>;
   }
-  list(): Promise<Note[]> {
-    return this.request('/api/notes');
+  list(): Promise<DocumentMeta[]> {
+    return this.request('/api/documents');
   }
   readContent(id: string): Promise<{ content: string }> {
-    return this.request(`/api/notes/${encodeURIComponent(id)}`);
+    return this.request(`/api/documents/${encodeURIComponent(id)}`);
   }
-  commentInbox(name: string, signal?: AbortSignal): Promise<CommentInboxItem[]> {
+  commentInbox(
+    name: string,
+    signal?: AbortSignal,
+  ): Promise<CommentInboxItem[]> {
     return this.request(`/api/comment-inbox?${new URLSearchParams({ name })}`, {
       signal,
     });
@@ -52,25 +55,25 @@ export class FormdClient {
     title = '未命名文档',
     content = '',
     folderId: string | null = null,
-  ): Promise<Note> {
-    return this.request('/api/notes', {
+  ): Promise<DocumentMeta> {
+    return this.request('/api/documents', {
       method: 'POST',
       body: JSON.stringify({ title, content, folderId }),
     });
   }
-  rename(id: string, title: string): Promise<Note> {
-    return this.request(`/api/notes/${encodeURIComponent(id)}`, {
+  rename(id: string, title: string): Promise<DocumentMeta> {
+    return this.request(`/api/documents/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ title }),
     });
   }
   delete(id: string): Promise<{ ok: boolean }> {
-    return this.request(`/api/notes/${encodeURIComponent(id)}`, {
+    return this.request(`/api/documents/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
   }
-  move(id: string, folderId: string | null): Promise<Note> {
-    return this.request(`/api/notes/${encodeURIComponent(id)}`, {
+  move(id: string, folderId: string | null): Promise<DocumentMeta> {
+    return this.request(`/api/documents/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ folderId }),
     });
@@ -98,16 +101,16 @@ export class FormdClient {
       method: 'DELETE',
     });
   }
-  connect(id: string, user = this.user): NoteSession {
-    return new NoteSession(this.baseUrl, id, user);
+  connect(id: string, user = this.user): DocumentSession {
+    return new DocumentSession(this.baseUrl, id, user);
   }
 }
 export type PersistenceStatus = 'saving' | 'saved' | 'failed';
 
-export class NoteSession {
+export class DocumentSession {
   readonly doc = new Y.Doc();
   readonly text = this.doc.getText('content');
-  readonly comments = new NoteComments(this.doc, () => this.user.name);
+  readonly comments = new DocumentComments(this.doc, () => this.user.name);
   members: readonly PresenceMember[] = [];
   connectionId = '';
   user: PresenceUser;

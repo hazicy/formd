@@ -8,17 +8,31 @@ Formd 采用 **TypeScript + pnpm monorepo，三个客户端共用一个服务端
 
 - **HTTP**：Hono 提供文档和文件夹的列表、新建、重命名、移动和删除。服务端校验请求，变更写入 PostgreSQL 后再返回成功。
 - **实时协作**：客户端通过 `/sync/:id` 连接服务端，使用 Yjs 的 `Y.Text` 合并正文编辑。在线成员和光标通过同一个 WebSocket 广播，只存在内存中，不写数据库。
-- **持久化**：服务端通过 `NoteStore` 保存文档元数据和 Yjs 状态。运行时使用 Drizzle ORM + PostgreSQL，自动化测试使用独立的内存存储。服务端启动时从数据库恢复文档，正文更新合并后异步写入。
+- **持久化**：服务端通过 `DocumentStore` 保存文档元数据和 Yjs 状态。运行时使用 Drizzle ORM + PostgreSQL，自动化测试使用独立的内存存储。服务端启动时从数据库恢复文档，正文更新合并后异步写入。
 - **部署边界**：当前每个数据库只运行一个服务端实例。PostgreSQL 负责持久化，不负责跨进程同步 Yjs 房间。
 
 ### 目录结构
 
 ```text
 apps/
-  web/src/                 Vite + React：编辑、预览、搜索与导出
-  mobile/src/              Expo + React Native：路由和移动端编辑界面
-  vscode/src/              扩展入口、文档视图、在线成员
-  vscode/test/             VS Code 扩展宿主集成测试
+  web/src/
+    features/              editor 编辑与预览、library 文档库、comments 评论、presence 在线成员
+    workspace/             工作区布局与侧栏
+    ui/                    通用组件
+  mobile/src/
+    app/                   Expo Router 路由（文档列表与 `note/[id]` 编辑页）
+    components/            工作区界面与服务器设置
+    lib/                   后端地址配置、Yjs 加密随机数适配
+  vscode/
+    src/
+      extension.ts         扩展入口：创建会话、视图并注册命令
+      commands/            命令注册（comments / documents / folders / editor / settings）
+      documents/           虚拟文件系统、会话管理、本地草稿
+      documents-view.ts    文档树视图
+      recent-view.ts       最近打开视图
+      comments.ts          VS Code 评论线程与 Yjs 评论同步
+      presence.ts          在线成员、光标与跟随
+    test/                  VS Code 扩展宿主集成测试
   server/
     drizzle.config.ts      Drizzle Kit 数据库结构配置
     src/
@@ -26,21 +40,27 @@ apps/
       server.ts            组装 HTTP、协作和文档服务，协调关闭顺序
       http.ts              Hono 路由、跨域、请求校验与错误响应
       collaboration.ts     WebSocket 房间、心跳、在线成员与 Yjs 消息
-      notes.ts             文档操作、Yjs 文档生命周期与持久化写入队列
+      documents.ts         文档操作、Yjs 文档生命周期、评论收件箱与持久化写入队列
+      mcp.ts               MCP 服务入口（stdio），向 Agent 暴露文档读写工具
+      agent-session.ts     Agent 通过 WebSocket 加入文档并写入 Y.Text 的会话
       storage/
         index.ts           文档存储接口
         postgres.ts        Drizzle 存储实现
         schema.ts          PostgreSQL 文档表定义
-    test/                  内存存储与浏览器测试服务入口
+    test/                  服务端单元与集成测试、内存存储、浏览器测试服务入口
 packages/
   core/src/                文档类型、输入校验、在线成员数据类型
-  client/src/              跨平台 HTTP API、Yjs 会话和断线重连
-  y-vscode/src/            VS Code 编辑器与 Y.Text 的增量绑定和撤销
+  client/src/              跨平台 HTTP API、Yjs 会话、评论和断线重连
+  yjs-vscode/src/          VS Code 编辑器与 Y.Text 的增量绑定和撤销
 tests/
   e2e/                     Playwright 浏览器端到端测试
+design/
+  brand/                   当前品牌标志源文件
 ```
 
-依赖方向：客户端应用依赖 `packages/client`，共享客户端和服务端均依赖 `packages/core`；VS Code 额外使用 `packages/y-vscode`。共享包不反向依赖应用。新增协议与校验放在共享层，新增平台交互放在对应客户端，数据库读写留在服务端。单元测试及服务端集成测试与源码同目录。
+评论保存在文档自身的 Yjs 状态中，随正文同步，没有独立的数据表；`/api/comment-inbox` 由文档服务扫描文档生成提及与回复。MCP 服务和 `AgentSession` 位于服务端包内，但作为独立进程运行，只通过公开的 HTTP 与 WebSocket 接口访问服务端。
+
+依赖方向：客户端应用依赖 `packages/client`，共享客户端和服务端均依赖 `packages/core`；VS Code 额外使用 `packages/yjs-vscode`。共享包不反向依赖应用。新增协议与校验放在共享层，新增平台交互放在对应客户端，数据库读写留在服务端。共享包的单元测试与源码同目录，服务端测试放在 `apps/server/test/`。
 
 服务端内部，HTTP 路由只调用文档服务，不直接读写数据库；协作层通过文档服务获取 Yjs 文档，并接收更新和删除通知。文档服务负责串行化持久化写入，存储层只负责读写。
 
@@ -110,7 +130,7 @@ pnpm exec expo export --platform ios --platform android --output-dir dist
 
 设置 `formd.serverUrl` 指向与 Web 相同的后端，`formd.webUrl` 指向 Web 客户端地址。文档使用 `formd:` 虚拟文件系统，保留 VS Code 原生 Markdown 编辑体验；预览使用 VS Code 的「打开侧边预览」。
 
-**正文逐次编辑实时同步，无需 Ctrl/Cmd+S 或 Auto Save**。实现位于 [`packages/y-vscode`](packages/y-vscode/README.md)，参考 y-monaco 的增量绑定方式，并处理 VS Code 编辑 API 的异步版本冲突。远端修改以局部 TextEdit 应用，多光标编辑按 offset 写入 Y.Text。Cmd/Ctrl+Z 和协作重做命令只撤销当前绑定的本地修改。保存仅确认缓冲区状态，不会用旧的全文快照覆盖合并结果。支持远端成员/光标/选区显示，以及当前文档内的成员定位与跟随。
+**正文逐次编辑实时同步，无需 Ctrl/Cmd+S 或 Auto Save**。实现位于 [`packages/yjs-vscode`](packages/yjs-vscode/README.md)，参考 y-monaco 的增量绑定方式，并处理 VS Code 编辑 API 的异步版本冲突。远端修改以局部 TextEdit 应用，多光标编辑按 offset 写入 Y.Text。Cmd/Ctrl+Z 和协作重做命令只撤销当前绑定的本地修改。保存仅确认缓冲区状态，不会用旧的全文快照覆盖合并结果。支持远端成员/光标/选区显示，以及当前文档内的成员定位与跟随。
 
 ```bash
 pnpm run package:vscode
@@ -148,7 +168,7 @@ pnpm run test:e2e
 # 如果本机已有 Chrome，可使用 PLAYWRIGHT_CHANNEL=chrome pnpm run test:e2e
 ```
 
-集成测试使用临时数据目录与真实 HTTP/WebSocket，覆盖文档 CRUD、两客户端并发修改收敛、断线编辑重连、服务重启恢复、删除通知和输入校验。y-vscode 绑定测试还覆盖异步编辑期间输入、相同字符并发插入、多光标 UTF-16 offset、独立撤销/重做和绑定释放。`pnpm run test:vscode` 使用独立临时用户目录启动 VS Code 扩展宿主及真实浏览器，验证侧栏、未保存输入实时同步、并发合并、双端成员与选区、相对位置、成员跟随/停止、离开清理、保存和重命名后的稳定绑定；默认下载测试 VS Code，可设置 `VSCODE_EXECUTABLE_PATH` 使用已有可执行文件，`PLAYWRIGHT_CHANNEL=chrome` 使用已有 Chrome。
+集成测试使用临时数据目录与真实 HTTP/WebSocket，覆盖文档 CRUD、两客户端并发修改收敛、断线编辑重连、服务重启恢复、删除通知和输入校验。yjs-vscode 绑定测试还覆盖异步编辑期间输入、相同字符并发插入、多光标 UTF-16 offset、独立撤销/重做和绑定释放。`pnpm run test:vscode` 使用独立临时用户目录启动 VS Code 扩展宿主及真实浏览器，验证侧栏、未保存输入实时同步、并发合并、双端成员与选区、相对位置、成员跟随/停止、离开清理、保存和重命名后的稳定绑定；默认下载测试 VS Code，可设置 `VSCODE_EXECUTABLE_PATH` 使用已有可执行文件，`PLAYWRIGHT_CHANNEL=chrome` 使用已有 Chrome。
 
 浏览器测试使用 3002/5174 端口与 `.tmp/e2e-data`，覆盖双窗口编辑、预览、重命名、导出、窄屏侧栏和删除通知。
 
@@ -156,14 +176,14 @@ pnpm run test:e2e
 
 ## API 与配置
 
-| 接口                    | 用途                         |
-| ----------------------- | ---------------------------- |
-| `GET /api/health`       | 健康检查                     |
-| `GET /api/notes`        | 列出文档元数据               |
-| `POST /api/notes`       | 创建 `{ title, content }`    |
-| `PATCH /api/notes/:id`  | 修改 `{ title }`             |
-| `DELETE /api/notes/:id` | 删除文档并通知已连接客户端   |
-| `WS /sync/:id`          | Base64 编码的 Yjs 二进制更新 |
+| 接口                        | 用途                         |
+| --------------------------- | ---------------------------- |
+| `GET /api/health`           | 健康检查                     |
+| `GET /api/documents`        | 列出文档元数据               |
+| `POST /api/documents`       | 创建 `{ title, content }`    |
+| `PATCH /api/documents/:id`  | 修改 `{ title }`             |
+| `DELETE /api/documents/:id` | 删除文档并通知已连接客户端   |
+| `WS /sync/:id`              | Base64 编码的 Yjs 二进制更新 |
 
 后端从进程环境读取 `PORT`（3001）、`HOST`（127.0.0.1）、`DATABASE_URL`（PostgreSQL 连接串）、`ALLOWED_ORIGINS`（逗号分隔）。服务端命令从工作目录加载 `.env`（可参考配置示例），shell 中已设置的变量优先。不同 Web 地址需加入 `ALLOWED_ORIGINS`，例如局域网 Web 开发地址。生产环境前端和服务端需使用 HTTPS/WSS。
 
@@ -184,7 +204,13 @@ pnpm run test:e2e
 ```json
 {
   "command": "pnpm",
-  "args": ["--dir", "/absolute/path/to/formd", "exec", "tsx", "apps/server/src/mcp.ts"],
+  "args": [
+    "--dir",
+    "/absolute/path/to/formd",
+    "exec",
+    "tsx",
+    "apps/server/src/mcp.ts"
+  ],
   "env": {
     "FORMD_API_URL": "http://localhost:3001",
     "FORMD_AGENT_NAME": "My Agent"

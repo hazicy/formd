@@ -1,21 +1,21 @@
 import * as vscode from 'vscode';
-import type { Note } from '@formd/client';
+import type { DocumentMeta } from '@formd/client';
 
-type RecentNote = Note & { visitedAt: number };
+type RecentDocument = DocumentMeta & { visitedAt: number };
 
 export class RecentView
-  implements vscode.TreeDataProvider<RecentNote>, vscode.Disposable
+  implements vscode.TreeDataProvider<RecentDocument>, vscode.Disposable
 {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
-  private readonly view: vscode.TreeView<RecentNote>;
-  private records: Record<string, RecentNote[]>;
+  private readonly view: vscode.TreeView<RecentDocument>;
+  private records: Record<string, RecentDocument[]>;
 
   constructor(
     private readonly state: vscode.Memento,
     private readonly server: () => string,
   ) {
-    this.records = state.get('formd.recentNotes', {});
+    this.records = state.get('formd.recentDocuments', {});
     this.view = vscode.window.createTreeView('formd.recent', {
       treeDataProvider: this,
     });
@@ -26,42 +26,42 @@ export class RecentView
     return this.server().replace(/\/+$/, '');
   }
 
-  getChildren(): RecentNote[] {
+  getChildren(): RecentDocument[] {
     return this.records[this.key] ?? [];
   }
 
-  getTreeItem(note: RecentNote): vscode.TreeItem {
-    const item = new vscode.TreeItem(note.title);
-    item.id = note.id;
-    item.contextValue = 'formdNote';
+  getTreeItem(doc: RecentDocument): vscode.TreeItem {
+    const item = new vscode.TreeItem(doc.title);
+    item.id = doc.id;
+    item.contextValue = 'formdDocument';
     item.iconPath = new vscode.ThemeIcon('markdown');
     item.tooltip = vscode.l10n.t(
       '{0}\nVisited {1}',
-      note.title,
-      new Date(note.visitedAt).toLocaleString(vscode.env.language),
+      doc.title,
+      new Date(doc.visitedAt).toLocaleString(vscode.env.language),
     );
     item.command = {
-      command: 'formd.openNote',
+      command: 'formd.openDocument',
       title: vscode.l10n.t('Open Document'),
-      arguments: [note],
+      arguments: [doc],
     };
     return item;
   }
 
-  visit(note: Note) {
+  visit(doc: DocumentMeta) {
     this.records[this.key] = [
-      { ...note, visitedAt: Date.now() },
-      ...this.getChildren().filter((item) => item.id !== note.id),
+      { ...doc, visitedAt: Date.now() },
+      ...this.getChildren().filter((item) => item.id !== doc.id),
     ].slice(0, 20);
     this.save();
   }
 
-  reconcile(server: string, notes: Note[]) {
+  reconcile(server: string, docs: DocumentMeta[]) {
     const key = server.replace(/\/+$/, '');
-    const byId = new Map(notes.map((note) => [note.id, note]));
+    const byId = new Map(docs.map((doc) => [doc.id, doc]));
     this.records[key] = (this.records[key] ?? [])
-      .filter((note) => byId.has(note.id))
-      .map((note) => ({ ...note, ...byId.get(note.id)! }));
+      .filter((doc) => byId.has(doc.id))
+      .map((doc) => ({ ...doc, ...byId.get(doc.id)! }));
     this.save();
   }
 
@@ -80,8 +80,8 @@ export class RecentView
   private save() {
     this.refresh();
     void this.state
-      .update('formd.recentNotes', this.records)
-      .then(undefined, (error) => console.error('Formd recent notes:', error));
+      .update('formd.recentDocuments', this.records)
+      .then(undefined, (error) => console.error('Formd recent docs:', error));
   }
 
   dispose() {

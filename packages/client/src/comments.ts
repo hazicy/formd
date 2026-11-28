@@ -18,8 +18,8 @@ export interface CommentThread {
 }
 
 export interface CommentInboxItem {
-  noteId: string;
-  noteTitle: string;
+  documentId: string;
+  documentTitle: string;
   threadId: string;
   anchor: RelativeSelection;
   reason: 'mention' | 'reply';
@@ -42,7 +42,7 @@ function validMessage(value: unknown): value is CommentMessage {
   );
 }
 
-export class NoteComments {
+export class DocumentComments {
   private readonly originals = new WeakMap<CommentMessage, CommentMessage>();
   private readonly edits = new WeakMap<CommentMessage, CommentMessage>();
   private readonly threads: Y.Map<Y.Map<unknown>>;

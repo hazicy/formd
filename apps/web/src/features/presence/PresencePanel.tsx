@@ -4,7 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Users, Check, X } from 'lucide-react';
 import {
   PRESENCE_COLORS,
-  type NoteSession,
+  type DocumentSession,
   type PresenceUser,
 } from '@formd/client';
 export function PresencePanel({
@@ -12,7 +12,7 @@ export function PresencePanel({
   user,
   onUserChange,
 }: {
-  session: NoteSession;
+  session: DocumentSession;
   user: PresenceUser;
   onUserChange: (user: PresenceUser) => void;
 }) {

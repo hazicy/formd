@@ -1,5 +1,5 @@
 export * from './presence';
-export interface Note {
+export interface DocumentMeta {
   id: string;
   title: string;
   folderId: string | null;
@@ -11,7 +11,7 @@ export const MAX_CONTENT_LENGTH = 1_000_000;
 export function normalizeTitle(value: string): string {
   return value.trim().slice(0, MAX_TITLE_LENGTH) || '未命名文档';
 }
-export function isNoteId(value: string): boolean {
+export function isDocumentId(value: string): boolean {
   return /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 }
 export function markdownFilename(title: string): string {

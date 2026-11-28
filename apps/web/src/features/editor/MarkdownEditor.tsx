@@ -24,7 +24,7 @@ import {
   captureCommentAnchor,
   resolveSelection,
   type ExcerptReplaced,
-  type NoteSession,
+  type DocumentSession,
   type PresenceMember,
   type RelativeSelection,
 } from '@formd/client';
@@ -166,7 +166,7 @@ const editing = (readOnly: boolean) => [
 export const MarkdownEditor = forwardRef<
   MarkdownEditorHandle,
   {
-    session: NoteSession;
+    session: DocumentSession;
     readOnly: boolean;
     onDocumentSizeChange: (size: { length: number; lines: number }) => void;
     onComment: (anchor: RelativeSelection) => void;

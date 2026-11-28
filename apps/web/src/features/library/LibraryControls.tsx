@@ -11,7 +11,7 @@ import {
 } from '../../ui';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
-import type { Folder, Note } from '@formd/client';
+import type { Folder, DocumentMeta } from '@formd/client';
 import {
   ChevronDown,
   ChevronRight,
@@ -140,9 +140,9 @@ export function EntryMenu({
 
 export function FolderTree({
   folders,
-  notes,
+  docs,
   selected,
-  activeNote,
+  activeDocument,
   hidden,
   busy,
   onManage,
@@ -151,20 +151,20 @@ export function FolderTree({
   onDownload,
 }: {
   folders: Folder[];
-  notes: Note[];
-  activeNote: string;
+  docs: DocumentMeta[];
+  activeDocument: string;
   hidden: boolean;
   busy: boolean;
-  onManage: (entry: Folder | Note, command: EntryCommand) => void;
+  onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onOpen: (id: string) => void;
-  onDownload: (note: Note) => void;
+  onDownload: (doc: DocumentMeta) => void;
   selected: string | null;
   onChoose: (id: string) => void;
 }) {
   const data = useMemo(() => {
-    const items = new Map<string, Folder | Note>([[ROOT, ROOT_FOLDER]]);
+    const items = new Map<string, Folder | DocumentMeta>([[ROOT, ROOT_FOLDER]]);
     const children = new Map<string, string[]>();
-    for (const entry of [...folders, ...notes]) {
+    for (const entry of [...folders, ...docs]) {
       items.set(entry.id, entry);
       const parent =
         ('parentId' in entry ? entry.parentId : entry.folderId) ?? ROOT;
@@ -173,9 +173,9 @@ export function FolderTree({
       children.set(parent, siblings);
     }
     return { items, children };
-  }, [folders, notes]);
+  }, [folders, docs]);
 
-  const tree = useTree<Folder | Note>({
+  const tree = useTree<Folder | DocumentMeta>({
     rootItemId: ROOT,
     getItemName: (item) => {
       const entry = item.getItemData();
@@ -210,9 +210,9 @@ export function FolderTree({
             {...props}
             key={item.getId()}
             aria-current={
-              activeNote === item.getId()
+              activeDocument === item.getId()
                 ? 'page'
-                : !activeNote && selected === item.getId()
+                : !activeDocument && selected === item.getId()
                   ? 'location'
                   : undefined
             }

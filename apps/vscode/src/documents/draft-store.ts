@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import * as Y from 'yjs';
-import type { NoteSession } from '@formd/client';
+import type { DocumentSession } from '@formd/client';
 import { documentKeyString, type DocumentKey } from './document-key.js';
 
 export class DraftStore {
@@ -47,12 +47,12 @@ export class DraftStore {
       mode: 0o600,
     });
     renameSync(path + '.tmp', path);
-    const index = join(directory, 'note.json');
+    const index = join(directory, 'doc.json');
     if (filename && !existsSync(index)) {
       const temporary = join(directory, this.writer + '.json.tmp');
       writeFileSync(
         temporary,
-        JSON.stringify({ server: key.server, id: key.noteId, filename }),
+        JSON.stringify({ server: key.server, id: key.documentId, filename }),
         {
           mode: 0o600,
         },
@@ -65,13 +65,13 @@ export class DraftStore {
     if (!existsSync(this.root)) return [];
     return readdirSync(this.root, { withFileTypes: true }).flatMap((entry) => {
       if (!entry.isDirectory()) return [];
-      const index = join(this.root, entry.name, 'note.json');
+      const index = join(this.root, entry.name, 'doc.json');
       if (!existsSync(index)) return [];
-      const note = JSON.parse(readFileSync(index, 'utf8'));
-      return note.server === server &&
-        typeof note.id === 'string' &&
-        typeof note.filename === 'string'
-        ? [{ key: { server, noteId: note.id }, filename: note.filename }]
+      const doc = JSON.parse(readFileSync(index, 'utf8'));
+      return doc.server === server &&
+        typeof doc.id === 'string' &&
+        typeof doc.filename === 'string'
+        ? [{ key: { server, documentId: doc.id }, filename: doc.filename }]
         : [];
     });
   }
@@ -102,7 +102,7 @@ export class SessionDraft {
   constructor(
     private readonly store: DraftStore,
     private readonly key: DocumentKey,
-    private readonly session: NoteSession,
+    private readonly session: DocumentSession,
     private readonly filename: string,
     private readonly onAvailable: () => void,
     private readonly report: (

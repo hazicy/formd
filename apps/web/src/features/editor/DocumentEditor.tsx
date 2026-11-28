@@ -1,5 +1,5 @@
 import { Button, Input } from '../../ui';
-import type { Note, PresenceUser } from '@formd/client';
+import type { DocumentMeta, PresenceUser } from '@formd/client';
 import {
   BookOpen,
   ChevronRight,
@@ -17,37 +17,37 @@ import { statusLabels, type useDocumentEditor } from './useDocumentEditor';
 
 export function DocumentEditor({
   editor,
-  noteId,
-  note,
+  documentId,
+  doc,
   folderBreadcrumb,
   user,
   loading,
   busy,
   onUserChange,
   onOpenSidebar,
-  onCloseNote,
-  onCreateNote,
+  onCloseDocument,
+  onCreateDocument,
   notify,
   reportError,
   children,
 }: {
   editor: ReturnType<typeof useDocumentEditor>;
-  noteId: string;
-  note: Note | undefined;
+  documentId: string;
+  doc: DocumentMeta | undefined;
   folderBreadcrumb: string | null;
   user: PresenceUser;
   loading: boolean;
   busy: boolean;
   onUserChange: (profile: PresenceUser) => void;
   onOpenSidebar: () => void;
-  onCloseNote: () => void;
-  onCreateNote: () => void;
+  onCloseDocument: () => void;
+  onCreateDocument: () => void;
   notify: (message: string) => void;
   reportError: (message: string) => void;
   children: ReactNode;
 }) {
   const {
-    noteSession,
+    documentSession,
     editorRef,
     status,
     editable,
@@ -67,7 +67,7 @@ export function DocumentEditor({
     if (commentsOpen) closeComments();
     else setCommentDraft(null);
   }
-  async function shareNote() {
+  async function shareDocument() {
     try {
       await navigator.clipboard.writeText(location.href);
       notify('协作链接已复制');
@@ -87,7 +87,7 @@ export function DocumentEditor({
           >
             <Menu size={18} />
           </Button>
-          <Button onClick={onCloseNote}>文档库</Button>
+          <Button onClick={onCloseDocument}>文档库</Button>
           {folderBreadcrumb !== null && (
             <>
               <ChevronRight size={13} />
@@ -96,15 +96,15 @@ export function DocumentEditor({
           )}
         </div>
         <div className={styles.actions}>
-          {note && noteSession && (
+          {doc && documentSession && (
             <PresencePanel
-              key={noteId}
-              session={noteSession}
+              key={documentId}
+              session={documentSession}
               user={user}
               onUserChange={onUserChange}
             />
           )}
-          {note && (
+          {doc && (
             <>
               <span
                 className={styles.status}
@@ -131,7 +131,7 @@ export function DocumentEditor({
               <Button
                 aria-label="分享文档"
                 className={styles.primary}
-                onClick={shareNote}
+                onClick={shareDocument}
               >
                 <Share2 size={14} />
                 <span className={styles.label}>分享文档</span>
@@ -141,7 +141,7 @@ export function DocumentEditor({
         </div>
       </header>
       {children}
-      {note ? (
+      {doc ? (
         <>
           {(status === 'deleted' ||
             status === 'error' ||
@@ -168,21 +168,21 @@ export function DocumentEditor({
                   }}
                 />
               </div>
-              {noteSession && (
+              {documentSession && (
                 <MarkdownEditor
-                  key={noteId}
+                  key={documentId}
                   ref={editorRef}
-                  session={noteSession}
+                  session={documentSession}
                   readOnly={!editable}
                   onDocumentSizeChange={setDocumentSize}
                   onComment={addComment}
                 />
               )}
             </div>
-            {noteSession && commentsOpen && (
+            {documentSession && commentsOpen && (
               <CommentsPanel
-                key={`comments-${noteId}`}
-                session={noteSession}
+                key={`comments-${documentId}`}
+                session={documentSession}
                 editable={editable}
                 draft={commentDraft}
                 activeThreadId={activeThreadId}
@@ -210,7 +210,7 @@ export function DocumentEditor({
           <Button
             className={styles.primary}
             disabled={busy}
-            onClick={onCreateNote}
+            onClick={onCreateDocument}
           >
             <Plus size={16} />
             新建文档

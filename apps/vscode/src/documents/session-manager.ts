@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import { VscodeBinding } from '@formd/y-vscode';
-import type { NoteSession, FormdClient } from '@formd/client';
+import { VscodeBinding } from '@formd/yjs-vscode';
+import type { DocumentSession, FormdClient } from '@formd/client';
 import { SessionDraft, type DraftStore } from './draft-store.js';
 
 import {
@@ -11,7 +11,7 @@ import {
 
 interface Entry {
   key: DocumentKey;
-  session: NoteSession;
+  session: DocumentSession;
   uri: vscode.Uri;
   mtime: number;
   draft: SessionDraft;
@@ -57,7 +57,7 @@ export class DocumentSessions implements vscode.Disposable {
         throw vscode.FileSystemError.FileExists(existing.uri);
       return existing;
     }
-    const session = this.client(key.server).connect(key.noteId);
+    const session = this.client(key.server).connect(key.documentId);
     const draft = new SessionDraft(
       this.drafts,
       key,
@@ -108,7 +108,7 @@ export class DocumentSessions implements vscode.Disposable {
     entry.unsubscribe = unsubscribeStatus;
     return entry;
   }
-  async ready(session: NoteSession) {
+  async ready(session: DocumentSession) {
     if (session.status === 'connected') return;
     if (session.status === 'deleted' || session.status === 'error')
       throw vscode.FileSystemError.Unavailable(

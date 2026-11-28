@@ -304,9 +304,9 @@ importers:
       '@formd/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@formd/y-vscode':
+      '@formd/yjs-vscode':
         specifier: workspace:*
-        version: link:../../packages/y-vscode
+        version: link:../../packages/yjs-vscode
       ws:
         specifier: ^8.18.3
         version: 8.23.0
@@ -414,7 +414,7 @@ importers:
 
   packages/core: {}
 
-  packages/y-vscode:
+  packages/yjs-vscode:
     dependencies:
       yjs:
         specifier: ^13.6.27

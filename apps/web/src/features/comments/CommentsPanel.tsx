@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   MAX_COMMENT_LENGTH,
   resolveSelection,
-  type NoteSession,
+  type DocumentSession,
   type RelativeSelection,
 } from '@formd/client';
 import styles from './CommentsPanel.module.css';
@@ -16,7 +16,7 @@ export function CommentsPanel({
   onDraftChange,
   onLocate,
 }: {
-  session: NoteSession;
+  session: DocumentSession;
   activeThreadId?: string;
   editable: boolean;
   draft: RelativeSelection | null;

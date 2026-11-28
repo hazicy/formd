@@ -95,12 +95,12 @@
   font-weight: 600;
   padding: var(--space-4) var(--space-2) var(--space-2);
 }
-.notes {
+.docs {
   overflow-y: auto;
   min-height: 0;
   flex: 1;
 }
-.note,
+.doc,
 .tree-item {
   width: 100%;
   min-height: calc(var(--control-height) + var(--space-1));
@@ -111,13 +111,13 @@
   color: var(--color-secondary);
   font-size: var(--text-md);
 }
-.note.active,
+.doc.active,
 .tree-item[aria-current] {
   background: var(--color-accent-subtle);
   color: var(--color-link);
   font-weight: 600;
 }
-.note span {
+.doc span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -602,7 +602,7 @@
   position: relative;
 }
 
-.tree-entry-row :is(.tree-item, .note) {
+.tree-entry-row :is(.tree-item, .doc) {
   padding-inline-end: calc(var(--control-height) + var(--space-1));
 }
 

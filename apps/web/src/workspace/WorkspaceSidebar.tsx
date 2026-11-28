@@ -1,5 +1,5 @@
 import { Button, Input } from '../ui';
-import type { Folder, Note, PresenceUser } from '@formd/client';
+import type { Folder, DocumentMeta, PresenceUser } from '@formd/client';
 import {
   SquarePen,
   FileText,
@@ -23,10 +23,10 @@ export function WorkspaceSidebar({
   recent,
   user,
   folders,
-  notes,
+  docs,
   busy,
   currentFolderId,
-  activeNoteId,
+  activeDocumentId,
   workspacePage,
   onClose,
   onToggle,
@@ -35,7 +35,7 @@ export function WorkspaceSidebar({
   onInbox,
   onPlugins,
   onChooseFolder,
-  onOpenNote,
+  onOpenDocument,
   onManage,
   onDownload,
 }: {
@@ -44,10 +44,10 @@ export function WorkspaceSidebar({
   recent: string[];
   user: PresenceUser;
   folders: Folder[];
-  notes: Note[];
+  docs: DocumentMeta[];
   busy: boolean;
   currentFolderId: string | null;
-  activeNoteId: string;
+  activeDocumentId: string;
   workspacePage: 'inbox' | 'plugins' | null;
   onClose: () => void;
   onToggle: () => void;
@@ -56,20 +56,20 @@ export function WorkspaceSidebar({
   onInbox: () => void;
   onPlugins: () => void;
   onChooseFolder: (id: string) => void;
-  onOpenNote: (id: string) => void;
-  onManage: (entry: Folder | Note, command: EntryCommand) => void;
-  onDownload: (note: Note) => void;
+  onOpenDocument: (id: string) => void;
+  onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
+  onDownload: (doc: DocumentMeta) => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
   const searchingSidebar = Boolean(normalizedQuery);
   const searchResults = searchingSidebar
-    ? notes.filter((entry) =>
+    ? docs.filter((entry) =>
         entry.title.toLowerCase().includes(normalizedQuery),
       )
     : [];
-  const notesById = new Map(notes.map((note) => [note.id, note]));
+  const documentsById = new Map(docs.map((doc) => [doc.id, doc]));
 
   return (
     <>
@@ -127,14 +127,14 @@ export function WorkspaceSidebar({
             />
           </div>
         )}
-        <Button className={styles.note} disabled={busy} onClick={onCreate}>
+        <Button className={styles.doc} disabled={busy} onClick={onCreate}>
           <SquarePen size={16} /> 新建文档
         </Button>
         <nav className={styles['sidebar-nav']} aria-label="文档库导航">
           <Button
-            className={`${styles.note} ${!activeNoteId && !workspacePage && !currentFolderId ? styles.active : ''}`}
+            className={`${styles.doc} ${!activeDocumentId && !workspacePage && !currentFolderId ? styles.active : ''}`}
             aria-current={
-              !activeNoteId && !workspacePage && !currentFolderId
+              !activeDocumentId && !workspacePage && !currentFolderId
                 ? 'page'
                 : undefined
             }
@@ -146,18 +146,22 @@ export function WorkspaceSidebar({
             <House size={16} /> 首页
           </Button>
           <Button
-            className={`${styles.note} ${workspacePage === 'inbox' && !activeNoteId ? styles.active : ''}`}
+            className={`${styles.doc} ${workspacePage === 'inbox' && !activeDocumentId ? styles.active : ''}`}
             aria-current={
-              workspacePage === 'inbox' && !activeNoteId ? 'page' : undefined
+              workspacePage === 'inbox' && !activeDocumentId
+                ? 'page'
+                : undefined
             }
             onClick={onInbox}
           >
             <Inbox size={16} /> 待我处理
           </Button>
           <Button
-            className={`${styles.note} ${workspacePage === 'plugins' && !activeNoteId ? styles.active : ''}`}
+            className={`${styles.doc} ${workspacePage === 'plugins' && !activeDocumentId ? styles.active : ''}`}
             aria-current={
-              workspacePage === 'plugins' && !activeNoteId ? 'page' : undefined
+              workspacePage === 'plugins' && !activeDocumentId
+                ? 'page'
+                : undefined
             }
             onClick={onPlugins}
           >
@@ -171,24 +175,24 @@ export function WorkspaceSidebar({
                 <span>搜索结果</span>
                 <span>{searchResults.length}</span>
               </div>
-              <nav className={styles.notes} aria-label="搜索结果">
-                {searchResults.map((note) => (
-                  <div key={note.id} className={styles['tree-entry-row']}>
+              <nav className={styles.docs} aria-label="搜索结果">
+                {searchResults.map((doc) => (
+                  <div key={doc.id} className={styles['tree-entry-row']}>
                     <Button
-                      className={`${styles.note} ${activeNoteId === note.id ? styles.active : ''}`}
-                      onClick={() => onOpenNote(note.id)}
+                      className={`${styles.doc} ${activeDocumentId === doc.id ? styles.active : ''}`}
+                      onClick={() => onOpenDocument(doc.id)}
                       aria-current={
-                        activeNoteId === note.id ? 'page' : undefined
+                        activeDocumentId === doc.id ? 'page' : undefined
                       }
                     >
                       <FileText size={15} />
-                      <span>{note.title}</span>
+                      <span>{doc.title}</span>
                     </Button>
                     <EntryMenu
-                      name={note.title}
+                      name={doc.title}
                       busy={busy}
-                      onManage={(command) => onManage(note, command)}
-                      onDownload={() => void onDownload(note)}
+                      onManage={(command) => onManage(doc, command)}
+                      onDownload={() => void onDownload(doc)}
                     />
                   </div>
                 ))}
@@ -203,38 +207,40 @@ export function WorkspaceSidebar({
           )}
           <FolderTree
             folders={folders}
-            notes={notes}
+            docs={docs}
             selected={currentFolderId}
-            activeNote={activeNoteId}
+            activeDocument={activeDocumentId}
             hidden={searchingSidebar}
             busy={busy}
             onManage={onManage}
             onDownload={(entry) => void onDownload(entry)}
-            onOpen={onOpenNote}
+            onOpen={onOpenDocument}
             onChoose={onChooseFolder}
           />
-          {!searchingSidebar && !folders.length && !notes.length && (
+          {!searchingSidebar && !folders.length && !docs.length && (
             <p className={styles['sidebar-empty']}>暂无文件</p>
           )}
           {!searchingSidebar && (
             <nav aria-label="最近访问">
               <div className={styles['section-label']}>最近访问</div>
               {recent.map((id) => {
-                const note = notesById.get(id);
+                const doc = documentsById.get(id);
                 return (
-                  note && (
+                  doc && (
                     <Button
                       key={id}
-                      className={`${styles.note} ${activeNoteId === id ? styles.active : ''}`}
-                      aria-current={activeNoteId === id ? 'page' : undefined}
-                      onClick={() => onOpenNote(id)}
+                      className={`${styles.doc} ${activeDocumentId === id ? styles.active : ''}`}
+                      aria-current={
+                        activeDocumentId === id ? 'page' : undefined
+                      }
+                      onClick={() => onOpenDocument(id)}
                     >
-                      <span>{note.title}</span>
+                      <span>{doc.title}</span>
                     </Button>
                   )
                 );
               })}
-              {!recent.some((id) => notesById.has(id)) && (
+              {!recent.some((id) => documentsById.has(id)) && (
                 <p className={styles['sidebar-empty']}>暂无访问记录</p>
               )}
             </nav>

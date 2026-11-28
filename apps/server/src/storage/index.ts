@@ -1,6 +1,6 @@
-import { MAX_TITLE_LENGTH, type Folder, type Note } from '@formd/core';
+import { MAX_TITLE_LENGTH, type Folder, type DocumentMeta } from '@formd/core';
 
-export interface StoredNote extends Note {
+export interface StoredDocument extends DocumentMeta {
   state: Uint8Array;
 }
 
@@ -34,9 +34,9 @@ export function validateFolder(folders: Folder[], folder: Folder) {
     throw new StorageConflict('同级文件夹已存在同名文件夹');
 }
 
-export interface NoteStore {
-  load(): Promise<StoredNote[]>;
-  upsert(note: StoredNote): Promise<void>;
+export interface DocumentStore {
+  load(): Promise<StoredDocument[]>;
+  upsert(doc: StoredDocument): Promise<void>;
   delete(id: string): Promise<void>;
   listFolders(): Promise<Folder[]>;
   createFolder(folder: Folder): Promise<Folder>;
@@ -54,7 +54,8 @@ export function folderRemoval(folders: Folder[], id: string) {
   const { parentId } = folder;
   const names = new Set(
     // Do not replace the removed folder with a promoted folder of the same name.
-    folders.filter((entry) => entry.parentId === parentId)
+    folders
+      .filter((entry) => entry.parentId === parentId)
       .map((entry) => entry.name),
   );
   const children = folders.filter((entry) => entry.parentId === id);

@@ -2,7 +2,12 @@ import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { documentsTable, foldersTable } from './schema.js';
-import { folderRemoval, StorageConflict, validateFolder, type NoteStore } from './index.js';
+import {
+  folderRemoval,
+  StorageConflict,
+  validateFolder,
+  type DocumentStore,
+} from './index.js';
 
 function datesToIso<T extends { createdAt: Date; updatedAt: Date }>(row: T) {
   const { createdAt, updatedAt, ...fields } = row;
@@ -30,7 +35,9 @@ function isForeignKeyViolation(error: unknown): boolean {
   );
 }
 
-export function createPostgresNoteStore(connectionString: string): NoteStore {
+export function createPostgresDocumentStore(
+  connectionString: string,
+): DocumentStore {
   const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
   pool.on('error', (error) =>
     console.error('Formd: PostgreSQL 连接异常', error),
@@ -52,8 +59,8 @@ export function createPostgresNoteStore(connectionString: string): NoteStore {
     async load() {
       return (await db.select().from(documentsTable)).map(datesToIso);
     },
-    async upsert(note) {
-      const row = datesToPg(note);
+    async upsert(doc) {
+      const row = datesToPg(doc);
       const { title, updatedAt, state, folderId } = row;
       try {
         await db.insert(documentsTable).values(row).onConflictDoUpdate({
@@ -105,16 +112,26 @@ export function createPostgresNoteStore(connectionString: string): NoteStore {
     deleteFolder(id) {
       return writeFolders(async (tx) => {
         // Block concurrent inserts that reference the folder being removed.
-        await tx.select({ id: foldersTable.id }).from(foldersTable)
-          .where(eq(foldersTable.id, id)).for('update');
+        await tx
+          .select({ id: foldersTable.id })
+          .from(foldersTable)
+          .where(eq(foldersTable.id, id))
+          .for('update');
         const folders = (await tx.select().from(foldersTable)).map(datesToIso);
         const { parentId, moved } = folderRemoval(folders, id);
         for (const folder of moved) {
-          await tx.update(foldersTable)
-            .set({ parentId, name: folder.name, updatedAt: new Date(folder.updatedAt) })
+          await tx
+            .update(foldersTable)
+            .set({
+              parentId,
+              name: folder.name,
+              updatedAt: new Date(folder.updatedAt),
+            })
             .where(eq(foldersTable.id, folder.id));
         }
-        await tx.update(documentsTable).set({ folderId: parentId })
+        await tx
+          .update(documentsTable)
+          .set({ folderId: parentId })
           .where(eq(documentsTable.folderId, id));
         await tx.delete(foldersTable).where(eq(foldersTable.id, id));
         return parentId;

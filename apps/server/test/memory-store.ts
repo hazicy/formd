@@ -3,21 +3,21 @@ import {
   StorageConflict,
   folderRemoval,
   validateFolder,
-  type NoteStore,
-  type StoredNote,
+  type DocumentStore,
+  type StoredDocument,
 } from '../src/storage/index.js';
 
-export function createMemoryNoteStore(): NoteStore {
-  const records = new Map<string, StoredNote>();
+export function createMemoryDocumentStore(): DocumentStore {
+  const records = new Map<string, StoredDocument>();
   const folders = new Map<string, Folder>();
   return {
     async load() {
-      return [...records.values()].map((note) => ({ ...note }));
+      return [...records.values()].map((doc) => ({ ...doc }));
     },
-    async upsert(note) {
-      if (note.folderId && !folders.has(note.folderId))
+    async upsert(doc) {
+      if (doc.folderId && !folders.has(doc.folderId))
         throw new StorageConflict('文件夹不存在', 404);
-      records.set(note.id, { ...note });
+      records.set(doc.id, { ...doc });
     },
     async delete(id) {
       records.delete(id);
@@ -45,8 +45,8 @@ export function createMemoryNoteStore(): NoteStore {
     async deleteFolder(id) {
       const { parentId, moved } = folderRemoval([...folders.values()], id);
       for (const folder of moved) folders.set(folder.id, folder);
-      for (const note of records.values()) {
-        if (note.folderId === id) note.folderId = parentId;
+      for (const doc of records.values()) {
+        if (doc.folderId === id) doc.folderId = parentId;
       }
       folders.delete(id);
       return parentId;

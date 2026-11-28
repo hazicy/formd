@@ -47,5 +47,6 @@
   --color-warning-text: #775019;
   --color-transparent: transparent;
   --shadow-control: 0 1px 4px rgb(23 32 52 / 9%);
-  --shadow-overlay: 0 2px 6px rgb(23 32 52 / 6%), 0 12px 32px rgb(23 32 52 / 14%);
+  --shadow-overlay:
+    0 2px 6px rgb(23 32 52 / 6%), 0 12px 32px rgb(23 32 52 / 14%);
 }
