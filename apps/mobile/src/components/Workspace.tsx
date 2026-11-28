@@ -1,3 +1,4 @@
+import { ChevronLeft, Plus, Server, Share2 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -24,6 +25,7 @@ import { BackendContext } from '../lib/backend';
 import { DocumentEditor } from './DocumentEditor';
 import { DocumentList } from './DocumentList';
 import { ServerSettings } from './ServerSettings';
+import { Button, colors } from './ui';
 import { workspaceStyles as s } from './workspaceStyles';
 
 export default function App() {
@@ -145,8 +147,9 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     return (
       <SafeAreaView style={s.root}>
         <View style={s.header}>
-          <Pressable onPress={() => router.replace('/')}>
-            <Text style={s.brand}>‹ 文档列表</Text>
+          <Pressable style={s.brandRow} onPress={() => router.replace('/')}>
+            <ChevronLeft size={22} color={colors.brand} strokeWidth={2.2} />
+            <Text style={s.brand}>文档列表</Text>
           </Pressable>
         </View>
         <Text style={s.subtitle}>
@@ -164,32 +167,43 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
       >
         <View style={s.header}>
           <Pressable
+            style={s.brandRow}
             onPress={() => {
               if (doc) void back();
             }}
           >
-            <Text style={s.brand}>{doc ? '‹ 文档列表' : 'Formd.'}</Text>
+            {doc && (
+              <ChevronLeft size={22} color={colors.brand} strokeWidth={2.2} />
+            )}
+            <Text style={s.brand}>{doc ? '文档列表' : 'Formd.'}</Text>
           </Pressable>
-          {!doc && Platform.OS === 'android' && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowSettings(true)}
-            >
-              <Text style={s.action}>服务器</Text>
-            </Pressable>
-          )}
-          <Pressable
-            onPress={() => {
-              if (doc)
-                void Share.share({
-                  message: content,
-                  title: title ?? doc.title,
-                });
-              else void create();
-            }}
-          >
-            <Text style={s.action}>{doc ? '导出内容' : '＋ 新建'}</Text>
-          </Pressable>
+          <View style={s.headerActions}>
+            {!doc && Platform.OS === 'android' && (
+              <Button
+                label="服务器"
+                icon={<Server size={16} color={colors.brand} strokeWidth={2} />}
+                onPress={() => setShowSettings(true)}
+              />
+            )}
+            <Button
+              label={doc ? '导出内容' : '新建'}
+              icon={
+                doc ? (
+                  <Share2 size={16} color={colors.brand} strokeWidth={2} />
+                ) : (
+                  <Plus size={16} color={colors.brand} strokeWidth={2.2} />
+                )
+              }
+              onPress={() => {
+                if (doc)
+                  void Share.share({
+                    message: content,
+                    title: title ?? doc.title,
+                  });
+                else void create();
+              }}
+            />
+          </View>
         </View>
         {doc ? (
           <DocumentEditor

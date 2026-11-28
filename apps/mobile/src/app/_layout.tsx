@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PortalHost } from '@rn-primitives/portal';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -43,6 +44,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false }} />
         </BackendContext.Provider>
       )}
+      <PortalHost />
     </SafeAreaProvider>
   );
 }

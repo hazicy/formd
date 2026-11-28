@@ -1,5 +1,7 @@
-import { FlatList, Pressable, Text } from 'react-native';
+import { FileText } from 'lucide-react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { type DocumentMeta } from '@formd/shared';
+import { colors } from './ui';
 import { workspaceStyles as s } from './workspaceStyles';
 
 export function DocumentList({
@@ -27,7 +29,12 @@ export function DocumentList({
         }
         renderItem={({ item }) => (
           <Pressable style={s.card} onPress={() => onOpen(item.id)}>
-            <Text style={s.cardTitle}>▤ {item.title}</Text>
+            <View style={s.cardHeader}>
+              <FileText size={18} color={colors.brand} strokeWidth={1.8} />
+              <Text style={s.cardTitle} numberOfLines={1}>
+                {item.title}
+              </Text>
+            </View>
             <Text style={s.meta}>
               {new Date(item.updatedAt).toLocaleString()}
             </Text>

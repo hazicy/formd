@@ -1,11 +1,13 @@
+import { Eye, Pencil, Trash2 } from 'lucide-react-native';
 import Markdown from 'react-native-markdown-display';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Button, colors } from './ui';
 import { workspaceStyles as s } from './workspaceStyles';
 
 function statusLabel(status: string) {
   switch (status) {
     case 'connected':
-      return '● 实时同步已连接';
+      return '实时同步已连接';
     case 'deleted':
       return '文档已删除';
     case 'offline':
@@ -49,20 +51,38 @@ export function DocumentEditor({
         onBlur={onBlurTitle}
       />
       <View style={s.row}>
-        <Text style={s.meta}>{statusLabel(status)}</Text>
-        <Pressable onPress={onTogglePreview}>
-          <Text style={s.action}>{preview ? '编辑' : '预览'}</Text>
-        </Pressable>
-        <Pressable onPress={onDelete}>
-          <Text style={s.delete}>删除</Text>
-        </Pressable>
+        <View style={s.statusRow}>
+          {status === 'connected' && <View style={s.statusDot} />}
+          <Text style={s.meta}>{statusLabel(status)}</Text>
+        </View>
+        <View style={s.rowActions}>
+          <Button
+            size="sm"
+            label={preview ? '编辑' : '预览'}
+            icon={
+              preview ? (
+                <Pencil size={14} color={colors.brand} strokeWidth={2} />
+              ) : (
+                <Eye size={14} color={colors.brand} strokeWidth={2} />
+              )
+            }
+            onPress={onTogglePreview}
+          />
+          <Button
+            size="sm"
+            variant="danger"
+            label="删除"
+            icon={<Trash2 size={14} color={colors.danger} strokeWidth={2} />}
+            onPress={onDelete}
+          />
+        </View>
       </View>
       <ScrollView style={s.editor} keyboardShouldPersistTaps="handled">
         <View style={{ padding: preview ? 24 : 0 }}>
           {preview ? (
             <Markdown
               style={{
-                body: { color: '#4d6045', fontSize: 15, lineHeight: 26 },
+                body: { color: colors.textBody, fontSize: 15, lineHeight: 26 },
               }}
             >
               {content}

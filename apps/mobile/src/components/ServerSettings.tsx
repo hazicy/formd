@@ -1,19 +1,26 @@
 import { useContext, useRef, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   BackendContext,
   defaultBackend,
   normalizeBackend,
 } from '../lib/backend';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  colors,
+  radius,
+} from './ui';
 
-export function ServerSettings({ onClose }: { onClose: () => void }) {
+export function ServerSettings({
+  open = true,
+  onClose,
+}: {
+  open?: boolean;
+  onClose: () => void;
+}) {
   const { url, save } = useContext(BackendContext);
   const [draft, setDraft] = useState(url);
   const [error, setError] = useState('');
@@ -33,8 +40,8 @@ export function ServerSettings({ onClose }: { onClose: () => void }) {
         draft.trim() === defaultBackend
           ? defaultBackend
           : normalizeBackend(draft);
-    } catch (error) {
-      setError((error as Error).message);
+    } catch (err) {
+      setError((err as Error).message);
       return;
     }
 
@@ -53,85 +60,71 @@ export function ServerSettings({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={close}>
-      <View style={styles.backdrop}>
-        <View style={styles.panel}>
-          <Text style={styles.title}>服务器地址</Text>
-          <TextInput
-            accessibilityLabel="服务器地址"
-            style={styles.input}
-            value={draft}
-            onChangeText={(value) => {
-              setDraft(value);
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) close();
+      }}
+    >
+      <DialogContent closeOnOverlayPress={!saving}>
+        <DialogTitle>服务器地址</DialogTitle>
+        <TextInput
+          accessibilityLabel="服务器地址"
+          style={styles.input}
+          value={draft}
+          onChangeText={(value) => {
+            setDraft(value);
+            setError('');
+          }}
+          editable={!saving}
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          selectTextOnFocus
+          returnKeyType="done"
+          onSubmitEditing={() => void submit()}
+        />
+        {!!error && (
+          <Text accessibilityLiveRegion="polite" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        <View style={styles.actions}>
+          <Button
+            label="填入默认地址"
+            disabled={saving}
+            onPress={() => {
+              setDraft(defaultBackend);
               setError('');
             }}
-            editable={!saving}
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            selectTextOnFocus
-            returnKeyType="done"
-            onSubmitEditing={() => void submit()}
           />
-          {!!error && (
-            <Text accessibilityLiveRegion="polite" style={styles.error}>
-              {error}
-            </Text>
-          )}
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={saving}
-              onPress={() => {
-                setDraft(defaultBackend);
-                setError('');
-              }}
-            >
-              <Text style={styles.action}>填入默认地址</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={saving}
-              onPress={close}
-            >
-              <Text style={styles.action}>取消</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={saving}
-              onPress={() => void submit()}
-            >
-              <Text style={styles.action}>{saving ? '保存中…' : '保存'}</Text>
-            </Pressable>
-          </View>
+          <Button label="取消" disabled={saving} onPress={close} />
+          <Button
+            variant="primary"
+            label={saving ? '保存中…' : '保存'}
+            disabled={saving}
+            onPress={() => void submit()}
+          />
         </View>
-      </View>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#0006',
-  },
-  panel: { backgroundColor: '#fafbf8', borderRadius: 16, padding: 20, gap: 12 },
-  title: { color: '#30452e', fontSize: 20, fontWeight: '600' },
   input: {
-    color: '#30452e',
-    borderColor: '#7b876e',
+    color: colors.text,
+    borderColor: colors.inputBorder,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.sm,
     padding: 12,
   },
-  error: { color: '#9a4030' },
+  error: { color: colors.error },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
-    gap: 12,
+    alignItems: 'center',
+    gap: 8,
   },
-  action: { color: '#3e624b', fontSize: 15, paddingVertical: 10 },
 });
