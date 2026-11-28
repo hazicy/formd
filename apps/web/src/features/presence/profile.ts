@@ -6,11 +6,7 @@ import {
 
 export function loadProfile(): PresenceUser {
   try {
-    const saved = JSON.parse(
-      localStorage.getItem('formd.profile') ??
-        localStorage.getItem('typo.profile') ??
-        'null',
-    );
+    const saved = JSON.parse(localStorage.getItem('formd.profile') ?? 'null');
     if (validPresenceUser(saved)) return { ...saved, client: 'web' };
   } catch {
     /* anonymous defaults */

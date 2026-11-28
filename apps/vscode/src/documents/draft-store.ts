@@ -16,24 +16,19 @@ export class DraftStore {
   // Separate writers prevent two extension hosts from overwriting each other.
   private readonly writer = randomUUID();
 
-  constructor(
-    private readonly root: string,
-    private readonly legacyRoot?: string,
-  ) {}
+  constructor(private readonly root: string) {}
 
   restore(key: DocumentKey, doc: Y.Doc) {
-    const roots = this.legacyRoot ? [this.root, this.legacyRoot] : [this.root];
-    const updates = roots.flatMap((root) => {
-      const directory = this.directory(key, root);
-      try {
-        return readdirSync(directory)
-          .filter((file) => file.endsWith('.yjs'))
-          .map((file) => readFileSync(join(directory, file)));
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
-        throw error;
-      }
-    });
+    const directory = this.directory(key);
+    let updates: Buffer[];
+    try {
+      updates = readdirSync(directory)
+        .filter((file) => file.endsWith('.yjs'))
+        .map((file) => readFileSync(join(directory, file)));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw error;
+    }
     if (!updates.length) return false;
     Y.applyUpdate(doc, Y.mergeUpdates(updates));
     return true;
@@ -85,11 +80,11 @@ export class DraftStore {
     }
   }
 
-  private directory(identity: DocumentKey, root = this.root) {
+  private directory(identity: DocumentKey) {
     const key = createHash('sha256')
       .update(documentKeyString(identity))
       .digest('hex');
-    return join(root, key);
+    return join(this.root, key);
   }
 }
 

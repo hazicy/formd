@@ -59,12 +59,6 @@ export function activate(context: vscode.ExtensionContext) {
   }
   const drafts = new DraftStore(
     vscode.Uri.joinPath(context.globalStorageUri, 'drafts').fsPath,
-    vscode.Uri.joinPath(
-      context.globalStorageUri,
-      '..',
-      'typo-local.typo-vscode',
-      'drafts',
-    ).fsPath,
   );
   const storedReactionActor = context.globalState.get<string>(
     'formd.reactionActor',

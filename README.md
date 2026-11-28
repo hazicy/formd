@@ -76,7 +76,7 @@ pnpm run dev
 
 - Web：<http://localhost:5173>
 - API：<http://localhost:3001/api/health>
-- PostgreSQL 15+：使用 DBCode 中 `testdog` 连接的主机、端口和账号，将数据库名设为 `formd`。该库已建好 `public.folders` 和 `public.documents`；在其他数据库初始化表可运行 `pnpm --filter @formd/server run db:push`。旧 `notes` 表不再读取，也不会自动迁移或删除。
+- PostgreSQL 15+：使用 DBCode 中 `testdog` 连接的主机、端口和账号，将数据库名设为 `formd`。该库已建好 `public.folders` 和 `public.documents`；在其他数据库初始化表可运行 `pnpm --filter @formd/server run db:push`。
 
 在两个窗口中打开同一篇文档即可验证实时协作。正文编辑后立即发送 Yjs 更新，服务端合并待写入的更新并保存到 PostgreSQL，正常退出前会写入剩余更新。实时协作仍由单个服务端进程维护，不要同时启动多个服务端进程连接同一个 Formd 数据库。
 
@@ -147,8 +147,6 @@ VS Code 的 Formd 活动栏新增「在线成员」，显示当前文档的成�
 扩展设置 `formd.displayName` 修改名称，`formd.cursorColor` 设置十六进制颜色，留空使用自动分配的访客资料。Web 资料保存在当前浏览器，VS Code 默认访客资料保存在扩展状态中。当前没有登录身份，列表按连接会话统计，同一个人打开多个窗口会显示多个会话，展示的是当前文档的在线状态。
 
 协议使用独立的 `presence` 消息传递 `{ user, selection }`，服务端为每条连接分配身份；选区端点编码为 Yjs RelativePosition。状态仅保存在内存中，不写入文档或修改文档更新时间。正常离开立即移除，异常断网由 WebSocket 心跳在约 30 秒内清理；重连重新注册，客户端断线时先清空远端成员。设计参考 [Yjs Awareness 与 Presence](https://docs.yjs.dev/getting-started/adding-awareness)，并使用服务端管理的文档级成员快照。当前只广播主选区；移动端尚未提供成员/光标界面。
-
-升级时请同时重启后端和 Web，并安装 0.3.0 扩展，保证两端使用支持 presence 的协议版本。
 
 ## 校验
 

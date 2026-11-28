@@ -30,10 +30,8 @@ function verifyDraftRecovery() {
     original.getText('content').insert(0, 'base');
     Y.applyUpdate(remote, Y.encodeStateAsUpdate(original));
     original.getText('content').insert(4, ' local');
-    const legacyPath = join(path, 'legacy');
-    new DraftStore(legacyPath).save(key, original);
-
-    const store = new DraftStore(join(path, 'current'), legacyPath);
+    const store = new DraftStore(join(path, 'drafts'));
+    store.save(key, original);
     assert.equal(
       store.restore({ ...key, server: server + ':8080' }, reopened),
       false,
