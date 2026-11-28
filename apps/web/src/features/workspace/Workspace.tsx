@@ -1,9 +1,6 @@
 import { Button } from '../../ui';
-import {
-  FormdClient,
-  type CommentInboxItem,
-  type PresenceUser,
-} from '@formd/client';
+import { FormdApi, type CommentInboxItem } from '@formd/client';
+import { type PresenceUser } from '@formd/shared';
 import { useEffect, useState } from 'react';
 import { CommentInbox } from '../comments/CommentInbox';
 import { DocumentEditor } from '../editor/DocumentEditor';
@@ -16,7 +13,7 @@ import { WorkspaceSidebar } from './WorkspaceSidebar';
 import styles from './workspace.module.css';
 
 const initialProfile = loadProfile();
-const client = new FormdClient(
+const client = new FormdApi(
   import.meta.env.VITE_API_URL || 'http://localhost:3001',
   initialProfile,
 );

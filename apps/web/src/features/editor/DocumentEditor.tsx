@@ -1,5 +1,5 @@
 import { Button, Input } from '../../ui';
-import type { DocumentMeta, PresenceUser } from '@formd/client';
+import { type DocumentMeta, type PresenceUser } from '@formd/shared';
 import {
   BookOpen,
   ChevronRight,

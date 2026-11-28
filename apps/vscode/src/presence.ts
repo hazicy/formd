@@ -4,8 +4,8 @@ import {
   captureSelection,
   resolveSelection,
   type DocumentSession,
-  type PresenceMember,
 } from '@formd/client';
+import { type PresenceMember } from '@formd/shared';
 interface Entry {
   uri: vscode.Uri;
   session: DocumentSession;

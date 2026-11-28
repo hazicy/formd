@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { markdownFilename, resolveSelection } from '@formd/client';
+import { resolveSelection } from '@formd/client';
+import { markdownFilename } from '@formd/shared';
 import type { CommandContext } from './context.js';
 import { openDocument } from './helpers.js';
 

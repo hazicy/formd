@@ -1,5 +1,5 @@
 import { Button } from '../../ui';
-import type { CommentInboxItem, FormdClient } from '@formd/client';
+import { type CommentInboxItem, type FormdApi } from '@formd/client';
 import { useEffect, useState } from 'react';
 import styles from '../workspace/workspace.module.css';
 
@@ -8,7 +8,7 @@ export function CommentInbox({
   name,
   onOpen,
 }: {
-  client: FormdClient;
+  client: FormdApi;
   name: string;
   onOpen: (item: CommentInboxItem) => void;
 }) {

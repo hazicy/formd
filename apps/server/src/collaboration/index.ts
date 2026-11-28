@@ -3,7 +3,11 @@ import type { Server } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import * as Y from 'yjs';
 import { fromByteArray, toByteArray } from 'base64-js';
-import { captureSelection, resolveSelection } from '@formd/client';
+import {
+  handleExcerptMessage,
+  isExcerptMessage,
+  type ExcerptState,
+} from './excerpt.js';
 import {
   MAX_CONTENT_LENGTH,
   validPresenceUser,
@@ -44,7 +48,7 @@ export function createCollaboration() {
   heartbeat.unref();
   function bind(
     server: Server,
-    getDoc: (id: string) => Y.Doc | undefined,
+    getYDoc: (id: string) => Y.Doc | undefined,
     allowedOrigins: string[],
     confirmPersistence: (
       id: string,
@@ -66,8 +70,8 @@ export function createCollaboration() {
         return;
       }
       wss.handleUpgrade(req, socket, head, (ws) => {
-        const doc = getDoc(id);
-        if (!doc) {
+        const ydoc = getYDoc(id);
+        if (!ydoc) {
           ws.send(JSON.stringify({ type: 'deleted' }));
           ws.close();
           return;
@@ -82,16 +86,10 @@ export function createCollaboration() {
           JSON.stringify({
             type: 'sync',
             selfId: connectionId,
-            data: fromByteArray(Y.encodeStateAsUpdate(doc)),
+            data: fromByteArray(Y.encodeStateAsUpdate(ydoc)),
           }),
         );
-        let pendingPreview:
-          | {
-              id: string;
-              expected: string;
-              range: ReturnType<typeof captureSelection>;
-            }
-          | undefined;
+        const excerpt: ExcerptState = {};
         ws.on('message', (raw) => {
           try {
             const message = JSON.parse(raw.toString());
@@ -116,111 +114,18 @@ export function createCollaboration() {
               broadcastPresence(id);
               return;
             }
-            if (
-              message.type === 'previewExcerpt' ||
-              message.type === 'replaceExcerpt' ||
-              message.type === 'agent.edit'
-            ) {
-              const { requestId, expected, replacement, previewId } = message;
-              const previewOnly = message.type === 'previewExcerpt';
-              const member = presence.get(ws);
-              if (
-                typeof requestId !== 'string' ||
-                requestId.length > 80 ||
-                typeof expected !== 'string' ||
-                (!previewOnly && typeof replacement !== 'string') ||
-                !member
-              )
-                throw new Error('Invalid excerpt replacement');
-              const reply = (error?: string) =>
-                ws.send(
-                  JSON.stringify({
-                    type:
-                      message.type === 'agent.edit'
-                        ? 'agent.result'
-                        : 'replaceExcerpt.result',
-                    requestId,
-                    error,
-                  }),
-                );
-              const text = doc.getText('content');
-              const findStart = () => {
-                const current = text.toString();
-                if (!expected) return current ? -1 : 0;
-                const offset = current.indexOf(expected);
-                return offset >= 0 &&
-                  current.indexOf(expected, offset + 1) === -1
-                  ? offset
-                  : -1;
-              };
-              const conflict =
-                'The original text is missing or ambiguous. Read the latest document and use a unique excerpt.';
-              const start = findStart();
-              if (previewOnly) {
-                pendingPreview = undefined;
-                member.selection = null;
-                if (start >= 0) {
-                  const range = captureSelection(
-                    text,
-                    start,
-                    start + expected.length,
-                  );
-                  pendingPreview = { id: requestId, expected, range };
-                  member.selection = range;
-                }
-                broadcastPresence(id);
-                reply(start < 0 ? conflict : undefined);
-                return;
-              }
-              if (previewId !== undefined && pendingPreview?.id !== previewId) {
-                reply(conflict);
-                return;
-              }
-              const preview =
-                previewId === undefined ? undefined : pendingPreview;
-              if (pendingPreview) member.selection = null;
-              pendingPreview = undefined;
-              const range = preview && resolveSelection(text, preview.range);
-              if (
-                start < 0 ||
-                (preview &&
-                  (preview.expected !== expected ||
-                    !range ||
-                    range.anchor !== start ||
-                    range.head !== start + expected.length))
-              ) {
-                broadcastPresence(id);
-                reply(conflict);
-                return;
-              }
-              if (
-                text.length - expected.length + replacement.length >
-                MAX_CONTENT_LENGTH
-              ) {
-                broadcastPresence(id);
-                reply('The edit would exceed the document size limit.');
-                return;
-              }
-              if (expected !== replacement) {
-                doc.transact(() => {
-                  text.delete(start, expected.length);
-                  text.insert(start, replacement);
-                });
-              }
-              const caret = start + replacement.length;
-              member.selection = captureSelection(text, caret, caret);
-              broadcastPresence(id);
-              if (replacement && expected !== replacement) {
-                const event = JSON.stringify({
-                  type: 'excerpt.replaced',
-                  id: randomUUID(),
-                  memberId: member.id,
-                  range: captureSelection(text, start, caret),
-                });
-                for (const peer of room)
-                  if (peer.readyState === WebSocket.OPEN) peer.send(event);
-              }
-              reply();
+            if (isExcerptMessage(message.type)) {
+              handleExcerptMessage(message, {
+                ydoc,
+                member: presence.get(ws),
+                state: excerpt,
+                broadcastPresence: () => broadcastPresence(id),
+                broadcast: (event) => {
+                  for (const peer of room)
+                    if (peer.readyState === WebSocket.OPEN) peer.send(event);
+                },
+                send: (payload) => ws.send(JSON.stringify(payload)),
+              });
               return;
             }
             if (message.type !== 'update' || typeof message.data !== 'string')
@@ -229,7 +134,7 @@ export function createCollaboration() {
             const update = toByteArray(message.data);
             const candidate = new Y.Doc();
             try {
-              Y.applyUpdate(candidate, Y.encodeStateAsUpdate(doc));
+              Y.applyUpdate(candidate, Y.encodeStateAsUpdate(ydoc));
               Y.applyUpdate(candidate, update);
               if (candidate.getText('content').length > MAX_CONTENT_LENGTH)
                 throw new Error('Document too large');
@@ -242,7 +147,7 @@ export function createCollaboration() {
               (!Number.isSafeInteger(sequence) || sequence < 1)
             )
               throw new Error('Invalid update sequence');
-            Y.applyUpdate(doc, update, ws);
+            Y.applyUpdate(ydoc, update, ws);
             if (sequence !== undefined) {
               confirmPersistence(id, ws, (saved) => {
                 if (ws.readyState !== WebSocket.OPEN) return;

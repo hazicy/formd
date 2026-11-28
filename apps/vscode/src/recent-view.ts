@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { DocumentMeta } from '@formd/client';
+import { type DocumentMeta } from '@formd/shared';
 
 type RecentDocument = DocumentMeta & { visitedAt: number };
 

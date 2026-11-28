@@ -2,11 +2,8 @@ import { Button, Input, Popover } from '../../ui';
 import styles from './PresencePanel.module.css';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Users, Check, X } from 'lucide-react';
-import {
-  PRESENCE_COLORS,
-  type DocumentSession,
-  type PresenceUser,
-} from '@formd/client';
+import { type DocumentSession } from '@formd/client';
+import { PRESENCE_COLORS, type PresenceUser } from '@formd/shared';
 export function PresencePanel({
   session,
   user,

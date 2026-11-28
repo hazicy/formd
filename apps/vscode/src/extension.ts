@@ -6,12 +6,12 @@ import {
 import * as vscode from 'vscode';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { FormdApi } from '@formd/client';
 import {
-  FormdClient,
   createGuestUser,
   validPresenceUser,
   type PresenceUser,
-} from '@formd/client';
+} from '@formd/shared';
 import { RecentView } from './recent-view.js';
 import { DocumentsView } from './documents-view.js';
 import { PresenceController } from './presence.js';
@@ -48,7 +48,7 @@ export function activate(context: vscode.ExtensionContext) {
     server = vscode.workspace
       .getConfiguration('formd')
       .get('serverUrl', 'http://localhost:3001'),
-  ) => new FormdClient(server, getProfile());
+  ) => new FormdApi(server, getProfile());
   const recent = new RecentView(context.globalState, () => client().baseUrl);
   const tree = new DocumentsView(client, (server, docs) =>
     recent.reconcile(server, docs),

@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { fileURLToPath } from 'node:url';
 import {
-  FormdClient,
+  FormdApi,
   captureCommentAnchor,
   resolveSelection,
   type DocumentSession,
@@ -42,9 +42,7 @@ test('deleting a folder preserves its docs and nested folders', async () => {
   const store = createMemoryDocumentStore();
   const instance = await createFormdServer(store);
   try {
-    const client = new FormdClient(
-      `http://127.0.0.1:${await listen(instance)}`,
-    );
+    const client = new FormdApi(`http://127.0.0.1:${await listen(instance)}`);
     const parent = await client.createFolder('上级');
     const removed = await client.createFolder('待删除', parent.id);
     const existing = await client.createFolder('资料', parent.id);
@@ -103,7 +101,7 @@ test('sync confirms only persisted updates and retries failed saves', async () =
   let session: DocumentSession | undefined;
   try {
     const port = await listen(instance);
-    const client = new FormdClient(`http://127.0.0.1:${port}`);
+    const client = new FormdApi(`http://127.0.0.1:${port}`);
     const doc = await client.create('Persistence', 'start');
     session = client.connect(doc.id);
     const editor = session;
@@ -167,7 +165,7 @@ test('save batches acknowledge only the newest sequence per connection', async (
   let observer: DocumentSession | undefined;
   try {
     const port = await listen(instance);
-    const client = new FormdClient(`http://127.0.0.1:${port}`);
+    const client = new FormdApi(`http://127.0.0.1:${port}`);
     const doc = await client.create('Batch', '');
     const peer = client.connect(doc.id);
     observer = peer;
@@ -227,7 +225,7 @@ test('anchored comments and concurrent replies survive server restart', async ()
   const sessions: DocumentSession[] = [];
   try {
     const port = await listen(server);
-    const client = new FormdClient(`http://127.0.0.1:${port}`);
+    const client = new FormdApi(`http://127.0.0.1:${port}`);
     const doc = await client.create('Review', 'paragraph');
     const first = client.connect(doc.id);
     const second = client.connect(doc.id);
@@ -285,7 +283,7 @@ test('anchored comments and concurrent replies survive server restart', async ()
 
     restarted = await createFormdServer(store);
     const nextPort = await listen(restarted);
-    const reopened = new FormdClient(`http://127.0.0.1:${nextPort}`).connect(
+    const reopened = new FormdApi(`http://127.0.0.1:${nextPort}`).connect(
       doc.id,
     );
     sessions.push(reopened);
@@ -364,7 +362,7 @@ test(
     const sessions: DocumentSession[] = [];
     try {
       const port = await listen(instance);
-      const api = new FormdClient(`http://127.0.0.1:${port}`);
+      const api = new FormdApi(`http://127.0.0.1:${port}`);
       assert.equal((await api.list()).length, 0);
       const doc = await api.create('  Team  ', 'Start');
       assert.equal(doc.title, 'Team');
@@ -444,7 +442,7 @@ test('MCP edits the live document without overwriting human changes', async () =
   const instance = await createFormdServer(createMemoryDocumentStore());
   const port = await listen(instance);
   const apiUrl = `http://127.0.0.1:${port}`;
-  const client = new FormdClient(apiUrl);
+  const client = new FormdApi(apiUrl);
   const mcp = new Client({ name: 'test', version: '1' });
   let human: DocumentSession | undefined;
   try {

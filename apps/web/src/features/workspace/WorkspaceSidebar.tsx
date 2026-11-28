@@ -1,5 +1,9 @@
 import { Button, Input } from '../../ui';
-import type { Folder, DocumentMeta, PresenceUser } from '@formd/client';
+import {
+  type Folder,
+  type DocumentMeta,
+  type PresenceUser,
+} from '@formd/shared';
 import {
   SquarePen,
   FileText,

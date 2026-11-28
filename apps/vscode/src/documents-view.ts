@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { FormdClient, type Folder, type DocumentMeta } from '@formd/client';
+import { FormdApi } from '@formd/client';
+import { type Folder, type DocumentMeta } from '@formd/shared';
 
 type TreeEntry = Folder | DocumentMeta;
 
@@ -16,7 +17,7 @@ export class DocumentsView
   readonly view: vscode.TreeView<TreeEntry>;
 
   constructor(
-    private readonly client: () => FormdClient,
+    private readonly client: () => FormdApi,
     private readonly onRefresh?: (server: string, docs: DocumentMeta[]) => void,
   ) {
     this.view = vscode.window.createTreeView('formd.documents', {

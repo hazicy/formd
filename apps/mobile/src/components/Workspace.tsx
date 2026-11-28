@@ -23,11 +23,8 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import {
-  FormdClient,
-  type DocumentMeta,
-  type DocumentSession,
-} from '@formd/client';
+import { FormdApi, type DocumentSession } from '@formd/client';
+import { type DocumentMeta } from '@formd/shared';
 import { BackendContext } from '../lib/backend';
 import { ServerSettings } from './ServerSettings';
 
@@ -37,7 +34,7 @@ export default function App() {
 }
 
 function Workspace({ apiUrl }: { apiUrl: string }) {
-  const [client] = useState(() => new FormdClient(apiUrl));
+  const [client] = useState(() => new FormdApi(apiUrl));
   const [showSettings, setShowSettings] = useState(false);
   const mounted = useRef(false);
   useLayoutEffect(() => {

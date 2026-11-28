@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import * as Y from 'yjs';
-import type { DocumentSession } from '@formd/client';
+import { type DocumentSession } from '@formd/client';
 import { documentKeyString, type DocumentKey } from './document-key.js';
 
 export class DraftStore {

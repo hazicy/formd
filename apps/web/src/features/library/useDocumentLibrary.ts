@@ -1,4 +1,5 @@
-import type { Folder, FormdClient, DocumentMeta } from '@formd/client';
+import { type FormdApi } from '@formd/client';
+import { type Folder, type DocumentMeta } from '@formd/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EntryCommand, LibraryAction } from './LibraryControls';
 export type DocumentView = 'all' | 'recent' | 'favorites';
@@ -21,7 +22,7 @@ export function useDocumentLibrary({
   reportError,
   notify,
 }: {
-  client: FormdClient;
+  client: FormdApi;
   documentId: string;
   openDocument: (id: string) => void;
   reportError: (message: string) => void;

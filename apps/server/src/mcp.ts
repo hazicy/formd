@@ -1,18 +1,18 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { FormdApi } from '@formd/client';
 import {
-  FormdClient,
   MAX_CONTENT_LENGTH,
   isDocumentId,
   PRESENCE_COLORS,
-} from '@formd/client';
+} from '@formd/shared';
 import { z } from 'zod';
 import { AgentSession } from './agent-session.js';
 
 const baseUrl = new URL(process.env.FORMD_API_URL || 'http://localhost:3001');
 if (!['http:', 'https:'].includes(baseUrl.protocol))
   throw new Error('FORMD_API_URL must use HTTP or HTTPS.');
-const client = new FormdClient(baseUrl.href.replace(/\/$/, ''));
+const client = new FormdApi(baseUrl.href.replace(/\/$/, ''));
 const name = process.env.FORMD_AGENT_NAME?.trim().slice(0, 48) || 'Formd Agent';
 const sessions = new Map<string, AgentSession>();
 const server = new McpServer({ name: 'formd', version: '0.1.0' });

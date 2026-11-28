@@ -18,7 +18,7 @@
   width: 100%;
   max-width: var(--editor-width, 52rem);
   margin-inline: auto;
-  padding: var(--space-2) var(--editor-inset, 16px) var(--space-8);
+  padding: var(--space-5) var(--editor-inset, 16px) var(--space-8);
   caret-color: var(--color-text);
   box-sizing: border-box;
 }

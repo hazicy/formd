@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { VscodeBinding } from '@formd/yjs-vscode';
-import type { DocumentSession, FormdClient } from '@formd/client';
+import { type DocumentSession, type FormdApi } from '@formd/client';
 import { SessionDraft, type DraftStore } from './draft-store.js';
 
 import {
@@ -27,7 +27,7 @@ export class DocumentSessions implements vscode.Disposable {
   readonly onDidDelete = this.deleted.event;
 
   constructor(
-    private readonly client: (server: string) => FormdClient,
+    private readonly client: (server: string) => FormdApi,
     private readonly drafts: DraftStore,
     private readonly output: vscode.OutputChannel,
     private readonly report: (error: unknown) => void,

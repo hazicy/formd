@@ -14,7 +14,7 @@ import { buildCommentInbox } from './comments.js';
 import type { DocumentService } from './documents.js';
 
 export function createHttpApp(
-  docs: DocumentService,
+  documents: DocumentService,
   store: DocumentStore,
   allowedOrigins: string[],
 ) {
@@ -99,16 +99,16 @@ export function createHttpApp(
   app.delete('/api/folders/:id', async (c) => {
     const id = c.req.param('id');
     if (!isFolderId(id)) return c.json({ error: '文件夹不存在' }, 404);
-    const parentId = await docs.deleteFolder(id);
+    const parentId = await documents.deleteFolder(id);
     return c.json({ ok: true, parentId });
   });
   app.get('/api/health', (c) => c.json({ ok: true }));
-  app.get('/api/documents', (c) => c.json(docs.list()));
+  app.get('/api/documents', (c) => c.json(documents.list()));
   app.get('/api/comment-inbox', (c) => {
     const name = c.req.query('name')?.trim();
     if (!name || name.length > 48)
       return c.json({ error: '显示名称无效' }, 400);
-    return c.json(buildCommentInbox(name, docs.entries()));
+    return c.json(buildCommentInbox(name, documents.entries()));
   });
   app.post('/api/documents', limitJsonBody, parseJsonBody, async (c) => {
     const {
@@ -124,11 +124,11 @@ export function createHttpApp(
     ) {
       return c.json({ error: '标题或正文格式错误，正文最多 100 万字符' }, 400);
     }
-    return c.json(await docs.create(title, content, folderId), 201);
+    return c.json(await documents.create(title, content, folderId), 201);
   });
   app.use('/api/documents/:id', async (c, next) => {
     const id = c.req.param('id');
-    if (!isDocumentId(id) || !docs.has(id)) {
+    if (!isDocumentId(id) || !documents.has(id)) {
       return c.json({ error: '文档不存在' }, 404);
     }
     await next();
@@ -142,19 +142,19 @@ export function createHttpApp(
     ) {
       return c.json({ error: '无效的标题或目录' }, 400);
     }
-    const doc = await docs.update(c.req.param('id'), {
+    const meta = await documents.update(c.req.param('id'), {
       ...(title === undefined ? {} : { title }),
       ...(folderId === undefined ? {} : { folderId }),
     });
-    return doc ? c.json(doc) : c.json({ error: '文档不存在' }, 404);
+    return meta ? c.json(meta) : c.json({ error: '文档不存在' }, 404);
   });
   app.get('/api/documents/:id', (c) => {
-    const doc = docs.getDoc(c.req.param('id'));
-    if (!doc) return c.json({ error: '文档不存在' }, 404);
-    return c.json({ content: doc.getText('content').toString() });
+    const ydoc = documents.getYDoc(c.req.param('id'));
+    if (!ydoc) return c.json({ error: '文档不存在' }, 404);
+    return c.json({ content: ydoc.getText('content').toString() });
   });
   app.delete('/api/documents/:id', async (c) => {
-    const deleted = await docs.remove(c.req.param('id'));
+    const deleted = await documents.remove(c.req.param('id'));
     return deleted
       ? c.json({ ok: true })
       : c.json({ error: '文档不存在' }, 404);

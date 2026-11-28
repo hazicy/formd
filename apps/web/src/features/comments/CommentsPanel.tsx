@@ -3,8 +3,8 @@ import {
   MAX_COMMENT_LENGTH,
   resolveSelection,
   type DocumentSession,
-  type RelativeSelection,
 } from '@formd/client';
+import { type RelativeSelection } from '@formd/shared';
 import styles from './CommentsPanel.module.css';
 
 export function CommentsPanel({

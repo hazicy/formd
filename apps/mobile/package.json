@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@formd/client": "workspace:*",
+    "@formd/shared": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.0.26",
     "expo-build-properties": "~58.0.12",

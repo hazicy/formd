@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { Folder } from '@formd/client';
+import { type Folder } from '@formd/shared';
 import { pickDestination } from '../folder-picker.js';
 import type { CommandContext } from './context.js';
 

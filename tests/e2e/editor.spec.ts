@@ -182,7 +182,7 @@ test('organize a document in nested folders without changing its link', async ({
     })
   ).json();
   const doc = await (
-    await request.post(`${api}/docs`, {
+    await request.post(`${api}/documents`, {
       data: { title: 'Move this document', content: '# Draft' },
     })
   ).json();
@@ -241,7 +241,7 @@ test('browse and search the workspace without opening an editor', async ({
 }) => {
   const api = 'http://127.0.0.1:3002/api';
   const doc = await (
-    await request.post(`${api}/docs`, {
+    await request.post(`${api}/documents`, {
       data: { title: 'Workspace search example', content: '# From the list' },
     })
   ).json();
@@ -277,7 +277,7 @@ test('browse and search the workspace without opening an editor', async ({
     await table.getByRole('button', { name: `取消收藏 ${doc.title}` }).click();
     await expect(table.getByText('暂无收藏文档')).toBeVisible();
   } finally {
-    await request.delete(`${api}/docs/${doc.id}`);
+    await request.delete(`${api}/documents/${doc.id}`);
   }
 });
 
@@ -288,7 +288,7 @@ test('comments follow text edits, reload, and resolve across clients', async ({
 }) => {
   const api = 'http://127.0.0.1:3002/api';
   const doc = await (
-    await request.post(`${api}/docs`, {
+    await request.post(`${api}/documents`, {
       data: {
         title: 'Comment anchors',
         content: 'Before\nReview this paragraph\nAfter',
@@ -340,6 +340,6 @@ test('comments follow text edits, reload, and resolve across clients', async ({
       comments.getByRole('textbox', { name: '回复内容' }),
     ).toBeVisible();
   } finally {
-    await request.delete(`${api}/docs/${doc.id}`);
+    await request.delete(`${api}/documents/${doc.id}`);
   }
 });

@@ -1,6 +1,6 @@
 import type * as Y from 'yjs';
 import { DocumentComments, type CommentInboxItem } from '@formd/client';
-import type { DocumentMeta } from '@formd/shared';
+import { type DocumentMeta } from '@formd/shared';
 
 /**
  * Builds the unresolved mentions and replies addressed to `name`.

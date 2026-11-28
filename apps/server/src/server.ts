@@ -1,6 +1,6 @@
 import { getRequestListener } from '@hono/node-server';
 import { createServer } from 'node:http';
-import { createCollaboration } from './collaboration.js';
+import { createCollaboration } from './collaboration/index.js';
 import { createHttpApp } from './http.js';
 import { createDocumentService } from './documents.js';
 import type { DocumentSync } from './sync.js';
@@ -12,19 +12,21 @@ export async function createFormdServer(
   sync?: DocumentSync,
 ) {
   const collaboration = createCollaboration();
-  const docs = await createDocumentService(store, collaboration, sync).catch(
-    async (error) => {
-      await collaboration.close();
-      throw error;
-    },
-  );
-  const app = createHttpApp(docs, store, allowedOrigins);
+  const documents = await createDocumentService(
+    store,
+    collaboration,
+    sync,
+  ).catch(async (error) => {
+    await collaboration.close();
+    throw error;
+  });
+  const app = createHttpApp(documents, store, allowedOrigins);
   const server = createServer(getRequestListener(app.fetch));
   collaboration.bind(
     server,
-    docs.getDoc,
+    documents.getYDoc,
     allowedOrigins,
-    docs.confirmPersistence,
+    documents.confirmPersistence,
   );
 
   async function shutdown() {
@@ -36,7 +38,7 @@ export async function createFormdServer(
         : Promise.resolve();
       await Promise.all([httpClosed, collaboration.close()]);
     } finally {
-      await docs.close();
+      await documents.close();
     }
   }
 

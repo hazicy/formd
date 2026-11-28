@@ -2,7 +2,7 @@ import {
   createGuestUser,
   validPresenceUser,
   type PresenceUser,
-} from '@formd/client';
+} from '@formd/shared';
 
 export function loadProfile(): PresenceUser {
   try {

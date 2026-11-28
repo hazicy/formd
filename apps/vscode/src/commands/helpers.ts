@@ -1,9 +1,6 @@
 import * as vscode from 'vscode';
-import {
-  markdownFilename,
-  type DocumentMeta,
-  type FormdClient,
-} from '@formd/client';
+import { type FormdApi } from '@formd/client';
+import { markdownFilename, type DocumentMeta } from '@formd/shared';
 import { folderPath } from '../folder-picker.js';
 import { documentUri, type DocumentKey } from '../documents/document-key.js';
 import type { CommandContext } from './context.js';
@@ -12,7 +9,7 @@ import type { CommandContext } from './context.js';
 export async function choose(
   ctx: CommandContext,
   doc: DocumentMeta | undefined,
-  target: FormdClient,
+  target: FormdApi,
 ): Promise<DocumentMeta | undefined> {
   if (doc?.id) return doc;
   const recentOrder = new Map(

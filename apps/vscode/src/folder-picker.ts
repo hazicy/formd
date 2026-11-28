@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import type { Folder, FormdClient } from '@formd/client';
+import { type FormdApi } from '@formd/client';
+import { type Folder } from '@formd/shared';
 
 export function folderPath(
   folders: ReadonlyMap<string, Folder>,
@@ -18,7 +19,7 @@ export function folderPath(
 }
 
 export async function pickDestination(
-  client: FormdClient,
+  client: FormdApi,
   current: string | null,
   movingFolder?: string,
 ) {

@@ -38,7 +38,9 @@ apps/
       index.ts             读取环境配置、启动与关闭服务
       server.ts            组装 HTTP、协作和文档服务，协调关闭顺序
       http.ts              Hono 路由、跨域、请求校验与错误响应
-      collaboration.ts     WebSocket 房间、心跳、在线成员与 Yjs 消息
+      collaboration/
+        index.ts           WebSocket 房间、心跳、在线成员与 Yjs 消息分发
+        excerpt.ts         摘录预览与替换（Web 建议、MCP Agent 编辑）
       documents.ts         文档操作、Yjs 文档生命周期与持久化写入队列
       comments.ts          评论收件箱：扫描文档中的评论线程，生成提及与回复
       sync.ts              多实例同步接口（DocumentSync），默认实现为单实例空操作
@@ -51,7 +53,7 @@ apps/
     test/                  服务端单元与集成测试、内存存储、浏览器测试服务入口
 packages/
   shared/src/              文档类型、输入校验、在线成员数据类型
-  client/src/              跨平台 HTTP API、Yjs 会话、评论和断线重连
+  client/src/              api.ts（HTTP 客户端 FormdApi）、session.ts（Yjs 会话与断线重连）、评论与选区
   yjs-vscode/src/          VS Code 编辑器与 Y.Text 的增量绑定和撤销
 tests/
   e2e/                     Playwright 浏览器端到端测试

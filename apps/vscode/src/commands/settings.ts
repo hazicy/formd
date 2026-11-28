@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { PresenceMember } from '@formd/client';
+import { type PresenceMember } from '@formd/shared';
 import type { CommandContext } from './context.js';
 
 /** Server configuration, recent list and collaborator commands. */

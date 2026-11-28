@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import type { DocumentMeta, FormdClient, PresenceUser } from '@formd/client';
+import { type FormdApi } from '@formd/client';
+import { type DocumentMeta, type PresenceUser } from '@formd/shared';
 import type { DocumentComments } from '../comments.js';
 import type { DocumentsView } from '../documents-view.js';
 import type { DocumentSessions } from '../documents/session-manager.js';
@@ -8,7 +9,7 @@ import type { PresenceController } from '../presence.js';
 import type { RecentView } from '../recent-view.js';
 
 export interface CommandContext {
-  client: (server?: string) => FormdClient;
+  client: (server?: string) => FormdApi;
   getProfile: () => PresenceUser;
   sessions: DocumentSessions;
   tree: DocumentsView;

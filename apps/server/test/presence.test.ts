@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import {
-  FormdClient,
+  FormdApi,
   captureSelection,
   resolveSelection,
   type DocumentSession,
@@ -38,7 +38,7 @@ test(
     const sessions: DocumentSession[] = [];
     try {
       const port = await listen(instance);
-      const api = new FormdClient(`http://127.0.0.1:${port}`);
+      const api = new FormdApi(`http://127.0.0.1:${port}`);
       const doc = await api.create('Presence', 'hello');
       const other = await api.create('Other', 'other');
       const a = api.connect(doc.id, {

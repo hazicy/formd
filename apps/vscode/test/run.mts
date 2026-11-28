@@ -88,7 +88,7 @@ try {
       '--disable-extensions',
       '--disable-workspace-trust',
       '--skip-welcome',
-      '--skip-release-docs',
+      '--skip-release-notes',
       '--locale',
       process.env.VSCODE_TEST_LOCALE || 'en',
       '--no-sandbox',

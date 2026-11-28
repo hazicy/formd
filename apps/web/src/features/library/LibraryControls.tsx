@@ -11,7 +11,7 @@ import {
 } from '../../ui';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
-import type { Folder, DocumentMeta } from '@formd/client';
+import { type Folder, type DocumentMeta } from '@formd/shared';
 import {
   ChevronDown,
   ChevronRight,

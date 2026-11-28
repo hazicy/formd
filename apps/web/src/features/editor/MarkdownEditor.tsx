@@ -23,11 +23,13 @@ import {
   captureSelection,
   captureCommentAnchor,
   resolveSelection,
-  type ExcerptReplaced,
   type DocumentSession,
+} from '@formd/client';
+import {
+  type ExcerptReplaced,
   type PresenceMember,
   type RelativeSelection,
-} from '@formd/client';
+} from '@formd/shared';
 import {
   forwardRef,
   useImperativeHandle,

@@ -1,12 +1,14 @@
 import {
-  markdownFilename,
   type CommentInboxItem,
-  type FormdClient,
-  type DocumentMeta,
+  type FormdApi,
   type DocumentSession,
+} from '@formd/client';
+import {
+  markdownFilename,
+  type DocumentMeta,
   type PresenceUser,
   type RelativeSelection,
-} from '@formd/client';
+} from '@formd/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MarkdownEditorHandle } from './MarkdownEditor';
 
@@ -24,7 +26,7 @@ export function useDocumentEditor({
   onDocumentUpdated,
   reportError,
 }: {
-  client: FormdClient;
+  client: FormdApi;
   documentId: string;
   doc: DocumentMeta | undefined;
   onDocumentUpdated: (doc: DocumentMeta) => void;

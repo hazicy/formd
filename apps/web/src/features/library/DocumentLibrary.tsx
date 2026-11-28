@@ -1,5 +1,5 @@
 import { Button, Input } from '../../ui';
-import type { DocumentMeta } from '@formd/client';
+import { type DocumentMeta } from '@formd/shared';
 import {
   Clock,
   FileText,
