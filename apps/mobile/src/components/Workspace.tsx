@@ -1,7 +1,14 @@
 import Markdown from 'react-native-markdown-display';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Alert,
   FlatList,
@@ -17,9 +24,24 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { FormdClient, type Note, type NoteSession } from '@formd/client';
-const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
-const client = new FormdClient(apiUrl);
+import { BackendContext } from '../lib/backend';
+import { ServerSettings } from './ServerSettings';
+
 export default function App() {
+  const { url } = useContext(BackendContext);
+  return <Workspace key={url} apiUrl={url} />;
+}
+
+function Workspace({ apiUrl }: { apiUrl: string }) {
+  const [client] = useState(() => new FormdClient(apiUrl));
+  const [showSettings, setShowSettings] = useState(false);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [notes, setNotes] = useState<Note[]>([]);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const note = notes.find((n) => n.id === id) || null;
@@ -29,36 +51,23 @@ export default function App() {
   const [preview, setPreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const session = useRef<NoteSession | null>(null);
-  async function load() {
-    setLoading(true);
-    try {
-      setNotes(await client.list());
-    } catch (e) {
-      Alert.alert(
-        '连接失败',
-        `${String(e)}\nAPI: ${apiUrl}\n真机请配置 EXPO_PUBLIC_API_URL 为电脑的局域网 IP。`,
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-  useEffect(() => {
-    let cancelled = false;
-    void client
+  const load = useCallback(() => {
+    return client
       .list()
       .then((data) => {
-        if (!cancelled) setNotes(data);
+        if (mounted.current) setNotes(data);
       })
-      .catch((e) => {
-        if (!cancelled) Alert.alert('连接失败', String(e));
+      .catch((error) => {
+        if (mounted.current)
+          Alert.alert('连接失败', `${String(error)}\nAPI: ${apiUrl}`);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (mounted.current) setLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [apiUrl, client]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   useEffect(() => {
     if (!id) return;
     const active = client.connect(id);
@@ -73,14 +82,15 @@ export default function App() {
       active.destroy();
       session.current = null;
     };
-  }, [id]);
+  }, [client, id]);
   async function create() {
     try {
       const created = await client.create();
+      if (!mounted.current) return;
       setNotes((prev) => [created, ...prev]);
       router.push({ pathname: '/note/[id]', params: { id: created.id } });
     } catch (e) {
-      Alert.alert('创建失败', String(e));
+      if (mounted.current) Alert.alert('创建失败', String(e));
     }
   }
   async function rename() {
@@ -145,6 +155,14 @@ export default function App() {
           >
             <Text style={s.brand}>{note ? '‹ 文档列表' : 'Formd.'}</Text>
           </Pressable>
+          {!note && Platform.OS === 'android' && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowSettings(true)}
+            >
+              <Text style={s.action}>服务器</Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={() => {
               if (note)
@@ -224,7 +242,10 @@ export default function App() {
               data={notes}
               keyExtractor={(item) => item.id}
               refreshing={loading}
-              onRefresh={() => void load()}
+              onRefresh={() => {
+                setLoading(true);
+                void load();
+              }}
               contentContainerStyle={{ padding: 20 }}
               ListEmptyComponent={
                 <Text style={s.meta}>还没有文档，下拉刷新或新建一篇。</Text>
@@ -249,6 +270,9 @@ export default function App() {
           </>
         )}
       </KeyboardAvoidingView>
+      {showSettings && !note && (
+        <ServerSettings onClose={() => setShowSettings(false)} />
+      )}
     </SafeAreaView>
   );
 }

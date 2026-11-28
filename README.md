@@ -88,6 +88,8 @@ pnpm run dev:mobile
 
 手机与电脑需在同一网络。iOS 模拟器可以使用 `http://localhost:3001`，Android 模拟器通常使用 `http://10.0.2.2:3001`。真机的 `localhost` 指向手机自身。
 
+Android 可在文档列表顶部点击「服务器」，输入 Formd API 地址后保存。列表会立即切换到新后端，地址会保留到下次启动；「填入默认地址」后保存可切回构建时配置的地址。局域网开发可用 HTTP，公网部署使用 HTTPS。
+
 移动端支持列表、下拉刷新、创建、标题修改、正文协作、预览、系统分享导出和删除。Expo Crypto 提供 Yjs 所需的原生随机数；Metro 只为原生端适配 `lib0/webcrypto`。可按 [Expo SDK 文档](https://docs.expo.dev/versions/v58.0.0/) 设置匹配的运行环境。
 
 ```bash

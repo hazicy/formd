@@ -1,9 +1,48 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  BackendContext,
+  backendStorageKey,
+  defaultBackend,
+} from '../lib/backend';
+
 export default function RootLayout() {
+  const [url, setUrl] = useState(
+    Platform.OS === 'android' ? null : defaultBackend,
+  );
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let cancelled = false;
+    void AsyncStorage.getItem(backendStorageKey)
+      .then((saved) => {
+        if (!cancelled) setUrl(saved || defaultBackend);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setUrl(defaultBackend);
+        Alert.alert('无法读取服务器设置', '本次先使用默认服务器。');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function save(next: string) {
+    await AsyncStorage.setItem(backendStorageKey, next);
+    setUrl(next);
+  }
+
   return (
     <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      {url !== null && (
+        <BackendContext.Provider value={{ url, save }}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </BackendContext.Provider>
+      )}
     </SafeAreaProvider>
   );
 }
