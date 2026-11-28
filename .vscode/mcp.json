@@ -8,7 +8,7 @@
         "${workspaceFolder}",
         "exec",
         "tsx",
-        "apps/server/src/mcp.ts"
+        "apps/server/src/mcp/index.ts"
       ],
       "env": {
         "FORMD_API_URL": "http://localhost:3001",

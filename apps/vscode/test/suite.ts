@@ -7,7 +7,7 @@ import * as Y from 'yjs';
 import { DraftStore } from '../src/documents/draft-store.js';
 import { chromium } from '@playwright/test';
 import type { Folder, DocumentMeta } from '@formd/shared';
-import type { DocumentsView } from '../src/documents-view.js';
+import type { DocumentsView } from '../src/views/documents-view.js';
 import type { PresenceController } from '../src/presence.js';
 async function until(
   predicate: () => boolean | Promise<boolean>,

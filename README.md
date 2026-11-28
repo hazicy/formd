@@ -19,16 +19,15 @@ apps/
     features/              editor 编辑与预览、library 文档库、comments 评论、presence 在线成员、workspace 工作区布局与侧栏
     ui/                    通用组件
   mobile/src/
-    app/                   Expo Router 路由（文档列表与 `note/[id]` 编辑页）
-    components/            工作区界面与服务器设置
+    app/                   Expo Router 路由（文档列表与 `document/[id]` 编辑页）
+    components/            Workspace 编排、DocumentList 列表、DocumentEditor 编辑与预览、ServerSettings 设置
     lib/                   后端地址配置、Yjs 加密随机数适配
   vscode/
     src/
       extension.ts         扩展入口：创建会话、视图并注册命令
       commands/            命令注册（comments / documents / folders / editor / settings）
       documents/           虚拟文件系统、会话管理、本地草稿
-      documents-view.ts    文档树视图
-      recent-view.ts       最近打开视图
+      views/               文档树、最近打开、文件夹选择与连接状态栏
       comments.ts          VS Code 评论线程与 Yjs 评论同步
       presence.ts          在线成员、光标与跟随
     test/                  VS Code 扩展宿主集成测试
@@ -44,8 +43,9 @@ apps/
       documents.ts         文档操作、Yjs 文档生命周期与持久化写入队列
       comments.ts          评论收件箱：扫描文档中的评论线程，生成提及与回复
       sync.ts              多实例同步接口（DocumentSync），默认实现为单实例空操作
-      mcp.ts               MCP 服务入口（stdio），向 Agent 暴露文档读写工具
-      agent-session.ts     Agent 通过 WebSocket 加入文档并写入 Y.Text 的会话
+      mcp/
+        index.ts           MCP 服务入口（stdio），向 Agent 暴露文档读写工具
+        agent-session.ts   Agent 通过 WebSocket 加入文档并写入 Y.Text 的会话
       storage/
         index.ts           文档存储接口
         postgres.ts        Drizzle 存储实现
@@ -210,7 +210,7 @@ pnpm run test:e2e
     "/absolute/path/to/formd",
     "exec",
     "tsx",
-    "apps/server/src/mcp.ts"
+    "apps/server/src/mcp/index.ts"
   ],
   "env": {
     "FORMD_API_URL": "http://localhost:3001",

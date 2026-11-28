@@ -2,11 +2,11 @@ import * as vscode from 'vscode';
 import { type FormdApi } from '@formd/client';
 import { type DocumentMeta, type PresenceUser } from '@formd/shared';
 import type { DocumentComments } from '../comments.js';
-import type { DocumentsView } from '../documents-view.js';
+import type { DocumentsView } from '../views/documents-view.js';
 import type { DocumentSessions } from '../documents/session-manager.js';
 import type { DraftStore } from '../documents/draft-store.js';
 import type { PresenceController } from '../presence.js';
-import type { RecentView } from '../recent-view.js';
+import type { RecentView } from '../views/recent-view.js';
 
 export interface CommandContext {
   client: (server?: string) => FormdApi;

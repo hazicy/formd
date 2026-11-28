@@ -12,14 +12,14 @@ import {
   validPresenceUser,
   type PresenceUser,
 } from '@formd/shared';
-import { RecentView } from './recent-view.js';
-import { DocumentsView } from './documents-view.js';
+import { RecentView } from './views/recent-view.js';
+import { DocumentsView } from './views/documents-view.js';
 import { PresenceController } from './presence.js';
 import { DocumentSessions } from './documents/session-manager.js';
 import { createFileSystemProvider } from './documents/file-system-provider.js';
 import { DraftStore } from './documents/draft-store.js';
 import { DocumentComments } from './comments.js';
-import { createConnectionStatus } from './connection-status.js';
+import { createConnectionStatus } from './views/connection-status.js';
 Object.defineProperty(globalThis, 'WebSocket', {
   value: WebSocket,
   configurable: true,

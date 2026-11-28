@@ -459,7 +459,7 @@ test('MCP edits the live document without overwriting human changes', async () =
         args: [
           '--import',
           'tsx',
-          fileURLToPath(new URL('../src/mcp.ts', import.meta.url)),
+          fileURLToPath(new URL('../src/mcp/index.ts', import.meta.url)),
         ],
         env: { FORMD_API_URL: apiUrl, FORMD_AGENT_NAME: 'Draft Agent' },
       }),

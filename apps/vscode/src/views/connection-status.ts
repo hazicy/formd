@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { DocumentSessions } from './documents/session-manager.js';
+import { DocumentSessions } from '../documents/session-manager.js';
 
 const connectionLabels = () =>
   ({
