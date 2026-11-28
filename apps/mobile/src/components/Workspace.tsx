@@ -19,10 +19,10 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { FormdApi, type DocumentSession } from '@formd/client';
+import { FormdApi } from '@formd/client';
 import { type DocumentMeta } from '@formd/shared';
 import { BackendContext } from '../lib/backend';
-import { DocumentEditor } from './DocumentEditor';
+import { DocumentEditor } from '../features/editor';
 import { DocumentList } from './DocumentList';
 import { ServerSettings } from './ServerSettings';
 import { Button, colors } from './ui';
@@ -48,11 +48,8 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const doc = docs.find((entry) => entry.id === id) || null;
   const [title, setTitle] = useState<string | undefined>();
-  const [content, setContent] = useState('');
-  const [status, setStatus] = useState('connecting');
-  const [preview, setPreview] = useState(false);
   const [loading, setLoading] = useState(true);
-  const session = useRef<DocumentSession | null>(null);
+  const contentGetterRef = useRef<() => string>(() => '');
 
   const load = useCallback(() => {
     return client
@@ -72,22 +69,6 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    if (!id) return;
-    const active = client.connect(id);
-    session.current = active;
-    const update = () => {
-      setContent(active.text.toString());
-      setStatus(active.status);
-    };
-    const unsubscribe = active.subscribe(update);
-    return () => {
-      unsubscribe();
-      active.destroy();
-      session.current = null;
-    };
-  }, [client, id]);
 
   function openDocument(documentId: string) {
     router.push({ pathname: '/document/[id]', params: { id: documentId } });
@@ -161,10 +142,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
   return (
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={s.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={s.root} behavior="padding">
         <View style={s.header}>
           <Pressable
             style={s.brandRow}
@@ -197,7 +175,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
               onPress={() => {
                 if (doc)
                   void Share.share({
-                    message: content,
+                    message: contentGetterRef.current(),
                     title: title ?? doc.title,
                   });
                 else void create();
@@ -207,15 +185,14 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
         </View>
         {doc ? (
           <DocumentEditor
+            key={doc.id}
+            client={client}
+            documentId={doc.id}
             title={title ?? doc.title}
-            content={content}
-            status={status}
-            preview={preview}
+            contentGetterRef={contentGetterRef}
             onChangeTitle={setTitle}
             onBlurTitle={() => void rename()}
-            onTogglePreview={() => setPreview((value) => !value)}
             onDelete={remove}
-            onChangeContent={(value) => session.current?.replace(value)}
           />
         ) : (
           <DocumentList
