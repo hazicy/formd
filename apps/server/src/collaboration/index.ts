@@ -58,7 +58,11 @@ export function createCollaboration() {
   ) {
     server.on('upgrade', (req, socket, head) => {
       const origin = req.headers.origin;
-      if (origin && !allowedOrigins.includes(origin)) {
+      const host = req.headers.host;
+      const isSameOrigin =
+        Boolean(host) &&
+        (origin === `http://${host}` || origin === `https://${host}`);
+      if (origin && !isSameOrigin && !allowedOrigins.includes(origin)) {
         socket.destroy();
         return;
       }

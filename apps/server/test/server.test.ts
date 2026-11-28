@@ -353,6 +353,29 @@ test('HTTP API handles preflight, malformed JSON, and oversized bodies', async (
     await instance.close();
   }
 });
+
+test('WebSocket sync allows same-origin requests and blocks untrusted origins', async () => {
+  const store = createMemoryDocumentStore();
+  const instance = await createFormdServer(store, ['http://localhost:5173']);
+  try {
+    const port = await listen(instance);
+    const client = new FormdApi(`http://127.0.0.1:${port}`);
+    const doc = await client.create('Origin Check', 'hello');
+
+    const sameOriginWs = new WebSocket(`ws://127.0.0.1:${port}/sync/${doc.id}`, {
+      headers: { Origin: `http://127.0.0.1:${port}` },
+    });
+    await once(sameOriginWs, 'open');
+    sameOriginWs.close();
+
+    const blockedWs = new WebSocket(`ws://127.0.0.1:${port}/sync/${doc.id}`, {
+      headers: { Origin: 'http://evil.example' },
+    });
+    await assert.rejects(() => once(blockedWs, 'open'));
+  } finally {
+    await instance.close();
+  }
+});
 test(
   'CRUD, concurrent edits, reconnect, durable recovery and deletion',
   { timeout: 30000 },
