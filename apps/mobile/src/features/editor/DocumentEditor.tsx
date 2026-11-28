@@ -1,33 +1,25 @@
 import type { FormdApi } from '@formd/client';
-import { Trash2 } from 'lucide-react-native';
+import { ChevronLeft, Share2, Trash2 } from 'lucide-react-native';
 import { useEffect, type MutableRefObject } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { Button, colors } from '../../components/ui';
-import { workspaceStyles as s } from '../../components/workspaceStyles';
 import { EditorToolbar } from './EditorToolbar';
 import { LiveMarkdownEditor } from './LiveMarkdownEditor';
+import { PresencePill } from './PresenceBar';
 import { useYjsTextBridge } from './useYjsTextBridge';
-
-function statusLabel(status: string) {
-  switch (status) {
-    case 'connected':
-      return '实时同步已连接';
-    case 'deleted':
-      return '文档已删除';
-    case 'offline':
-      return '离线 · 保持页面打开等待重连';
-    case 'error':
-      return '同步失败，请导出备份';
-    default:
-      return '正在连接…';
-  }
-}
 
 export function DocumentEditor({
   client,
   documentId,
   title,
   contentGetterRef,
+  onBack,
+  onShare,
   onChangeTitle,
   onBlurTitle,
   onDelete,
@@ -36,6 +28,8 @@ export function DocumentEditor({
   documentId: string;
   title: string;
   contentGetterRef: MutableRefObject<() => string>;
+  onBack: () => void;
+  onShare: () => void;
   onChangeTitle: (value: string) => void;
   onBlurTitle: () => void;
   onDelete: () => void;
@@ -43,11 +37,15 @@ export function DocumentEditor({
   const {
     value,
     status,
+    persistenceStatus,
+    members,
+    connectionId,
     forcedSelection,
     getContent,
     handleChangeText,
     handleSelectionChange,
     applyEdit,
+    jumpToMember,
   } = useYjsTextBridge(client, documentId);
 
   useEffect(() => {
@@ -60,31 +58,54 @@ export function DocumentEditor({
   const editable = status === 'connected' || status === 'offline';
 
   return (
-    <>
-      <TextInput
-        style={s.title}
-        accessibilityLabel="文档标题"
-        value={title}
-        maxLength={160}
-        onChangeText={onChangeTitle}
-        onBlur={onBlurTitle}
-      />
-      <View style={s.row}>
-        <View style={s.statusRow}>
-          {status === 'connected' && <View style={s.statusDot} />}
-          <Text style={s.meta}>{statusLabel(status)}</Text>
-        </View>
-        <View style={s.rowActions}>
+    <View style={styles.sheet}>
+      <View style={styles.topBar}>
+        <Button
+          size="icon"
+          variant="subtle"
+          accessibilityLabel="返回文档列表"
+          icon={<ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />}
+          onPress={onBack}
+        />
+        <View style={styles.topActions}>
+          <PresencePill
+            status={status}
+            persistenceStatus={persistenceStatus}
+            members={members}
+            connectionId={connectionId}
+            onJumpToMember={jumpToMember}
+          />
           <Button
-            size="sm"
-            variant="danger"
-            label="删除"
-            icon={<Trash2 size={14} color={colors.danger} strokeWidth={2} />}
+            size="icon"
+            accessibilityLabel="导出内容"
+            icon={<Share2 size={18} color={colors.brandMuted} strokeWidth={2} />}
+            onPress={onShare}
+          />
+          <Button
+            size="icon"
+            accessibilityLabel="删除文档"
+            icon={<Trash2 size={18} color={colors.danger} strokeWidth={2} />}
             onPress={onDelete}
           />
         </View>
       </View>
-      <ScrollView style={s.editor} keyboardShouldPersistTaps="handled">
+
+      <ScrollView
+        style={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <TextInput
+          style={styles.title}
+          accessibilityLabel="文档标题"
+          value={title}
+          placeholder="无标题文档"
+          placeholderTextColor={colors.textFooter}
+          maxLength={160}
+          onChangeText={onChangeTitle}
+          onBlur={onBlurTitle}
+        />
+        <View style={styles.divider} />
         <LiveMarkdownEditor
           value={value}
           editable={editable}
@@ -93,10 +114,52 @@ export function DocumentEditor({
           onSelectionChange={handleSelectionChange}
         />
       </ScrollView>
-      <EditorToolbar disabled={!editable} onCommand={applyEdit} />
-      <Text style={s.footer}>
-        MARKDOWN · {value.length} 字符 · 离线修改仅保存在内存
-      </Text>
-    </>
+
+      <EditorToolbar
+        disabled={!editable}
+        charCount={value.length}
+        onCommand={applyEdit}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sheet: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  scroll: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.text,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 14,
+    letterSpacing: -0.3,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginHorizontal: 22,
+    marginBottom: 4,
+  },
+});

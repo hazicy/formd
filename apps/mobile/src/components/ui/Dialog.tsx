@@ -64,16 +64,24 @@ const styles = StyleSheet.create({
   content: {
     backgroundColor: colors.bg,
     borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: 20,
-    gap: 12,
+    gap: 14,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    elevation: 8,
   },
   title: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '600',
   },
   description: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 19,
   },
 });

@@ -1,6 +1,8 @@
-import { ChevronLeft, Plus, Server, Share2 } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FormdApi } from '@formd/client';
+import { type DocumentMeta } from '@formd/shared';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ChevronLeft, Plus, Server } from 'lucide-react-native';
 import {
   useCallback,
   useContext,
@@ -15,18 +17,16 @@ import {
   Platform,
   Pressable,
   Share,
+  StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { FormdApi } from '@formd/client';
-import { type DocumentMeta } from '@formd/shared';
-import { BackendContext } from '../lib/backend';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { DocumentEditor } from '../features/editor';
+import { BackendContext } from '../lib/backend';
 import { DocumentList } from './DocumentList';
 import { ServerSettings } from './ServerSettings';
-import { Button, colors } from './ui';
-import { workspaceStyles as s } from './workspaceStyles';
+import { Button, colors, radius } from './ui';
 
 export default function App() {
   const { url } = useContext(BackendContext);
@@ -126,89 +126,171 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
 
   if (id && !doc)
     return (
-      <SafeAreaView style={s.root}>
-        <View style={s.header}>
-          <Pressable style={s.brandRow} onPress={() => router.replace('/')}>
-            <ChevronLeft size={22} color={colors.brand} strokeWidth={2.2} />
-            <Text style={s.brand}>文档列表</Text>
-          </Pressable>
+      <SafeAreaView style={styles.editorRoot}>
+        <StatusBar style="dark" />
+        <View style={styles.missingHeader}>
+          <Button
+            size="icon"
+            variant="subtle"
+            accessibilityLabel="返回文档列表"
+            icon={<ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />}
+            onPress={() => router.replace('/')}
+          />
+          <Text style={styles.missingTitle}>文档列表</Text>
         </View>
-        <Text style={s.subtitle}>
+        <Text style={styles.missingBody}>
           {loading ? '正在加载文档…' : '文档不存在或连接失败，请返回列表重试。'}
         </Text>
       </SafeAreaView>
     );
 
-  return (
-    <SafeAreaView style={s.root}>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView style={s.root} behavior="padding">
-        <View style={s.header}>
-          <Pressable
-            style={s.brandRow}
-            onPress={() => {
-              if (doc) void back();
-            }}
-          >
-            {doc && (
-              <ChevronLeft size={22} color={colors.brand} strokeWidth={2.2} />
-            )}
-            <Text style={s.brand}>{doc ? '文档列表' : 'Formd.'}</Text>
-          </Pressable>
-          <View style={s.headerActions}>
-            {!doc && Platform.OS === 'android' && (
-              <Button
-                label="服务器"
-                icon={<Server size={16} color={colors.brand} strokeWidth={2} />}
-                onPress={() => setShowSettings(true)}
-              />
-            )}
-            <Button
-              label={doc ? '导出内容' : '新建'}
-              icon={
-                doc ? (
-                  <Share2 size={16} color={colors.brand} strokeWidth={2} />
-                ) : (
-                  <Plus size={16} color={colors.brand} strokeWidth={2.2} />
-                )
-              }
-              onPress={() => {
-                if (doc)
-                  void Share.share({
-                    message: contentGetterRef.current(),
-                    title: title ?? doc.title,
-                  });
-                else void create();
-              }}
-            />
-          </View>
-        </View>
-        {doc ? (
+  if (doc) {
+    return (
+      <SafeAreaView style={styles.editorRoot}>
+        <StatusBar style="dark" />
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <DocumentEditor
             key={doc.id}
             client={client}
             documentId={doc.id}
             title={title ?? doc.title}
             contentGetterRef={contentGetterRef}
+            onBack={() => void back()}
+            onShare={() =>
+              void Share.share({
+                message: contentGetterRef.current(),
+                title: title ?? doc.title,
+              })
+            }
             onChangeTitle={setTitle}
             onBlurTitle={() => void rename()}
             onDelete={remove}
           />
-        ) : (
-          <DocumentList
-            docs={docs}
-            loading={loading}
-            onRefresh={() => {
-              setLoading(true);
-              void load();
-            }}
-            onOpen={openDocument}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.libraryRoot}>
+      <StatusBar style="dark" />
+      <View style={styles.libraryHeader}>
+        <View>
+          <Text style={styles.brand}>Formd.</Text>
+          <Text style={styles.tagline}>为每一个灵感留一页</Text>
+        </View>
+        {Platform.OS === 'android' && (
+          <Button
+            size="icon"
+            variant="subtle"
+            accessibilityLabel="服务器设置"
+            icon={<Server size={18} color={colors.brandMuted} strokeWidth={2} />}
+            onPress={() => setShowSettings(true)}
           />
         )}
-      </KeyboardAvoidingView>
-      {showSettings && !doc && (
+      </View>
+
+      <DocumentList
+        docs={docs}
+        loading={loading}
+        onRefresh={() => {
+          setLoading(true);
+          void load();
+        }}
+        onOpen={openDocument}
+      />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="新建文档"
+        onPress={() => void create()}
+        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+      >
+        <Plus size={19} color={colors.brandForeground} strokeWidth={2.4} />
+        <Text style={styles.fabLabel}>新建</Text>
+      </Pressable>
+
+      {showSettings && (
         <ServerSettings onClose={() => setShowSettings(false)} />
       )}
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  libraryRoot: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
+  editorRoot: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  libraryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 22,
+    paddingTop: 14,
+    paddingBottom: 14,
+  },
+  brand: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.text,
+    letterSpacing: -0.5,
+  },
+  tagline: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.brand,
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderRadius: radius.pill,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 6,
+  },
+  fabPressed: {
+    opacity: 0.82,
+    transform: [{ scale: 0.97 }],
+  },
+  fabLabel: {
+    color: colors.brandForeground,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  missingHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
+  missingTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  missingBody: {
+    padding: 24,
+    fontSize: 15,
+    color: colors.textMuted,
+  },
+});

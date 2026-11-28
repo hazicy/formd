@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { colors, radius } from './tokens';
 
-export type ButtonVariant = 'ghost' | 'primary' | 'danger';
-export type ButtonSize = 'sm' | 'md';
+export type ButtonVariant = 'ghost' | 'subtle' | 'primary' | 'danger';
+export type ButtonSize = 'sm' | 'md' | 'icon';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
   label?: string;
@@ -37,8 +37,10 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         styles.base,
+        variant === 'subtle' && styles.subtle,
         variant === 'primary' && styles.primary,
         size === 'sm' && styles.sm,
+        size === 'icon' && styles.icon,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
         style,
@@ -69,29 +71,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
     borderRadius: radius.sm,
   },
   sm: {
-    paddingVertical: 4,
-    paddingHorizontal: 6,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
     gap: 4,
+  },
+  icon: {
+    width: 36,
+    height: 36,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    borderRadius: radius.pill,
+  },
+  subtle: {
+    backgroundColor: colors.surface,
   },
   primary: {
     backgroundColor: colors.brand,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 10,
   },
   pressed: {
     opacity: 0.65,
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   label: {
     color: colors.brand,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '500',
   },
   smLabel: {

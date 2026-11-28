@@ -9,6 +9,7 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   colors,
   radius,
@@ -68,6 +69,9 @@ export function ServerSettings({
     >
       <DialogContent closeOnOverlayPress={!saving}>
         <DialogTitle>服务器地址</DialogTitle>
+        <DialogDescription>
+          填写 Formd 后端的完整地址（含 http:// 或 https://）。
+        </DialogDescription>
         <TextInput
           accessibilityLabel="服务器地址"
           style={styles.input}
@@ -91,7 +95,7 @@ export function ServerSettings({
         )}
         <View style={styles.actions}>
           <Button
-            label="填入默认地址"
+            label="默认地址"
             disabled={saving}
             onPress={() => {
               setDraft(defaultBackend);
@@ -114,12 +118,15 @@ export function ServerSettings({
 const styles = StyleSheet.create({
   input: {
     color: colors.text,
+    backgroundColor: colors.canvas,
     borderColor: colors.inputBorder,
     borderWidth: 1,
     borderRadius: radius.sm,
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 14,
   },
-  error: { color: colors.error },
+  error: { color: colors.error, fontSize: 13 },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

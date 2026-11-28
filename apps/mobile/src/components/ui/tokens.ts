@@ -1,23 +1,41 @@
 export const colors = {
-  bg: '#fafbf8',
-  surface: '#edf2e7',
-  border: '#e1e7dc',
-  inputBorder: '#7b876e',
-  brand: '#3e624b',
-  brandForeground: '#fafbf8',
-  text: '#30452e',
-  textCard: '#344b33',
-  textBody: '#4d6045',
-  textMuted: '#7b876e',
-  textMeta: '#7c8b72',
-  textFooter: '#8b957f',
-  danger: '#a06a58',
-  error: '#9a4030',
-  overlay: 'rgba(0, 0, 0, 0.4)',
+  // Warm handmade paper palette derived from design/brand/markdown-hat-paper.svg
+  canvas: '#f5efe4',
+  bg: '#fffdf8',
+  surface: '#efe8da',
+  surfaceStrong: '#e6ddcd',
+  border: '#e3dac9',
+  inputBorder: '#c9bfb0',
+
+  // Charcoal ink & warm stone accents
+  brand: '#38393e',
+  brandMuted: '#6c6359',
+  brandForeground: '#fffdf8',
+
+  // Typography ink hierarchy
+  text: '#2c2a27',
+  textCard: '#2f2c28',
+  textBody: '#433f3a',
+  textMuted: '#787066',
+  textMeta: '#8e8579',
+  textFooter: '#a1988b',
+
+  // Semantic colors tuned for warm paper
+  success: '#3b7a57',
+  warning: '#a7752c',
+  warningBg: '#f9eed9',
+  danger: '#b44b3a',
+  dangerBg: '#f8e6e2',
+  error: '#a63a2a',
+
+  overlay: 'rgba(44, 38, 30, 0.38)',
+  shadow: '#453d2d',
 } as const;
 
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  pill: 999,
 } as const;

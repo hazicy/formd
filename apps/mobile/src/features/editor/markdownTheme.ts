@@ -9,24 +9,24 @@ export const markdownTheme: MarkdownStyle = {
     color: colors.textFooter,
   },
   link: {
-    color: colors.brand,
+    color: colors.brandMuted,
   },
   h1: {
     fontSize: 22,
   },
   blockquote: {
-    borderColor: colors.brand,
+    borderColor: colors.inputBorder,
     borderWidth: 3,
     marginLeft: 2,
-    paddingLeft: 10,
+    paddingLeft: 12,
   },
   code: {
     fontFamily: monoFont,
     fontSize: 14,
     color: colors.text,
     backgroundColor: colors.surface,
-    borderRadius: 4,
-    paddingHorizontal: 4,
+    borderRadius: 5,
+    paddingHorizontal: 5,
   },
   pre: {
     fontFamily: monoFont,
@@ -36,6 +36,6 @@ export const markdownTheme: MarkdownStyle = {
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: radius.sm,
-    padding: 10,
+    padding: 12,
   },
 };

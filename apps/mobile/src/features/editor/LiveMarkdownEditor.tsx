@@ -35,7 +35,7 @@ export function LiveMarkdownEditor({
       }}
       autoCapitalize="none"
       autoCorrect={false}
-      placeholder="开始写作…"
+      placeholder="从这里开始写作…"
       placeholderTextColor={colors.textFooter}
     />
   );
@@ -43,10 +43,12 @@ export function LiveMarkdownEditor({
 
 const styles = StyleSheet.create({
   input: {
-    padding: 24,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 72,
     fontSize: 16,
-    lineHeight: 26,
+    lineHeight: 27,
     color: colors.textBody,
-    minHeight: 400,
+    minHeight: 420,
   },
 });
