@@ -2,8 +2,8 @@
   --font-sans: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --text-xs: 11px;
-  --text-sm: 12px;
-  --text-md: 13px;
+  --text-sm: 12.5px;
+  --text-md: 13.5px;
   --text-lg: 15px;
   --text-brand: 21px;
   --text-title: 30px;
@@ -15,38 +15,49 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
-  --radius-xs: 4px;
-  --radius-sm: 7px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
   --radius-full: 50%;
   --sidebar-width: 260px;
   --control-height: 32px;
-  --row-height: 44px;
+  --row-height: 46px;
   --page-gutter: var(--space-8);
 
-  --color-canvas: #f2f3f5;
-  --color-backdrop: rgb(20 26 38 / 30%);
-  --color-surface: #fff;
-  --color-subtle: #f7f8fa;
-  --color-hover: #eceef2;
-  --color-selected: #e5e8ee;
-  --color-border: #e4e7ed;
-  --color-control-border: #d5dae3;
-  --color-text: #20242c;
-  --color-secondary: #4e5664;
-  --color-muted: #626c7a;
-  --color-accent: #38393e;
-  --color-accent-subtle: #e9eaed;
-  --color-accent-hover: #292a2f;
-  --color-on-accent: #fff;
-  --color-link: #36383e;
-  --color-success: #298252;
-  --color-warning: #a7752c;
-  --color-warning-surface: #fff4e3;
-  --color-warning-text: #775019;
+  /* Neutral warm-white canvas & taupe brand palette */
+  --color-canvas: #FCFCFB;
+  --color-backdrop: rgb(41 40 38 / 32%);
+  --color-surface: #FFFFFF;
+  --color-subtle: #F5F3F0;
+  --color-hover: #EEEBE8;
+  --color-selected: #EEEBE8;
+  --color-border: #E7E6E4;
+  --color-border-subtle: #EFEEEC;
+  --color-control-border: #DFDDD9;
+
+  /* Ink hierarchy & taupe brand accents */
+  --color-text: #292826;
+  --color-secondary: #5C5955;
+  --color-muted: #777470;
+  --color-meta: #85817D;
+  --color-accent: #62564E;
+  --color-accent-subtle: #EEEBE8;
+  --color-accent-hover: #524841;
+  --color-on-accent: #FFFFFF;
+  --color-brand-blue: #807064;
+  --color-link: #807064;
+  --color-star: #C9963B;
+
+  /* Semantic colors */
+  --color-success: #3B7A57;
+  --color-warning: #B57B2C;
+  --color-warning-surface: #FAF3E6;
+  --color-warning-text: #7A5018;
   --color-transparent: transparent;
-  --shadow-control: 0 1px 4px rgb(23 32 52 / 9%);
+
+  --shadow-control: 0 2px 8px rgb(41 40 38 / 6%);
   --shadow-overlay:
-    0 2px 6px rgb(23 32 52 / 6%), 0 12px 32px rgb(23 32 52 / 14%);
+    0 4px 12px rgb(41 40 38 / 6%), 0 12px 32px rgb(41 40 38 / 12%);
 }

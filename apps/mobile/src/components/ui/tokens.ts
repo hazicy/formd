@@ -1,40 +1,40 @@
 export const colors = {
-  // Craft-inspired crisp white canvas & cool-neutral elevated surfaces
-  canvas: '#ffffff',
-  bg: '#ffffff',
-  surface: '#f5f6f8',
-  surfaceStrong: '#ecedf0',
-  pillActive: '#eef0f4',
-  border: '#eceef2',
-  borderSubtle: '#f2f3f5',
-  inputBorder: '#e2e5ea',
+  // Neutral warm-white canvas & taupe brand palette
+  canvas: '#FCFCFB',
+  bg: '#FFFFFF',
+  surface: '#F5F3F0',
+  surfaceStrong: '#EAE6E2',
+  pillActive: '#EEEBE8',
+  border: '#E7E6E4',
+  borderSubtle: '#EFEEEC',
+  inputBorder: '#DFDDD9',
 
-  // High-contrast ink & Craft cobalt accent
-  brand: '#17181a',
-  brandMuted: '#686d76',
-  brandForeground: '#ffffff',
-  accent: '#2563eb',
-  accentSoft: '#eff5ff',
+  // Primary action (taupe-charcoal) & brand taupe accent
+  brand: '#62564E',
+  brandMuted: '#777470',
+  brandForeground: '#FFFFFF',
+  accent: '#807064',
+  accentSoft: '#EEEBE8',
 
   // Typography ink hierarchy
-  text: '#17181a',
-  textCard: '#1c1d20',
-  textBody: '#2e3035',
-  textMuted: '#686d76',
-  textMeta: '#8e939d',
-  textFooter: '#a6abb4',
+  text: '#292826',
+  textCard: '#292826',
+  textBody: '#353330',
+  textMuted: '#85817D',
+  textMeta: '#85817D',
+  textFooter: '#A8A49F',
 
   // Semantic colors
-  success: '#22a06b',
-  warning: '#d9822b',
-  warningBg: '#fef6eb',
-  danger: '#dc3545',
-  dangerBg: '#fdf2f2',
-  error: '#d92d20',
-  star: '#eab308',
+  success: '#3B7A57',
+  warning: '#B57B2C',
+  warningBg: '#FAF3E6',
+  danger: '#C24B3B',
+  dangerBg: '#FAECE9',
+  error: '#B93C2C',
+  star: '#C9963B',
 
-  overlay: 'rgba(15, 18, 24, 0.32)',
-  shadow: '#0f172a',
+  overlay: 'rgba(41, 40, 38, 0.32)',
+  shadow: '#292826',
 } as const;
 
 export const radius = {

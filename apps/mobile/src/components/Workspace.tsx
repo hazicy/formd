@@ -14,7 +14,6 @@ import {
   Home,
   Inbox,
   Plus,
-  RefreshCw,
   Search,
   Settings,
   Star,
@@ -32,6 +31,7 @@ import {
 } from 'react';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Pressable,
   RefreshControl,
@@ -57,6 +57,8 @@ import {
   colors,
   radius,
 } from './ui';
+
+const brandIcon = require('../../assets/icon.png') as number;
 
 type ActiveView =
   | { kind: 'home' }
@@ -376,7 +378,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     <SafeAreaView style={styles.libraryRoot} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
 
-      {/* Craft-inspired Top Bar: Brand Mark + Pill Search + Quick Refresh */}
+      {/* Craft-inspired Top Bar: Brand Mark + Pill Search */}
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
@@ -390,7 +392,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
             pressed && styles.pressedFade,
           ]}
         >
-          <Text style={styles.brandGlyph}>F</Text>
+          <Image source={brandIcon} style={styles.brandIcon} />
         </Pressable>
 
         <View style={styles.searchPill}>
@@ -416,21 +418,6 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
             </Pressable>
           )}
         </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="刷新文档"
-          onPress={() => {
-            setLoading(true);
-            void load();
-          }}
-          style={({ pressed }) => [
-            styles.topIconBtn,
-            pressed && styles.pressedSurface,
-          ]}
-        >
-          <RefreshCw size={18} color={colors.text} strokeWidth={1.8} />
-        </Pressable>
       </View>
 
       {/* Main Content Area */}
@@ -766,7 +753,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
               color={
                 activeView.kind === 'home' && !isSearching
                   ? colors.accent
-                  : colors.text
+                  : colors.brandMuted
               }
               strokeWidth={1.9}
             />
@@ -789,7 +776,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
               color={
                 activeView.kind === 'all' && !isSearching
                   ? colors.accent
-                  : colors.text
+                  : colors.brandMuted
               }
               strokeWidth={1.9}
             />
@@ -814,7 +801,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
               color={
                 activeView.kind === 'recent' && !isSearching
                   ? colors.accent
-                  : colors.text
+                  : colors.brandMuted
               }
               strokeWidth={1.9}
             />
@@ -831,7 +818,7 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
               pressed && styles.pressedSurface,
             ]}
           >
-            <FolderPlus size={19} color={colors.text} strokeWidth={1.9} />
+            <FolderPlus size={19} color={colors.brandMuted} strokeWidth={1.9} />
           </Pressable>
 
           <Pressable
@@ -930,15 +917,13 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.inputBorder,
   },
-  brandGlyph: {
-    color: colors.brandForeground,
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+  brandIcon: {
+    width: '100%',
+    height: '100%',
   },
   searchPill: {
     flex: 1,

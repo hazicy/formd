@@ -6,9 +6,9 @@
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  background: var(--color-subtle);
+  background: var(--color-canvas);
   border-inline-end: 1px solid var(--color-border);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-3);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -84,7 +84,8 @@
   padding: 6px var(--space-3) 6px var(--space-8);
   min-height: calc(var(--control-height) + 6px);
   background: var(--color-surface);
-  border-color: var(--color-border);
+  border-color: var(--color-control-border);
+  border-radius: var(--radius-pill);
   font-size: var(--text-md);
 }
 .section-label {
@@ -113,8 +114,8 @@
 }
 .doc.active,
 .tree-item[aria-current] {
-  background: var(--color-accent-subtle);
-  color: var(--color-link);
+  background: var(--color-selected);
+  color: var(--color-brand-blue);
   font-weight: 600;
 }
 .doc span {
@@ -304,7 +305,7 @@
   padding: var(--space-3) 22px;
   background: var(--color-accent);
   color: var(--color-surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   box-shadow: var(--shadow-overlay);
 }
@@ -379,11 +380,7 @@
 }
 
 .library-header {
-  background: linear-gradient(
-    180deg,
-    var(--color-subtle),
-    var(--color-surface)
-  );
+  background: var(--color-surface);
 }
 .library-top {
   min-height: 54px;
@@ -499,7 +496,7 @@
 }
 
 .favorite-action[aria-pressed='true'] {
-  color: var(--color-text);
+  color: var(--color-star);
 }
 
 .favorite-action[aria-pressed='true'] svg {
@@ -508,9 +505,9 @@
 
 .documents-table td {
   height: var(--row-height);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-subtle);
   padding: 0 var(--space-3);
-  color: var(--color-muted);
+  color: var(--color-meta);
   overflow-wrap: anywhere;
 }
 
@@ -642,19 +639,21 @@
   justify-self: center;
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 24px;
-  background: var(--color-hover);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-subtle);
+  border: 1px solid var(--color-border);
 }
 .view-filters button {
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   white-space: nowrap;
-  padding: 6px clamp(6px, 1.2vw, 16px);
+  padding: 6px clamp(8px, 1.2vw, 16px);
   color: var(--color-secondary);
 }
 .view-filters button[aria-pressed='true'] {
-  color: var(--color-text);
+  color: var(--color-brand-blue);
   background: var(--color-surface);
+  font-weight: 600;
   box-shadow: var(--shadow-control);
 }
 @media (max-width: 480px) {

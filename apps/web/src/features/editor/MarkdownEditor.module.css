@@ -97,16 +97,17 @@
   text-decoration: line-through;
 }
 .editor :global(.md-link) {
-  color: var(--color-accent);
+  color: var(--color-link);
   text-decoration: underline;
 }
 .editor :global(.md-marker) {
-  color: var(--color-muted);
+  color: var(--color-meta);
 }
 .editor :global(.md-inline-code) {
   font-family: var(--font-mono);
-  background: var(--color-hover);
-  border-radius: var(--radius-sm);
+  background: var(--color-subtle);
+  border-radius: var(--radius-xs);
+  padding: 1px 4px;
 }
 .caret {
   position: relative;
@@ -145,7 +146,7 @@
 }
 .editor :global(.md-code-block) {
   font-family: var(--font-mono);
-  background: var(--color-hover);
+  background: var(--color-subtle);
 }
 .editor :global(.md-rendered-inline img) {
   max-width: 100%;

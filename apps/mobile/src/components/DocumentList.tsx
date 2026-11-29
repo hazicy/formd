@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 20,
     paddingVertical: 13,
-    backgroundColor: colors.bg,
+    backgroundColor: 'transparent',
   },
   rowPressed: {
     backgroundColor: colors.surface,
