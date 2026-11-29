@@ -1,5 +1,5 @@
 import type { FormdApi } from '@formd/client';
-import { ChevronLeft, Share2, Trash2 } from 'lucide-react-native';
+import { ChevronLeft, Share2, Star, Trash2 } from 'lucide-react-native';
 import { useEffect, type MutableRefObject } from 'react';
 import {
   ScrollView,
@@ -17,8 +17,10 @@ export function DocumentEditor({
   client,
   documentId,
   title,
+  isFavorite = false,
   contentGetterRef,
   onBack,
+  onToggleFavorite,
   onShare,
   onChangeTitle,
   onBlurTitle,
@@ -27,8 +29,10 @@ export function DocumentEditor({
   client: FormdApi;
   documentId: string;
   title: string;
+  isFavorite?: boolean;
   contentGetterRef: MutableRefObject<() => string>;
   onBack: () => void;
+  onToggleFavorite?: () => void;
   onShare: () => void;
   onChangeTitle: (value: string) => void;
   onBlurTitle: () => void;
@@ -75,6 +79,21 @@ export function DocumentEditor({
             connectionId={connectionId}
             onJumpToMember={jumpToMember}
           />
+          {onToggleFavorite && (
+            <Button
+              size="icon"
+              accessibilityLabel={isFavorite ? '取消收藏' : '收藏文档'}
+              icon={
+                <Star
+                  size={18}
+                  color={isFavorite ? colors.star : colors.brandMuted}
+                  fill={isFavorite ? colors.star : 'transparent'}
+                  strokeWidth={2}
+                />
+              }
+              onPress={onToggleFavorite}
+            />
+          )}
           <Button
             size="icon"
             accessibilityLabel="导出内容"
@@ -135,14 +154,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderSubtle,
     backgroundColor: colors.bg,
   },
   topActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 2,
   },
   scroll: {
     flex: 1,
@@ -154,11 +173,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 22,
     paddingBottom: 14,
-    letterSpacing: -0.3,
+    letterSpacing: -0.5,
   },
   divider: {
-    height: 1,
-    backgroundColor: colors.border,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderSubtle,
     marginHorizontal: 22,
     marginBottom: 4,
   },

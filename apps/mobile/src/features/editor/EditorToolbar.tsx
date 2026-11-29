@@ -133,9 +133,9 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    backgroundColor: colors.canvas,
+    backgroundColor: colors.bg,
     paddingRight: 12,
   },
   content: {

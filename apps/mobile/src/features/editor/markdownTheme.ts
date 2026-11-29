@@ -9,7 +9,7 @@ export const markdownTheme: MarkdownStyle = {
     color: colors.textFooter,
   },
   link: {
-    color: colors.brandMuted,
+    color: colors.accent,
   },
   h1: {
     fontSize: 22,

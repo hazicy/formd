@@ -1,17 +1,16 @@
-import { type DocumentMeta } from '@formd/shared';
-import { ChevronRight, FileText, Search, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { type DocumentMeta, type Folder } from '@formd/shared';
+import { FileText, Star } from 'lucide-react-native';
+import { type ReactElement } from 'react';
 import {
   FlatList,
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { colors, radius } from './ui';
 
-function formatUpdatedAt(iso: string) {
+export function formatUpdatedAt(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const now = new Date();
@@ -33,196 +32,157 @@ function formatUpdatedAt(iso: string) {
 
 export function DocumentList({
   docs,
+  folderNameById,
+  favoriteIds,
   loading,
+  emptyTitle = '还没有文档',
+  emptySubtitle = '点击右下角「+」，开始写下第一页。',
+  listHeader,
   onRefresh,
   onOpen,
+  onToggleFavorite,
 }: {
   docs: DocumentMeta[];
+  folderNameById?: ReadonlyMap<string, string>;
+  favoriteIds?: ReadonlySet<string>;
   loading: boolean;
+  emptyTitle?: string;
+  emptySubtitle?: string;
+  listHeader?: ReactElement;
   onRefresh: () => void;
   onOpen: (id: string) => void;
+  onToggleFavorite?: (id: string) => void;
 }) {
-  const [query, setQuery] = useState('');
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return docs;
-    return docs.filter((doc) => doc.title.toLowerCase().includes(q));
-  }, [docs, query]);
-
   return (
-    <View style={styles.container}>
-      <View style={styles.searchWrap}>
-        <Search size={16} color={colors.textMeta} strokeWidth={2} />
-        <TextInput
-          style={styles.searchInput}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="搜索文档…"
-          placeholderTextColor={colors.textFooter}
-          returnKeyType="search"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {query.length > 0 && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="清空搜索"
-            hitSlop={8}
-            onPress={() => setQuery('')}
-          >
-            <X size={15} color={colors.textMeta} strokeWidth={2} />
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.sectionBar}>
-        <Text style={styles.sectionTitle}>全部文档</Text>
-        <Text style={styles.sectionCount}>{filtered.length} 篇</Text>
-      </View>
-
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        refreshing={loading}
-        onRefresh={onRefresh}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIcon}>
-              <FileText size={22} color={colors.brandMuted} strokeWidth={1.6} />
-            </View>
-            <Text style={styles.emptyTitle}>
-              {query.trim() ? '没有找到匹配的文档' : '还没有文档'}
-            </Text>
-            <Text style={styles.emptySubtitle}>
-              {query.trim()
-                ? '换个关键词试试，或清空搜索。'
-                : '点击右下角「新建」，写下第一页灵感。'}
-            </Text>
+    <FlatList
+      data={docs}
+      keyExtractor={(item) => item.id}
+      refreshing={loading}
+      onRefresh={onRefresh}
+      ListHeaderComponent={listHeader}
+      contentContainerStyle={styles.listContent}
+      showsVerticalScrollIndicator={false}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ListEmptyComponent={
+        <View style={styles.emptyWrap}>
+          <View style={styles.emptyIcon}>
+            <FileText size={22} color={colors.textMeta} strokeWidth={1.6} />
           </View>
-        }
-        renderItem={({ item }) => (
+          <Text style={styles.emptyTitle}>{emptyTitle}</Text>
+          <Text style={styles.emptySubtitle}>{emptySubtitle}</Text>
+        </View>
+      }
+      renderItem={({ item }) => {
+        const isFav = favoriteIds?.has(item.id) ?? false;
+        const folderName = item.folderId
+          ? folderNameById?.get(item.folderId)
+          : undefined;
+        const updatedLabel = formatUpdatedAt(item.updatedAt);
+
+        return (
           <Pressable
-            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
             onPress={() => onOpen(item.id)}
           >
-            <View style={styles.cardIcon}>
-              <FileText size={18} color={colors.brandMuted} strokeWidth={1.8} />
+            <View style={styles.iconBox}>
+              <FileText size={17} color={colors.brandMuted} strokeWidth={1.8} />
             </View>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
+            <View style={styles.body}>
+              <Text style={styles.title} numberOfLines={1}>
                 {item.title || '无标题文档'}
               </Text>
-              <Text style={styles.cardMeta}>
-                {formatUpdatedAt(item.updatedAt)}
+              <Text style={styles.meta} numberOfLines={1}>
+                {folderName ? `${updatedLabel} · ${folderName}` : updatedLabel}
               </Text>
             </View>
-            <ChevronRight size={16} color={colors.textFooter} strokeWidth={2} />
+            {onToggleFavorite && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isFav ? '取消收藏' : '收藏文档'}
+                hitSlop={10}
+                onPress={() => onToggleFavorite(item.id)}
+                style={({ pressed }) => [
+                  styles.starBtn,
+                  pressed && styles.starBtnPressed,
+                ]}
+              >
+                <Star
+                  size={16}
+                  color={isFav ? colors.star : colors.textFooter}
+                  fill={isFav ? colors.star : 'transparent'}
+                  strokeWidth={1.8}
+                />
+              </Pressable>
+            )}
           </Pressable>
-        )}
-      />
-    </View>
+        );
+      }}
+    />
   );
 }
 
+export function buildFolderNameMap(folders: readonly Folder[]) {
+  const map = new Map<string, string>();
+  for (const folder of folders) {
+    map.set(folder.id, folder.name);
+  }
+  return map;
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 18,
-    marginTop: 4,
-    marginBottom: 14,
-    paddingHorizontal: 14,
-    height: 42,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-    paddingVertical: 0,
-  },
-  sectionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 22,
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-    color: colors.textMuted,
-  },
-  sectionCount: {
-    fontSize: 12,
-    color: colors.textMeta,
-  },
   listContent: {
-    paddingHorizontal: 18,
-    paddingBottom: 96,
-    gap: 10,
+    paddingBottom: 116,
   },
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 13,
     backgroundColor: colors.bg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 1,
   },
-  cardPressed: {
+  rowPressed: {
     backgroundColor: colors.surface,
   },
-  cardIcon: {
-    width: 38,
-    height: 38,
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderSubtle,
+    marginLeft: 66,
+    marginRight: 20,
+  },
+  iconBox: {
+    width: 34,
+    height: 34,
     borderRadius: radius.sm,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardBody: {
+  body: {
     flex: 1,
     gap: 3,
   },
-  cardTitle: {
+  title: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '500',
     color: colors.textCard,
   },
-  cardMeta: {
-    fontSize: 12,
+  meta: {
+    fontSize: 12.5,
     color: colors.textMeta,
   },
-  emptyCard: {
+  starBtn: {
+    padding: 6,
+    borderRadius: radius.pill,
+  },
+  starBtnPressed: {
+    backgroundColor: colors.surfaceStrong,
+  },
+  emptyWrap: {
     alignItems: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 24,
-    backgroundColor: colors.bg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: 56,
+    paddingHorizontal: 32,
     gap: 8,
-    marginTop: 8,
   },
   emptyIcon: {
     width: 48,

@@ -118,7 +118,7 @@ export function ServerSettings({
 const styles = StyleSheet.create({
   input: {
     color: colors.text,
-    backgroundColor: colors.canvas,
+    backgroundColor: colors.surface,
     borderColor: colors.inputBorder,
     borderWidth: 1,
     borderRadius: radius.sm,

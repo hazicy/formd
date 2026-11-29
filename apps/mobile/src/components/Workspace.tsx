@@ -1,32 +1,85 @@
 import { FormdApi } from '@formd/client';
-import { type DocumentMeta } from '@formd/shared';
+import { type DocumentMeta, type Folder } from '@formd/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ChevronLeft, Plus, Server } from 'lucide-react-native';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Files,
+  FileText,
+  Folder as FolderIcon,
+  FolderPlus,
+  Home,
+  Inbox,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import {
   useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
+  RefreshControl,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DocumentEditor } from '../features/editor';
 import { BackendContext } from '../lib/backend';
-import { DocumentList } from './DocumentList';
+import { loadFavoriteIds, saveFavoriteIds } from '../lib/favorites';
+import { DocumentList, buildFolderNameMap } from './DocumentList';
 import { ServerSettings } from './ServerSettings';
-import { Button, colors, radius } from './ui';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  colors,
+  radius,
+} from './ui';
+
+type ActiveView =
+  | { kind: 'home' }
+  | { kind: 'all' }
+  | { kind: 'recent' }
+  | { kind: 'uncategorized' }
+  | { kind: 'folder'; folderId: string };
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isRecentDoc(doc: DocumentMeta) {
+  const ts = new Date(doc.updatedAt).getTime();
+  if (Number.isNaN(ts)) return false;
+  return Date.now() - ts <= SEVEN_DAYS_MS;
+}
+
+function formatHostLabel(url: string) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
 
 export default function App() {
   const { url } = useContext(BackendContext);
@@ -34,8 +87,19 @@ export default function App() {
 }
 
 function Workspace({ apiUrl }: { apiUrl: string }) {
+  const insets = useSafeAreaInsets();
   const [client] = useState(() => new FormdApi(apiUrl));
   const [showSettings, setShowSettings] = useState(false);
+  const [showCreateFolder, setShowCreateFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [creatingFolder, setCreatingFolder] = useState(false);
+
+  const [activeView, setActiveView] = useState<ActiveView>({ kind: 'home' });
+  const [query, setQuery] = useState('');
+  const [favoritesExpanded, setFavoritesExpanded] = useState(true);
+  const [foldersExpanded, setFoldersExpanded] = useState(true);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+
   const mounted = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;
@@ -45,17 +109,41 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
   }, []);
 
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
+  const [folders, setFolders] = useState<Folder[]>([]);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const doc = docs.find((entry) => entry.id === id) || null;
   const [title, setTitle] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const contentGetterRef = useRef<() => string>(() => '');
 
+  const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const folderNameById = useMemo(() => buildFolderNameMap(folders), [folders]);
+
+  useEffect(() => {
+    void loadFavoriteIds().then((ids) => {
+      if (mounted.current) setFavoriteIds(ids);
+    });
+  }, []);
+
+  const toggleFavorite = useCallback((docId: string) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(docId)
+        ? prev.filter((item) => item !== docId)
+        : [docId, ...prev];
+      void saveFavoriteIds(next);
+      return next;
+    });
+  }, []);
+
   const load = useCallback(() => {
-    return client
-      .list()
-      .then((data) => {
-        if (mounted.current) setDocuments(data);
+    return Promise.all([
+      client.list(),
+      client.listFolders().catch(() => [] as Folder[]),
+    ])
+      .then(([docList, folderList]) => {
+        if (!mounted.current) return;
+        setDocuments(docList);
+        setFolders(folderList);
       })
       .catch((error) => {
         if (mounted.current)
@@ -70,19 +158,127 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     void load();
   }, [load]);
 
+  const recentDocs = useMemo(() => docs.filter(isRecentDoc), [docs]);
+  const uncategorizedDocs = useMemo(
+    () => docs.filter((item) => !item.folderId),
+    [docs],
+  );
+  const favoriteDocs = useMemo(
+    () => docs.filter((item) => favoriteSet.has(item.id)),
+    [docs, favoriteSet],
+  );
+  const folderDocCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of docs) {
+      if (item.folderId) {
+        counts.set(item.folderId, (counts.get(item.folderId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [docs]);
+
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return docs.filter((entry) => entry.title.toLowerCase().includes(q));
+  }, [docs, query]);
+
+  const activeFolder = useMemo(() => {
+    if (activeView.kind !== 'folder') return null;
+    return folders.find((f) => f.id === activeView.folderId) ?? null;
+  }, [activeView, folders]);
+
+  const collectionDocs = useMemo(() => {
+    switch (activeView.kind) {
+      case 'all':
+        return docs;
+      case 'recent':
+        return recentDocs;
+      case 'uncategorized':
+        return uncategorizedDocs;
+      case 'folder':
+        return docs.filter((item) => item.folderId === activeView.folderId);
+      default:
+        return docs;
+    }
+  }, [activeView, docs, recentDocs, uncategorizedDocs]);
+
+  const collectionTitle = useMemo(() => {
+    switch (activeView.kind) {
+      case 'all':
+        return '所有文档';
+      case 'recent':
+        return '最近编辑';
+      case 'uncategorized':
+        return '未分类';
+      case 'folder':
+        return activeFolder?.name || '文件夹';
+      default:
+        return '首页';
+    }
+  }, [activeView, activeFolder]);
+
   function openDocument(documentId: string) {
     router.push({ pathname: '/document/[id]', params: { id: documentId } });
   }
 
   async function create() {
+    const targetFolderId =
+      activeView.kind === 'folder' ? activeView.folderId : null;
     try {
-      const created = await client.create();
+      const created = await client.create('未命名文档', '', targetFolderId);
       if (!mounted.current) return;
       setDocuments((prev) => [created, ...prev]);
       openDocument(created.id);
     } catch (error) {
       if (mounted.current) Alert.alert('创建失败', String(error));
     }
+  }
+
+  async function handleCreateFolder() {
+    const trimmed = newFolderName.trim();
+    if (!trimmed || creatingFolder) return;
+    setCreatingFolder(true);
+    try {
+      const created = await client.createFolder(trimmed);
+      if (!mounted.current) return;
+      setFolders((prev) => [...prev, created]);
+      setNewFolderName('');
+      setShowCreateFolder(false);
+    } catch (error) {
+      if (mounted.current) Alert.alert('创建文件夹失败', String(error));
+    } finally {
+      if (mounted.current) setCreatingFolder(false);
+    }
+  }
+
+  function confirmDeleteFolder(folder: Folder) {
+    Alert.alert(
+      '删除文件夹',
+      `确定删除「${folder.name}」吗？文件夹内的文档将被移至未分类。`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '删除',
+          style: 'destructive',
+          onPress: () => {
+            void client
+              .deleteFolder(folder.id)
+              .then(() => {
+                if (!mounted.current) return;
+                if (
+                  activeView.kind === 'folder' &&
+                  activeView.folderId === folder.id
+                ) {
+                  setActiveView({ kind: 'home' });
+                }
+                void load();
+              })
+              .catch((error) => Alert.alert('删除失败', String(error)));
+          },
+        },
+      ],
+    );
   }
 
   async function rename() {
@@ -154,8 +350,10 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
             client={client}
             documentId={doc.id}
             title={title ?? doc.title}
+            isFavorite={favoriteSet.has(doc.id)}
             contentGetterRef={contentGetterRef}
             onBack={() => void back()}
+            onToggleFavorite={() => toggleFavorite(doc.id)}
             onShare={() =>
               void Share.share({
                 message: contentGetterRef.current(),
@@ -171,44 +369,534 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     );
   }
 
+  const isSearching = query.trim().length > 0;
+  const dockBottom = Math.max(insets.bottom, 12) + 8;
+
   return (
-    <SafeAreaView style={styles.libraryRoot}>
+    <SafeAreaView style={styles.libraryRoot} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
-      <View style={styles.libraryHeader}>
-        <View>
-          <Text style={styles.brand}>Formd.</Text>
-          <Text style={styles.tagline}>为每一个灵感留一页</Text>
-        </View>
-        {Platform.OS === 'android' && (
-          <Button
-            size="icon"
-            variant="subtle"
-            accessibilityLabel="服务器设置"
-            icon={<Server size={18} color={colors.brandMuted} strokeWidth={2} />}
-            onPress={() => setShowSettings(true)}
+
+      {/* Craft-inspired Top Bar: Brand Mark + Pill Search + Quick Refresh */}
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="返回首页"
+          onPress={() => {
+            setQuery('');
+            setActiveView({ kind: 'home' });
+          }}
+          style={({ pressed }) => [
+            styles.brandBadge,
+            pressed && styles.pressedFade,
+          ]}
+        >
+          <Text style={styles.brandGlyph}>F</Text>
+        </Pressable>
+
+        <View style={styles.searchPill}>
+          <Search size={16} color={colors.textMeta} strokeWidth={2} />
+          <TextInput
+            style={styles.searchInput}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="打开"
+            placeholderTextColor={colors.textMeta}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
-        )}
+          {query.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="清空搜索"
+              hitSlop={8}
+              onPress={() => setQuery('')}
+            >
+              <X size={15} color={colors.textMeta} strokeWidth={2} />
+            </Pressable>
+          )}
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="刷新文档"
+          onPress={() => {
+            setLoading(true);
+            void load();
+          }}
+          style={({ pressed }) => [
+            styles.topIconBtn,
+            pressed && styles.pressedSurface,
+          ]}
+        >
+          <RefreshCw size={18} color={colors.text} strokeWidth={1.8} />
+        </Pressable>
       </View>
 
-      <DocumentList
-        docs={docs}
-        loading={loading}
-        onRefresh={() => {
-          setLoading(true);
-          void load();
-        }}
-        onOpen={openDocument}
-      />
+      {/* Main Content Area */}
+      {isSearching ? (
+        <View style={styles.flex}>
+          <View style={styles.subHeader}>
+            <Text style={styles.subHeaderTitle}>搜索结果</Text>
+            <Text style={styles.subHeaderCount}>{searchResults.length}</Text>
+          </View>
+          <DocumentList
+            docs={searchResults}
+            folderNameById={folderNameById}
+            favoriteIds={favoriteSet}
+            loading={loading}
+            emptyTitle="没有找到匹配的文档"
+            emptySubtitle="换个关键词试试，或清空搜索。"
+            onRefresh={() => {
+              setLoading(true);
+              void load();
+            }}
+            onOpen={openDocument}
+            onToggleFavorite={toggleFavorite}
+          />
+        </View>
+      ) : activeView.kind === 'home' ? (
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.homeScrollContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading}
+              onRefresh={() => {
+                setLoading(true);
+                void load();
+              }}
+              tintColor={colors.textMeta}
+            />
+          }
+        >
+          <Text style={styles.pageTitle}>首页</Text>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="新建文档"
-        onPress={() => void create()}
-        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+          {/* Primary Navigation Rows */}
+          <View style={styles.navGroup}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.navRow,
+                pressed && styles.rowPressed,
+              ]}
+              onPress={() => setActiveView({ kind: 'all' })}
+            >
+              <Files size={20} color={colors.brandMuted} strokeWidth={1.7} />
+              <Text style={styles.navLabel}>所有文档</Text>
+              <Text style={styles.navCount}>{docs.length}</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.navRow,
+                pressed && styles.rowPressed,
+              ]}
+              onPress={() => setActiveView({ kind: 'recent' })}
+            >
+              <Clock size={20} color={colors.brandMuted} strokeWidth={1.7} />
+              <Text style={styles.navLabel}>最近编辑</Text>
+              <Text style={styles.navCount}>{recentDocs.length}</Text>
+            </Pressable>
+          </View>
+
+          {/* Collapsible Section: 收藏 */}
+          <View style={styles.sectionBlock}>
+            <Pressable
+              style={styles.sectionHeader}
+              onPress={() => setFavoritesExpanded((prev) => !prev)}
+            >
+              <Text style={styles.sectionTitle}>收藏</Text>
+              <View style={styles.sectionActions}>
+                {favoritesExpanded ? (
+                  <ChevronDown
+                    size={16}
+                    color={colors.textMuted}
+                    strokeWidth={1.8}
+                  />
+                ) : (
+                  <ChevronRight
+                    size={16}
+                    color={colors.textMuted}
+                    strokeWidth={1.8}
+                  />
+                )}
+              </View>
+            </Pressable>
+
+            {favoritesExpanded &&
+              (favoriteDocs.length === 0 ? (
+                <Text style={styles.sectionEmptyHint}>
+                  收藏文档以便快速访问
+                </Text>
+              ) : (
+                <View style={styles.sectionList}>
+                  {favoriteDocs.map((item, idx) => (
+                    <View key={item.id}>
+                      {idx > 0 && <View style={styles.rowHairline} />}
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.folderRow,
+                          pressed && styles.rowPressed,
+                        ]}
+                        onPress={() => openDocument(item.id)}
+                      >
+                        <FileText
+                          size={18}
+                          color={colors.brandMuted}
+                          strokeWidth={1.7}
+                        />
+                        <Text style={styles.folderLabel} numberOfLines={1}>
+                          {item.title || '无标题文档'}
+                        </Text>
+                        <Pressable
+                          hitSlop={10}
+                          onPress={() => toggleFavorite(item.id)}
+                          accessibilityLabel="取消收藏"
+                        >
+                          <Star
+                            size={15}
+                            color={colors.star}
+                            fill={colors.star}
+                            strokeWidth={1.8}
+                          />
+                        </Pressable>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ))}
+          </View>
+
+          {/* Collapsible Section: 文件夹 */}
+          <View style={styles.sectionBlock}>
+            <View style={styles.sectionHeader}>
+              <Pressable
+                style={styles.sectionTitlePress}
+                onPress={() => setFoldersExpanded((prev) => !prev)}
+              >
+                <Text style={styles.sectionTitle}>文件夹</Text>
+              </Pressable>
+              <View style={styles.sectionActions}>
+                <Pressable
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="新建文件夹"
+                  onPress={() => setShowCreateFolder(true)}
+                  style={({ pressed }) => [
+                    styles.sectionIconBtn,
+                    pressed && styles.pressedSurface,
+                  ]}
+                >
+                  <Plus size={16} color={colors.textMuted} strokeWidth={1.9} />
+                </Pressable>
+                <Pressable
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    foldersExpanded ? '收起文件夹' : '展开文件夹'
+                  }
+                  onPress={() => setFoldersExpanded((prev) => !prev)}
+                  style={({ pressed }) => [
+                    styles.sectionIconBtn,
+                    pressed && styles.pressedSurface,
+                  ]}
+                >
+                  {foldersExpanded ? (
+                    <ChevronDown
+                      size={16}
+                      color={colors.textMuted}
+                      strokeWidth={1.8}
+                    />
+                  ) : (
+                    <ChevronRight
+                      size={16}
+                      color={colors.textMuted}
+                      strokeWidth={1.8}
+                    />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {foldersExpanded && (
+              <View style={styles.sectionList}>
+                {folders.map((folder) => (
+                  <View key={folder.id}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.folderRow,
+                        pressed && styles.rowPressed,
+                      ]}
+                      onPress={() =>
+                        setActiveView({ kind: 'folder', folderId: folder.id })
+                      }
+                      onLongPress={() => confirmDeleteFolder(folder)}
+                    >
+                      <FolderIcon
+                        size={19}
+                        color={colors.brandMuted}
+                        strokeWidth={1.7}
+                      />
+                      <Text style={styles.folderLabel} numberOfLines={1}>
+                        {folder.name}
+                      </Text>
+                      <Text style={styles.navCount}>
+                        {folderDocCounts.get(folder.id) ?? 0}
+                      </Text>
+                    </Pressable>
+                    <View style={styles.rowHairline} />
+                  </View>
+                ))}
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.folderRow,
+                    pressed && styles.rowPressed,
+                  ]}
+                  onPress={() => setActiveView({ kind: 'uncategorized' })}
+                >
+                  <Inbox size={19} color={colors.brandMuted} strokeWidth={1.7} />
+                  <Text style={styles.folderLabel}>未分类</Text>
+                  <Text style={styles.navCount}>
+                    {uncategorizedDocs.length}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+
+          {/* Bottom Utility Section: 设置 */}
+          <View style={styles.utilitySection}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.navRow,
+                pressed && styles.rowPressed,
+              ]}
+              onPress={() => setShowSettings(true)}
+            >
+              <Settings size={19} color={colors.brandMuted} strokeWidth={1.7} />
+              <Text style={styles.utilityLabel}>设置</Text>
+              <Text style={styles.utilityMeta} numberOfLines={1}>
+                {formatHostLabel(apiUrl)}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      ) : (
+        <View style={styles.flex}>
+          <View style={styles.collectionHeader}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="返回首页"
+              onPress={() => setActiveView({ kind: 'home' })}
+              style={({ pressed }) => [
+                styles.backChip,
+                pressed && styles.pressedSurface,
+              ]}
+            >
+              <ChevronLeft size={20} color={colors.text} strokeWidth={2} />
+            </Pressable>
+            <View style={styles.collectionTitleWrap}>
+              <Text style={styles.collectionTitle} numberOfLines={1}>
+                {collectionTitle}
+              </Text>
+              <Text style={styles.collectionCount}>
+                {collectionDocs.length} 篇
+              </Text>
+            </View>
+            {activeFolder && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="删除文件夹"
+                onPress={() => confirmDeleteFolder(activeFolder)}
+                style={({ pressed }) => [
+                  styles.topIconBtn,
+                  pressed && styles.pressedSurface,
+                ]}
+              >
+                <Trash2 size={17} color={colors.textMuted} strokeWidth={1.8} />
+              </Pressable>
+            )}
+          </View>
+
+          <DocumentList
+            docs={collectionDocs}
+            folderNameById={
+              activeView.kind === 'folder' ? undefined : folderNameById
+            }
+            favoriteIds={favoriteSet}
+            loading={loading}
+            emptyTitle={
+              activeView.kind === 'recent'
+                ? '最近 7 天暂无更新'
+                : '这里还没有文档'
+            }
+            emptySubtitle="点击右下角「+」，开始写下新的一页。"
+            onRefresh={() => {
+              setLoading(true);
+              void load();
+            }}
+            onOpen={openDocument}
+            onToggleFavorite={toggleFavorite}
+          />
+        </View>
+      )}
+
+      {/* Craft-inspired Floating Dual-Pill Bottom Dock */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.dockWrap, { bottom: dockBottom }]}
       >
-        <Plus size={19} color={colors.brandForeground} strokeWidth={2.4} />
-        <Text style={styles.fabLabel}>新建</Text>
-      </Pressable>
+        <View style={styles.dockNavPill}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="首页"
+            onPress={() => {
+              setQuery('');
+              setActiveView({ kind: 'home' });
+            }}
+            style={[
+              styles.dockTab,
+              activeView.kind === 'home' && !isSearching && styles.dockTabActive,
+            ]}
+          >
+            <Home
+              size={20}
+              color={
+                activeView.kind === 'home' && !isSearching
+                  ? colors.accent
+                  : colors.text
+              }
+              strokeWidth={1.9}
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="所有文档"
+            onPress={() => {
+              setQuery('');
+              setActiveView({ kind: 'all' });
+            }}
+            style={[
+              styles.dockTab,
+              activeView.kind === 'all' && !isSearching && styles.dockTabActive,
+            ]}
+          >
+            <Files
+              size={20}
+              color={
+                activeView.kind === 'all' && !isSearching
+                  ? colors.accent
+                  : colors.text
+              }
+              strokeWidth={1.9}
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="最近编辑"
+            onPress={() => {
+              setQuery('');
+              setActiveView({ kind: 'recent' });
+            }}
+            style={[
+              styles.dockTab,
+              activeView.kind === 'recent' &&
+                !isSearching &&
+                styles.dockTabActive,
+            ]}
+          >
+            <Clock
+              size={20}
+              color={
+                activeView.kind === 'recent' && !isSearching
+                  ? colors.accent
+                  : colors.text
+              }
+              strokeWidth={1.9}
+            />
+          </Pressable>
+        </View>
+
+        <View style={styles.dockActionPill}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="新建文件夹"
+            onPress={() => setShowCreateFolder(true)}
+            style={({ pressed }) => [
+              styles.dockSecondaryBtn,
+              pressed && styles.pressedSurface,
+            ]}
+          >
+            <FolderPlus size={19} color={colors.text} strokeWidth={1.9} />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="新建文档"
+            onPress={() => void create()}
+            style={({ pressed }) => [
+              styles.dockPrimaryBtn,
+              pressed && styles.dockPrimaryBtnPressed,
+            ]}
+          >
+            <Plus
+              size={20}
+              color={colors.brandForeground}
+              strokeWidth={2.3}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Create Folder Dialog */}
+      <Dialog
+        open={showCreateFolder}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !creatingFolder) {
+            setShowCreateFolder(false);
+            setNewFolderName('');
+          }
+        }}
+      >
+        <DialogContent closeOnOverlayPress={!creatingFolder}>
+          <DialogTitle>新建文件夹</DialogTitle>
+          <DialogDescription>
+            用文件夹整理你的 Markdown 文档。
+          </DialogDescription>
+          <TextInput
+            accessibilityLabel="文件夹名称"
+            style={styles.dialogInput}
+            value={newFolderName}
+            onChangeText={setNewFolderName}
+            placeholder="例如：工作笔记、灵感归档"
+            placeholderTextColor={colors.textFooter}
+            autoFocus
+            editable={!creatingFolder}
+            returnKeyType="done"
+            onSubmitEditing={() => void handleCreateFolder()}
+          />
+          <View style={styles.dialogActions}>
+            <Button
+              label="取消"
+              disabled={creatingFolder}
+              onPress={() => {
+                setShowCreateFolder(false);
+                setNewFolderName('');
+              }}
+            />
+            <Button
+              variant="primary"
+              label={creatingFolder ? '创建中…' : '创建'}
+              disabled={creatingFolder || !newFolderName.trim()}
+              onPress={() => void handleCreateFolder()}
+            />
+          </View>
+        </DialogContent>
+      </Dialog>
 
       {showSettings && (
         <ServerSettings onClose={() => setShowSettings(false)} />
@@ -229,50 +917,304 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  libraryHeader: {
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 10,
+    backgroundColor: colors.canvas,
+  },
+  brandBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandGlyph: {
+    color: colors.brandForeground,
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+  },
+  searchPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: colors.text,
+    paddingVertical: 0,
+  },
+  topIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressedFade: {
+    opacity: 0.75,
+  },
+  pressedSurface: {
+    backgroundColor: colors.surface,
+  },
+  homeScrollContent: {
+    paddingTop: 10,
+    paddingBottom: 120,
+  },
+  pageTitle: {
+    fontSize: 30,
+    fontWeight: '700',
+    color: colors.text,
+    letterSpacing: -0.6,
+    paddingHorizontal: 20,
+    marginBottom: 16,
+  },
+  navGroup: {
+    gap: 2,
+  },
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  rowPressed: {
+    backgroundColor: colors.surface,
+  },
+  navLabel: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '400',
+    color: colors.text,
+  },
+  navCount: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: colors.textMeta,
+  },
+  sectionBlock: {
+    marginTop: 26,
+  },
+  sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 22,
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 6,
   },
-  brand: {
-    fontSize: 28,
+  sectionTitlePress: {
+    flex: 1,
+    paddingVertical: 2,
+  },
+  sectionTitle: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  sectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  sectionIconBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionEmptyHint: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 6,
+    fontSize: 14,
+    fontStyle: 'italic',
+    color: colors.textMeta,
+  },
+  sectionList: {
+    marginTop: 4,
+  },
+  folderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 13,
+  },
+  folderLabel: {
+    flex: 1,
+    fontSize: 16.5,
+    fontWeight: '400',
+    color: colors.text,
+  },
+  rowHairline: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderSubtle,
+    marginLeft: 54,
+    marginRight: 20,
+  },
+  utilitySection: {
+    marginTop: 28,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderSubtle,
+  },
+  utilityLabel: {
+    flex: 1,
+    fontSize: 16,
+    color: colors.textMuted,
+  },
+  utilityMeta: {
+    maxWidth: 160,
+    fontSize: 12.5,
+    color: colors.textFooter,
+  },
+  subHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 10,
+  },
+  subHeaderTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  subHeaderCount: {
+    fontSize: 13,
+    color: colors.textMeta,
+  },
+  collectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingTop: 6,
+    paddingBottom: 12,
+  },
+  backChip: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  collectionTitleWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  collectionTitle: {
+    fontSize: 22,
     fontWeight: '700',
     color: colors.text,
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
+    flexShrink: 1,
   },
-  tagline: {
+  collectionCount: {
     fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 2,
+    color: colors.textMeta,
   },
-  fab: {
+  dockWrap: {
     position: 'absolute',
-    right: 20,
-    bottom: 24,
+    left: 18,
+    right: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dockNavPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    padding: 5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  dockTab: {
+    width: 54,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dockTabActive: {
+    backgroundColor: colors.pillActive,
+  },
+  dockActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.brand,
-    paddingHorizontal: 18,
-    paddingVertical: 13,
+    padding: 5,
     borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
     shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
     elevation: 6,
   },
-  fabPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.97 }],
+  dockSecondaryBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  fabLabel: {
-    color: colors.brandForeground,
+  dockPrimaryBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dockPrimaryBtnPressed: {
+    opacity: 0.82,
+    transform: [{ scale: 0.95 }],
+  },
+  dialogInput: {
+    color: colors.text,
+    backgroundColor: colors.surface,
+    borderColor: colors.inputBorder,
+    borderWidth: 1,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
     fontSize: 15,
-    fontWeight: '600',
+  },
+  dialogActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 8,
   },
   missingHeader: {
     flexDirection: 'row',
@@ -280,7 +1222,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
   missingTitle: {
