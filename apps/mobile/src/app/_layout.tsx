@@ -11,6 +11,7 @@ import {
   backendStorageKey,
   defaultBackend,
 } from '../lib/backend';
+import { WorkspaceProvider } from '../lib/workspace';
 
 if (typeof globalThis.crypto === 'undefined') {
   Object.defineProperty(globalThis, 'crypto', {
@@ -53,12 +54,15 @@ export default function RootLayout() {
     <SafeAreaProvider style={{ backgroundColor: colors.canvas }}>
       {url !== null && (
         <BackendContext.Provider value={{ url, save }}>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.canvas },
-            }}
-          />
+          <WorkspaceProvider apiUrl={url}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                gestureEnabled: true,
+                contentStyle: { backgroundColor: colors.canvas },
+              }}
+            />
+          </WorkspaceProvider>
         </BackendContext.Provider>
       )}
       <PortalHost />

@@ -1,3 +1,4 @@
+import { usePreventRemove } from 'expo-router/react-navigation';
 import {
   resolveSelection,
   type CommentThread,
@@ -117,6 +118,11 @@ export function DocumentEditor({
   const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const handledInitialThreadRef = useRef<string | null>(null);
+
+  // An expanded floating comment card is a non-modal overlay. While it is
+  // open, every back path (button, iOS swipe, Android back) collapses it first
+  // instead of leaving the document.
+  usePreventRemove(floatingExpanded, () => setFloatingExpanded(false));
 
   const {
     threads,
@@ -321,8 +327,11 @@ export function DocumentEditor({
         <Button
           size="icon"
           variant="subtle"
-          accessibilityLabel="返回文档列表"
-          icon={<ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />}
+          accessibilityLabel="返回"
+          icon={
+            <ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />
+          }
+          hitSlop={8}
           onPress={onBack}
         />
         <View style={styles.topActions}>
@@ -374,7 +383,9 @@ export function DocumentEditor({
           <Button
             size="icon"
             accessibilityLabel="导出内容"
-            icon={<Share2 size={18} color={colors.brandMuted} strokeWidth={2} />}
+            icon={
+              <Share2 size={18} color={colors.brandMuted} strokeWidth={2} />
+            }
             onPress={onShare}
           />
           <Button

@@ -1,1 +1,1 @@
-export { default } from '../../components/Workspace';
+export { default } from '../../components/DocumentScreen';
