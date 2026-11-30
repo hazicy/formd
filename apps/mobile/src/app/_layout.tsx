@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { colors } from '../components/ui';
 import {
   BackendContext,
   backendStorageKey,
@@ -38,10 +39,15 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={{ backgroundColor: colors.canvas }}>
       {url !== null && (
         <BackendContext.Provider value={{ url, save }}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.canvas },
+            }}
+          />
         </BackendContext.Provider>
       )}
       <PortalHost />
