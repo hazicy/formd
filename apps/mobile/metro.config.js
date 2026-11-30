@@ -10,18 +10,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       filePath: path.resolve(__dirname, 'src/lib/yjs-crypto.ts'),
     };
   }
-  if (
-    moduleName === './parseExpensiMark' &&
-    context.originModulePath.includes('react-native-live-markdown')
-  ) {
-    return {
-      type: 'sourceFile',
-      filePath: path.resolve(
-        __dirname,
-        'src/features/editor/emptyParseExpensiMark.ts',
-      ),
-    };
-  }
   return context.resolveRequest(context, moduleName, platform);
 };
 module.exports = config;

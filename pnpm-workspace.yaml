@@ -13,6 +13,4 @@ allowBuilds:
   esbuild: true
   '@vscode/vsce-sign': true
   keytar: true
-
-patchedDependencies:
-  '@expensify/react-native-live-markdown@0.1.375': patches/@expensify__react-native-live-markdown@0.1.375.patch
+  react-native-enriched-markdown: true

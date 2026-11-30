@@ -30,6 +30,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import type {
+  EnrichedMarkdownTextInputInstance,
+  HeadingLevel,
+} from 'react-native-enriched-markdown';
 import { Button, colors, radius } from '../../components/ui';
 import {
   CommentsSheet,
@@ -39,9 +43,11 @@ import {
   type CommentDraft,
 } from '../comments';
 import { EditorToolbar } from './EditorToolbar';
-import { LiveMarkdownEditor } from './LiveMarkdownEditor';
+import { EnrichedMarkdownEditor } from './EnrichedMarkdownEditor';
+import { LinkDialog } from './LinkDialog';
+import type { TextRange } from './markdownOffsetMap';
 import { PresencePill } from './PresenceBar';
-import { useYjsTextBridge } from './useYjsTextBridge';
+import { useEnrichedDocumentSession } from './useEnrichedDocumentSession';
 
 const APPROX_LINE_HEIGHT = 27;
 const TITLE_OFFSET_PX = 84;
@@ -76,23 +82,29 @@ export function DocumentEditor({
   onDelete: () => void;
 }) {
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const editorRef = useRef<EnrichedMarkdownTextInputInstance | null>(null);
 
   const {
     session,
-    value,
+    markdown,
+    charCount,
     status,
     persistenceStatus,
     members,
     connectionId,
-    selection,
-    forcedSelection,
+    plainSelection,
+    markdownSelection,
+    styleState,
     getContent,
+    getSelectedPlainText,
+    mapPlainRangeToMarkdown,
+    handleChangeMarkdown,
     handleChangeText,
     handleSelectionChange,
-    applyEdit,
+    handleStateChange,
     locateAnchor,
     jumpToMember,
-  } = useYjsTextBridge(client, documentId, user);
+  } = useEnrichedDocumentSession(client, documentId, editorRef, user);
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [pinnedThreadId, setPinnedThreadId] = useState<string | null>(
@@ -100,12 +112,12 @@ export function DocumentEditor({
   );
   const [floatingExpanded, setFloatingExpanded] = useState(false);
   const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const handledInitialThreadRef = useRef<string | null>(null);
 
   const {
     threads,
     unresolvedCount,
-    segments,
     hitThreads,
     mentionCandidates,
     buildDraftFromSelection,
@@ -119,8 +131,8 @@ export function DocumentEditor({
     getExcerpt,
   } = useDocumentComments({
     session,
-    textValue: value,
-    selection,
+    textValue: markdown,
+    selection: markdownSelection,
     members,
     user,
     activeThreadId: pinnedThreadId,
@@ -153,16 +165,33 @@ export function DocumentEditor({
     (thread: CommentThread) => {
       if (!thread.anchor || !session) return;
       locateAnchor(thread.anchor);
-      const resolved = resolveSelection(session.text, thread.anchor);
-      if (!resolved) return;
-      const start = Math.min(resolved.anchor, resolved.head);
-      const before = session.text.toString().slice(0, start);
-      const lineIndex = before.split('\n').length - 1;
-      const targetY = Math.max(
-        0,
-        TITLE_OFFSET_PX + lineIndex * APPROX_LINE_HEIGHT - 90,
-      );
-      scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
+
+      const scrollByLineEstimate = () => {
+        const resolved = resolveSelection(session.text, thread.anchor!);
+        if (!resolved) return;
+        const start = Math.min(resolved.anchor, resolved.head);
+        const before = session.text.toString().slice(0, start);
+        const lineIndex = before.split('\n').length - 1;
+        const targetY = Math.max(
+          0,
+          TITLE_OFFSET_PX + lineIndex * APPROX_LINE_HEIGHT - 90,
+        );
+        scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
+      };
+
+      const editor = editorRef.current;
+      if (!editor) {
+        scrollByLineEstimate();
+        return;
+      }
+
+      editor
+        .getCaretRect()
+        .then((rect) => {
+          const targetY = Math.max(0, TITLE_OFFSET_PX + rect.y - 90);
+          scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
+        })
+        .catch(scrollByLineEstimate);
     },
     [locateAnchor, session],
   );
@@ -188,20 +217,60 @@ export function DocumentEditor({
   }, [initialThreadId, locateAndScrollThread, status, threads]);
 
   const editable = status === 'connected' || status === 'offline';
-  const hasSelection = selection.end > selection.start;
+  const hasSelection = plainSelection.end > plainSelection.start;
 
-  function openNewCommentFromSelection() {
-    const draft = buildDraftFromSelection(selection);
+  const openNewCommentFromSelection = useCallback(() => {
+    const selectedText = getSelectedPlainText(plainSelection);
+    const draft = buildDraftFromSelection(markdownSelection, selectedText);
     if (!draft) return;
     setCommentDraft(draft);
-  }
+  }, [
+    buildDraftFromSelection,
+    getSelectedPlainText,
+    markdownSelection,
+    plainSelection,
+  ]);
+
+  const handleContextMenuComment = useCallback(
+    (range: TextRange, selectedText: string) => {
+      const mdRange = mapPlainRangeToMarkdown(range);
+      const draft = buildDraftFromSelection(mdRange, selectedText);
+      if (!draft) return;
+      setCommentDraft(draft);
+    },
+    [buildDraftFromSelection, mapPlainRangeToMarkdown],
+  );
+
+  const handleToggleHeading = useCallback(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    if (!styleState.heading.isActive) {
+      editor.toggleHeading(1);
+    } else if (styleState.heading.level < 3) {
+      editor.toggleHeading((styleState.heading.level + 1) as HeadingLevel);
+    } else {
+      editor.toggleHeading(styleState.heading.level);
+    }
+  }, [styleState.heading.isActive, styleState.heading.level]);
+
+  const handleSubmitLink = useCallback(
+    (url: string, label?: string) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      if (styleState.link.isActive || hasSelection) {
+        editor.setLink(url);
+      } else {
+        editor.insertLink(label ?? url, url);
+      }
+    },
+    [hasSelection, styleState.link.isActive],
+  );
 
   function handlePublishComment(draft: CommentDraft, body: string) {
     try {
       const id = createComment(draft, body);
       setCommentDraft(null);
       if (id) {
-        // Non-disruptive: keep user in document, highlight new comment in collapsed floating pill
         setPinnedThreadId(id);
         setFloatingExpanded(false);
       }
@@ -312,19 +381,20 @@ export function DocumentEditor({
           onBlur={onBlurTitle}
         />
         <View style={styles.divider} />
-        <LiveMarkdownEditor
-          value={value}
+        <EnrichedMarkdownEditor
+          editorRef={editorRef}
+          defaultValue={markdown}
           editable={editable}
-          selection={forcedSelection}
-          commentHighlights={segments}
+          onChangeMarkdown={handleChangeMarkdown}
           onChangeText={handleChangeText}
-          onSelectionChange={(nextSel) => {
+          onChangeSelection={(nextSel) => {
             handleSelectionChange(nextSel);
-            // When user taps another passage, unpin so floating card follows cursor naturally
             if (pinnedThreadId && !floatingExpanded) {
               setPinnedThreadId(null);
             }
           }}
+          onChangeState={handleStateChange}
+          onCommentSelection={handleContextMenuComment}
         />
 
         {/* Craft-style Bottom Document Discussion Footer */}
@@ -401,9 +471,28 @@ export function DocumentEditor({
       <EditorToolbar
         disabled={!editable}
         hasSelection={hasSelection}
-        charCount={value.length}
+        charCount={charCount}
+        styleState={styleState}
         onComment={openNewCommentFromSelection}
-        onCommand={applyEdit}
+        onToggleHeading={handleToggleHeading}
+        onToggleBold={() => editorRef.current?.toggleBold()}
+        onToggleItalic={() => editorRef.current?.toggleItalic()}
+        onToggleUnderline={() => editorRef.current?.toggleUnderline()}
+        onToggleStrikethrough={() => editorRef.current?.toggleStrikethrough()}
+        onToggleUnorderedList={() => editorRef.current?.toggleUnorderedList()}
+        onToggleOrderedList={() => editorRef.current?.toggleOrderedList()}
+        onToggleLink={() => setLinkDialogOpen(true)}
+      />
+
+      <LinkDialog
+        visible={linkDialogOpen}
+        initialUrl={styleState.link.destination}
+        initialText={getSelectedPlainText(plainSelection)}
+        hasActiveLink={styleState.link.isActive}
+        hasSelection={hasSelection}
+        onClose={() => setLinkDialogOpen(false)}
+        onSubmit={handleSubmitLink}
+        onRemove={() => editorRef.current?.removeLink()}
       />
 
       <CommentsSheet

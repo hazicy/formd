@@ -1,3 +1,3 @@
 export { DocumentEditor } from './DocumentEditor';
-export { parseMarkdown } from './parser';
-export { toggleLinePrefix, wrapSelection } from './commands';
+export { EnrichedMarkdownEditor } from './EnrichedMarkdownEditor';
+export { buildOffsetMap, type OffsetMap, type TextRange } from './markdownOffsetMap';

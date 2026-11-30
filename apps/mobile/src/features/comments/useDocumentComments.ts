@@ -15,7 +15,7 @@ import type {
   RelativeSelection,
 } from '@formd/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { TextSelection } from '../editor/commands';
+import type { TextRange } from '../editor/markdownOffsetMap';
 
 export interface CommentDraft {
   anchor: RelativeSelection | null;
@@ -32,7 +32,7 @@ export function useDocumentComments({
 }: {
   session: DocumentSession | null;
   textValue: string;
-  selection: TextSelection;
+  selection: TextRange;
   members: readonly PresenceMember[];
   user?: PresenceUser;
   activeThreadId: string | null;
@@ -100,15 +100,19 @@ export function useDocumentComments({
   }, [members, threads, user?.name]);
 
   const buildDraftFromSelection = useCallback(
-    (sel: TextSelection): CommentDraft | null => {
+    (sel: TextRange, explicitQuote?: string): CommentDraft | null => {
       if (!session) return null;
       const content = session.text.toString();
       const start = Math.max(0, Math.min(sel.start, sel.end));
       const end = Math.min(content.length, Math.max(sel.start, sel.end));
       if (end > start) {
+        const cleanQuote = explicitQuote?.trim();
         return {
           anchor: captureCommentAnchor(session.text, start, end),
-          quote: content.slice(start, Math.min(end, start + 140)).trim(),
+          quote:
+            cleanQuote && cleanQuote.length > 0
+              ? cleanQuote.slice(0, 140)
+              : content.slice(start, Math.min(end, start + 140)).trim(),
         };
       }
       // Fallback: anchor the current line if non-empty, otherwise document-level comment
