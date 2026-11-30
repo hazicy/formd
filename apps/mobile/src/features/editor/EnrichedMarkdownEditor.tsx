@@ -5,6 +5,7 @@ import {
   type ContextMenuItem,
   type EnrichedMarkdownTextInputInstance,
   type FormatMenuConfig,
+  type HighlightRange,
   type InputSelectionMenuConfig,
   type StyleState,
 } from 'react-native-enriched-markdown';
@@ -30,6 +31,7 @@ export function EnrichedMarkdownEditor({
   editorRef,
   defaultValue,
   editable,
+  highlights,
   onChangeMarkdown,
   onChangeText,
   onChangeSelection,
@@ -39,6 +41,7 @@ export function EnrichedMarkdownEditor({
   editorRef: RefObject<EnrichedMarkdownTextInputInstance | null>;
   defaultValue?: string;
   editable: boolean;
+  highlights?: readonly HighlightRange[];
   onChangeMarkdown: (markdown: string) => void;
   onChangeText: (text: string) => void;
   onChangeSelection: (selection: TextRange) => void;
@@ -76,6 +79,7 @@ export function EnrichedMarkdownEditor({
       selectionMenuConfig={SELECTION_MENU_CONFIG}
       formatMenuConfig={FORMAT_MENU_CONFIG}
       contextMenuItems={contextMenuItems}
+      highlights={highlights}
       onChangeMarkdown={onChangeMarkdown}
       onChangeText={onChangeText}
       onChangeSelection={onChangeSelection}

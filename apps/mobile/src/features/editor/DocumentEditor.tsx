@@ -33,6 +33,7 @@ import {
 import type {
   EnrichedMarkdownTextInputInstance,
   HeadingLevel,
+  HighlightRange,
 } from 'react-native-enriched-markdown';
 import { Button, colors, radius } from '../../components/ui';
 import {
@@ -46,6 +47,7 @@ import { EditorToolbar } from './EditorToolbar';
 import { EnrichedMarkdownEditor } from './EnrichedMarkdownEditor';
 import { LinkDialog } from './LinkDialog';
 import type { TextRange } from './markdownOffsetMap';
+import { COMMENT_HIGHLIGHT_COLORS } from './markdownTheme';
 import { PresencePill } from './PresenceBar';
 import { useEnrichedDocumentSession } from './useEnrichedDocumentSession';
 
@@ -87,6 +89,7 @@ export function DocumentEditor({
   const {
     session,
     markdown,
+    offsetMap,
     charCount,
     status,
     persistenceStatus,
@@ -118,6 +121,7 @@ export function DocumentEditor({
   const {
     threads,
     unresolvedCount,
+    segments,
     hitThreads,
     mentionCandidates,
     buildDraftFromSelection,
@@ -142,6 +146,24 @@ export function DocumentEditor({
     () => threads.filter((t) => !t.resolved),
     [threads],
   );
+
+  const commentHighlights = useMemo<HighlightRange[]>(() => {
+    const result: HighlightRange[] = [];
+    for (const seg of segments) {
+      const plainRange = offsetMap.markdownRangeToPlain({
+        start: seg.start,
+        end: seg.end,
+      });
+      if (plainRange.end > plainRange.start) {
+        result.push({
+          start: plainRange.start,
+          end: plainRange.end,
+          color: COMMENT_HIGHLIGHT_COLORS[seg.tier],
+        });
+      }
+    }
+    return result;
+  }, [offsetMap, segments]);
 
   // Floating card shows either the explicitly pinned thread or the thread under cursor
   const floatingThread = useMemo<CommentThread | null>(() => {
@@ -385,6 +407,7 @@ export function DocumentEditor({
           editorRef={editorRef}
           defaultValue={markdown}
           editable={editable}
+          highlights={commentHighlights}
           onChangeMarkdown={handleChangeMarkdown}
           onChangeText={handleChangeText}
           onChangeSelection={(nextSel) => {

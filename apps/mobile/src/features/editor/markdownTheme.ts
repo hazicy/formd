@@ -1,6 +1,12 @@
 import type { MarkdownTextInputStyle } from 'react-native-enriched-markdown';
 import { colors } from '../../components/ui';
 
+export const COMMENT_HIGHLIGHT_COLORS = {
+  normal: '#FCECC9',
+  overlap: '#F6DDA4',
+  active: '#F2C97D',
+} as const;
+
 export const enrichedMarkdownTheme: MarkdownTextInputStyle = {
   strong: {
     color: colors.text,

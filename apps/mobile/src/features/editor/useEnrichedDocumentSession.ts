@@ -264,6 +264,7 @@ export function useEnrichedDocumentSession(
     session,
     markdown,
     plainText,
+    offsetMap,
     charCount,
     status,
     persistenceStatus,
