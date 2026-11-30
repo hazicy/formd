@@ -19,7 +19,11 @@ export type PersistenceStatus = 'saving' | 'saved' | 'failed';
 export class DocumentSession {
   readonly doc = new Y.Doc();
   readonly text = this.doc.getText('content');
-  readonly comments = new DocumentComments(this.doc, () => this.user.name);
+  readonly comments = new DocumentComments(
+    this.doc,
+    () => this.user.name,
+    () => this.user.id,
+  );
   members: readonly PresenceMember[] = [];
   connectionId = '';
   user: PresenceUser;

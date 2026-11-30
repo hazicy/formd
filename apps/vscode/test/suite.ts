@@ -152,7 +152,12 @@ export async function run() {
     await page.addInitScript(() =>
       localStorage.setItem(
         'formd.profile',
-        JSON.stringify({ name: 'Web Bob', color: '#b45e46', client: 'web' }),
+        JSON.stringify({
+          id: 'user-web-bob',
+          name: 'Web Bob',
+          color: '#b45e46',
+          client: 'web',
+        }),
       ),
     );
     await page.goto(`${process.env.FORMD_TEST_WEB_URL}/#${doc.id}`);

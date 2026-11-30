@@ -6,17 +6,30 @@ import {
   type FormdApi,
   type PersistenceStatus,
 } from '@formd/client';
-import type { PresenceMember, RelativeSelection } from '@formd/shared';
+import type {
+  PresenceMember,
+  PresenceUser,
+  RelativeSelection,
+} from '@formd/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TextEditResult, TextSelection } from './commands';
 
-export function useYjsTextBridge(client: FormdApi, documentId: string) {
+export function useYjsTextBridge(
+  client: FormdApi,
+  documentId: string,
+  user?: PresenceUser,
+) {
+  const [session, setSession] = useState<DocumentSession | null>(null);
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [persistenceStatus, setPersistenceStatus] =
     useState<PersistenceStatus>('saving');
   const [members, setMembers] = useState<readonly PresenceMember[]>([]);
   const [connectionId, setConnectionId] = useState('');
+  const [selection, setSelection] = useState<TextSelection>({
+    start: 0,
+    end: 0,
+  });
   // Controlled selection is only set on programmatic/remote updates, then cleared
   // on the next native selection event so it never fights user cursor movement.
   const [forcedSelection, setForcedSelection] = useState<
@@ -30,8 +43,11 @@ export function useYjsTextBridge(client: FormdApi, documentId: string) {
   const presenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const active = client.connect(documentId);
+    const active = client.connect(documentId, user);
     sessionRef.current = active;
+    queueMicrotask(() => {
+      if (sessionRef.current === active) setSession(active);
+    });
 
     const handleDocUpdate = (_update: Uint8Array, origin: unknown) => {
       if (!active.isRemoteOrigin(origin)) return;
@@ -51,6 +67,7 @@ export function useYjsTextBridge(client: FormdApi, documentId: string) {
             end: Math.max(resolved.anchor, resolved.head),
           };
           selectionRef.current = nextSel;
+          setSelection(nextSel);
           setForcedSelection(nextSel);
         }
       }
@@ -72,13 +89,28 @@ export function useYjsTextBridge(client: FormdApi, documentId: string) {
       unsubscribe();
       unsubscribePresence();
       active.destroy();
-      if (sessionRef.current === active) sessionRef.current = null;
+      if (sessionRef.current === active) {
+        sessionRef.current = null;
+        setSession(null);
+      }
       if (presenceTimerRef.current) {
         clearTimeout(presenceTimerRef.current);
         presenceTimerRef.current = null;
       }
     };
+    // Intentionally reconnect only when client or documentId changes; profile updates sync via setUser below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, documentId]);
+
+  useEffect(() => {
+    if (user && sessionRef.current) {
+      try {
+        sessionRef.current.setUser(user);
+      } catch {
+        // Ignore invalid intermediate profile
+      }
+    }
+  }, [user]);
 
   const handleChangeText = useCallback(
     (next: string) => {
@@ -93,6 +125,9 @@ export function useYjsTextBridge(client: FormdApi, documentId: string) {
   const handleSelectionChange = useCallback(
     (next: TextSelection) => {
       selectionRef.current = next;
+      setSelection((prev) =>
+        prev.start === next.start && prev.end === next.end ? prev : next,
+      );
       if (forcedSelection) setForcedSelection(undefined);
 
       const active = sessionRef.current;
@@ -114,6 +149,7 @@ export function useYjsTextBridge(client: FormdApi, documentId: string) {
       textRef.current = result.text;
       selectionRef.current = result.selection;
       setValue(result.text);
+      setSelection(result.selection);
       setForcedSelection(result.selection);
 
       const active = sessionRef.current;
@@ -130,33 +166,42 @@ export function useYjsTextBridge(client: FormdApi, documentId: string) {
     [],
   );
 
-  const jumpToMember = useCallback((member: PresenceMember) => {
+  const locateAnchor = useCallback((anchor: RelativeSelection | null) => {
     const active = sessionRef.current;
-    if (!active || !member.selection) return false;
-    const resolved = resolveSelection(active.text, member.selection);
+    if (!active || !anchor) return false;
+    const resolved = resolveSelection(active.text, anchor);
     if (!resolved) return false;
     const nextSel = {
       start: Math.min(resolved.anchor, resolved.head),
       end: Math.max(resolved.anchor, resolved.head),
     };
     selectionRef.current = nextSel;
+    setSelection(nextSel);
     setForcedSelection(nextSel);
     return true;
   }, []);
 
+  const jumpToMember = useCallback(
+    (member: PresenceMember) => locateAnchor(member.selection),
+    [locateAnchor],
+  );
+
   const getContent = useCallback(() => textRef.current, []);
 
   return {
+    session,
     value,
     status,
     persistenceStatus,
     members,
     connectionId,
+    selection,
     forcedSelection,
     getContent,
     handleChangeText,
     handleSelectionChange,
     applyEdit,
+    locateAnchor,
     jumpToMember,
   };
 }

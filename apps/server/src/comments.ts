@@ -18,7 +18,7 @@ export function buildCommentInbox(
   );
   const items: CommentInboxItem[] = [];
   for (const [meta, doc] of entries) {
-    for (const thread of new DocumentComments(doc, () => '').list()) {
+    for (const thread of new DocumentComments(doc, () => '', () => '').list()) {
       if (thread.resolved) continue;
       const latest = thread.messages.at(-1)!;
       let mentioned: (typeof thread.messages)[number] | undefined;

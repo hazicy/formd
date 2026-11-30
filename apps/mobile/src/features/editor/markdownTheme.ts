@@ -38,4 +38,16 @@ export const markdownTheme: MarkdownStyle = {
     borderRadius: radius.sm,
     padding: 12,
   },
+  comment: {
+    backgroundColor: '#FBF0D9',
+    borderRadius: 4,
+  },
+  commentOverlap: {
+    backgroundColor: '#F5DFB0',
+    borderRadius: 4,
+  },
+  commentActive: {
+    backgroundColor: '#F2C97D',
+    borderRadius: 4,
+  },
 };

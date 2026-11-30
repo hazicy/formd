@@ -31,15 +31,16 @@ export function CommentsPanel({
   }, []);
   useEffect(() => {
     const update = () => setThreads(session.comments.list());
-    const unsubscribe = session.subscribe(update);
+    const unsubscribe = session.comments.subscribe(update);
     update();
     return unsubscribe;
   }, [session]);
 
-  function excerpt(anchor: RelativeSelection) {
+  function excerpt(anchor: RelativeSelection | null, quote?: string) {
+    if (!anchor) return '全文评论';
     const selection = resolveSelection(session.text, anchor);
     if (!selection || selection.anchor === selection.head)
-      return '原文已移除或为空';
+      return quote || '原文已移除或为空';
     const from = Math.min(selection.anchor, selection.head);
     return session.text
       .toString()
@@ -112,9 +113,12 @@ export function CommentsPanel({
           <button
             type="button"
             className={styles.anchor}
-            onClick={() => onLocate(thread.anchor)}
+            disabled={!thread.anchor}
+            onClick={() => {
+              if (thread.anchor) onLocate(thread.anchor);
+            }}
           >
-            {excerpt(thread.anchor)}
+            {excerpt(thread.anchor, thread.quote)}
           </button>
           {thread.messages.map((message, index) => (
             <div className={styles.message} key={index}>

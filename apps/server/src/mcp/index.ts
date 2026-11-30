@@ -25,6 +25,7 @@ function sessionFor(id: string) {
     client.baseUrl.replace(/^http/, 'ws') + '/sync/' + encodeURIComponent(id),
   );
   const session = new AgentSession(url, {
+    id: `agent-${name}`,
     name,
     color: PRESENCE_COLORS[3],
     client: 'agent',

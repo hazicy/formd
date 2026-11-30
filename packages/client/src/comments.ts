@@ -2,17 +2,20 @@ import * as Y from 'yjs';
 import { validRelativeSelection, type RelativeSelection } from '@formd/shared';
 
 export const MAX_COMMENT_LENGTH = 4000;
+export const MAX_QUOTE_LENGTH = 180;
 export const COMMENT_REACTIONS = ['👍', '👎', '❤️', '🎉', '😄', '👀'] as const;
 
 export interface CommentMessage {
   author: string;
+  authorId: string;
   body: string;
   createdAt: number;
 }
 
 export interface CommentThread {
   id: string;
-  anchor: RelativeSelection;
+  anchor: RelativeSelection | null;
+  quote?: string;
   resolved: boolean;
   messages: CommentMessage[];
 }
@@ -21,18 +24,28 @@ export interface CommentInboxItem {
   documentId: string;
   documentTitle: string;
   threadId: string;
-  anchor: RelativeSelection;
+  anchor: RelativeSelection | null;
   reason: 'mention' | 'reply';
   message: CommentMessage;
 }
 
+export function isOwnCommentMessage(
+  message: Pick<CommentMessage, 'authorId'>,
+  actorId: string,
+): boolean {
+  return message.authorId === actorId;
+}
+
 function validMessage(value: unknown): value is CommentMessage {
   if (!value || typeof value !== 'object') return false;
-  const { author, body, createdAt } = value as CommentMessage;
+  const { author, authorId, body, createdAt } = value as CommentMessage;
   return (
     typeof author === 'string' &&
     author.trim().length > 0 &&
     author.length <= 48 &&
+    typeof authorId === 'string' &&
+    authorId.trim().length > 0 &&
+    authorId.length <= 64 &&
     typeof body === 'string' &&
     body.trim().length > 0 &&
     body.length <= MAX_COMMENT_LENGTH &&
@@ -48,10 +61,20 @@ export class DocumentComments {
   private readonly threads: Y.Map<Y.Map<unknown>>;
   private readonly doc: Y.Doc;
   private readonly author: () => string;
-  constructor(doc: Y.Doc, author: () => string) {
+  private readonly authorId: () => string;
+  constructor(doc: Y.Doc, author: () => string, authorId: () => string) {
     this.doc = doc;
     this.author = author;
+    this.authorId = authorId;
     this.threads = doc.getMap('comments');
+  }
+
+  subscribe(listener: () => void): () => void {
+    const handler = () => listener();
+    this.threads.observeDeep(handler);
+    return () => {
+      this.threads.unobserveDeep(handler);
+    };
   }
 
   list(): CommentThread[] {
@@ -61,7 +84,7 @@ export class DocumentComments {
       const anchor = thread.get('anchor');
       const replies = thread.get('messages');
       if (
-        !anchor ||
+        anchor === undefined ||
         !validRelativeSelection(anchor) ||
         !(replies instanceof Y.Array)
       )
@@ -80,9 +103,15 @@ export class DocumentComments {
         return [edited];
       });
       if (!messages.length) continue;
+      const rawQuote = thread.get('quote');
+      const quote =
+        typeof rawQuote === 'string' && rawQuote.trim().length > 0
+          ? rawQuote.slice(0, MAX_QUOTE_LENGTH)
+          : undefined;
       threads.push({
         id,
         anchor,
+        ...(quote ? { quote } : {}),
         resolved: thread.get('resolved') === true,
         messages,
       });
@@ -94,18 +123,20 @@ export class DocumentComments {
     );
   }
 
-  create(anchor: RelativeSelection, body: string) {
-    if (!anchor || !validRelativeSelection(anchor))
+  create(anchor: RelativeSelection | null, body: string, quote?: string) {
+    if (anchor !== null && !validRelativeSelection(anchor))
       throw new Error('Invalid comment anchor.');
     const message = this.message(body);
     const id = [...globalThis.crypto.getRandomValues(new Uint8Array(16))]
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');
+    const normalizedQuote = quote?.trim().slice(0, MAX_QUOTE_LENGTH);
     this.doc.transact(() => {
       const thread = new Y.Map<unknown>();
       const messages = new Y.Array<CommentMessage>();
       messages.push([message]);
       thread.set('anchor', anchor);
+      if (normalizedQuote) thread.set('quote', normalizedQuote);
       thread.set('messages', messages);
       this.threads.set(id, thread);
     });
@@ -201,8 +232,9 @@ export class DocumentComments {
   }
 
   private message(body: string): CommentMessage {
-    const message = {
+    const message: CommentMessage = {
       author: this.author(),
+      authorId: this.authorId().trim(),
       body: body.trim(),
       createdAt: Date.now(),
     };

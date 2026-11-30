@@ -96,7 +96,12 @@ test('online members, names, colored selections and wrapped/scrolled remote curs
   await page.addInitScript(() =>
     localStorage.setItem(
       'formd.profile',
-      JSON.stringify({ name: 'Alice', color: '#537fba', client: 'web' }),
+      JSON.stringify({
+        id: 'user-alice',
+        name: 'Alice',
+        color: '#537fba',
+        client: 'web',
+      }),
     ),
   );
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -107,7 +112,12 @@ test('online members, names, colored selections and wrapped/scrolled remote curs
   await second.addInitScript(() =>
     localStorage.setItem(
       'formd.profile',
-      JSON.stringify({ name: 'Bob', color: '#b45e46', client: 'web' }),
+      JSON.stringify({
+        id: 'user-bob',
+        name: 'Bob',
+        color: '#b45e46',
+        client: 'web',
+      }),
     ),
   );
   await second.setViewportSize({ width: 1440, height: 900 });

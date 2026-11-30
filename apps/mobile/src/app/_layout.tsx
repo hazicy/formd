@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PortalHost } from '@rn-primitives/portal';
+import * as Crypto from 'expo-crypto';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -10,6 +11,16 @@ import {
   backendStorageKey,
   defaultBackend,
 } from '../lib/backend';
+
+if (typeof globalThis.crypto === 'undefined') {
+  Object.defineProperty(globalThis, 'crypto', {
+    value: {
+      getRandomValues: Crypto.getRandomValues,
+      randomUUID: Crypto.randomUUID,
+    },
+    configurable: true,
+  });
+}
 
 export default function RootLayout() {
   const [url, setUrl] = useState(

@@ -7,6 +7,7 @@ export const PRESENCE_COLORS = [
   '#268b87',
 ] as const;
 export interface PresenceUser {
+  id: string;
   name: string;
   color: string;
   client: 'web' | 'vscode' | 'mobile' | 'agent' | 'unknown';
@@ -29,7 +30,12 @@ export function createGuestUser(
   client: PresenceUser['client'] = 'unknown',
   seed = Math.floor(Math.random() * 0xffffff),
 ): PresenceUser {
+  const id =
+    typeof globalThis.crypto?.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID()
+      : `${client}-${seed.toString(16)}-${Date.now().toString(36)}`;
   return {
+    id,
     name: `${client === 'vscode' ? 'VS Code ' : client === 'mobile' ? '手机 ' : ''}访客-${seed.toString(16).slice(-4).toUpperCase()}`,
     color: PRESENCE_COLORS[seed % PRESENCE_COLORS.length],
     client,
@@ -39,6 +45,9 @@ export function validPresenceUser(value: unknown): value is PresenceUser {
   if (!value || typeof value !== 'object') return false;
   const user = value as Record<string, unknown>;
   return (
+    typeof user.id === 'string' &&
+    user.id.trim().length > 0 &&
+    user.id.length <= 64 &&
     typeof user.name === 'string' &&
     user.name.trim().length > 0 &&
     user.name.length <= 48 &&

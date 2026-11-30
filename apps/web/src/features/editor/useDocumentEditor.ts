@@ -77,7 +77,9 @@ export function useDocumentEditor({
     const frame = requestAnimationFrame(() => {
       if (pendingCommentTarget.current !== commentTarget) return;
       pendingCommentTarget.current = null;
-      editorRef.current?.locateComment(commentTarget.anchor);
+      if (commentTarget.anchor) {
+        editorRef.current?.locateComment(commentTarget.anchor);
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [commentTarget, documentSession, status]);

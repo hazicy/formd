@@ -1,5 +1,9 @@
-import { FormdApi } from '@formd/client';
-import { type DocumentMeta, type Folder } from '@formd/shared';
+import { FormdApi, type CommentInboxItem } from '@formd/client';
+import {
+  type DocumentMeta,
+  type Folder,
+  type PresenceUser,
+} from '@formd/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -31,7 +35,6 @@ import {
 } from 'react';
 import {
   Alert,
-  Image,
   KeyboardAvoidingView,
   Pressable,
   RefreshControl,
@@ -46,7 +49,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DocumentEditor } from '../features/editor';
 import { BackendContext } from '../lib/backend';
 import { loadFavoriteIds, saveFavoriteIds } from '../lib/favorites';
+import {
+  createDefaultMobileProfile,
+  getAvatarInitial,
+  loadProfile,
+  saveProfile,
+} from '../lib/profile';
 import { DocumentList, buildFolderNameMap } from './DocumentList';
+import { ProfileInboxModal } from './ProfileInboxModal';
 import { ServerSettings } from './ServerSettings';
 import {
   Button,
@@ -57,8 +67,6 @@ import {
   colors,
   radius,
 } from './ui';
-
-const brandIcon = require('../../assets/icon.png') as number;
 
 type ActiveView =
   | { kind: 'home' }
@@ -90,11 +98,17 @@ export default function App() {
 
 function Workspace({ apiUrl }: { apiUrl: string }) {
   const insets = useSafeAreaInsets();
+  const [profile, setProfile] = useState<PresenceUser>(() =>
+    createDefaultMobileProfile(),
+  );
   const [client] = useState(() => new FormdApi(apiUrl));
+  const [showProfile, setShowProfile] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [creatingFolder, setCreatingFolder] = useState(false);
+  const [inboxItems, setInboxItems] = useState<CommentInboxItem[]>([]);
+  const [inboxLoading, setInboxLoading] = useState(false);
 
   const [activeView, setActiveView] = useState<ActiveView>({ kind: 'home' });
   const [query, setQuery] = useState('');
@@ -112,7 +126,10 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
 
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, threadId } = useLocalSearchParams<{
+    id?: string;
+    threadId?: string;
+  }>();
   const doc = docs.find((entry) => entry.id === id) || null;
   const [title, setTitle] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
@@ -125,7 +142,54 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     void loadFavoriteIds().then((ids) => {
       if (mounted.current) setFavoriteIds(ids);
     });
+    void loadProfile().then((saved) => {
+      if (!mounted.current) return;
+      setProfile(saved);
+    });
   }, []);
+
+  const updateProfile = useCallback((next: PresenceUser) => {
+    setProfile(next);
+    void saveProfile(next);
+  }, []);
+
+  const loadInbox = useCallback(
+    (userName: string) => {
+      const trimmed = userName.trim();
+      if (!trimmed) return;
+      setInboxLoading(true);
+      void client
+        .commentInbox(trimmed)
+        .then((items) => {
+          if (mounted.current) setInboxItems(items);
+        })
+        .catch(() => {
+          // Non-fatal: keep previous inbox state when offline
+        })
+        .finally(() => {
+          if (mounted.current) setInboxLoading(false);
+        });
+    },
+    [client],
+  );
+
+  useEffect(() => {
+    if (id) return;
+    const trimmed = profile.name.trim();
+    if (!trimmed) return;
+    let cancelled = false;
+    void client
+      .commentInbox(trimmed)
+      .then((items) => {
+        if (!cancelled && mounted.current) setInboxItems(items);
+      })
+      .catch(() => {
+        // Non-fatal
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, id, profile.name]);
 
   const toggleFavorite = useCallback((docId: string) => {
     setFavoriteIds((prev) => {
@@ -220,8 +284,13 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     }
   }, [activeView, activeFolder]);
 
-  function openDocument(documentId: string) {
-    router.push({ pathname: '/document/[id]', params: { id: documentId } });
+  function openDocument(documentId: string, targetThreadId?: string) {
+    router.push({
+      pathname: '/document/[id]',
+      params: targetThreadId
+        ? { id: documentId, threadId: targetThreadId }
+        : { id: documentId },
+    });
   }
 
   async function create() {
@@ -351,6 +420,8 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
             key={doc.id}
             client={client}
             documentId={doc.id}
+            user={profile}
+            initialThreadId={threadId}
             title={title ?? doc.title}
             isFavorite={favoriteSet.has(doc.id)}
             contentGetterRef={contentGetterRef}
@@ -378,21 +449,31 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
     <SafeAreaView style={styles.libraryRoot} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
 
-      {/* Craft-inspired Top Bar: Brand Mark + Pill Search */}
+      {/* Top Bar: User Avatar (Feishu-style identity & inbox) + Pill Search */}
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="返回首页"
+          accessibilityLabel={`个人资料与讨论（${profile.name}）`}
           onPress={() => {
-            setQuery('');
-            setActiveView({ kind: 'home' });
+            setShowProfile(true);
+            loadInbox(profile.name);
           }}
           style={({ pressed }) => [
-            styles.brandBadge,
+            styles.avatarBtn,
+            { backgroundColor: profile.color },
             pressed && styles.pressedFade,
           ]}
         >
-          <Image source={brandIcon} style={styles.brandIcon} />
+          <Text style={styles.avatarInitial}>
+            {getAvatarInitial(profile.name)}
+          </Text>
+          {inboxItems.length > 0 && (
+            <View style={styles.avatarBadge}>
+              <Text style={styles.avatarBadgeText}>
+                {inboxItems.length > 9 ? '9+' : inboxItems.length}
+              </Text>
+            </View>
+          )}
         </Pressable>
 
         <View style={styles.searchPill}>
@@ -885,6 +966,19 @@ function Workspace({ apiUrl }: { apiUrl: string }) {
         </DialogContent>
       </Dialog>
 
+      <ProfileInboxModal
+        visible={showProfile}
+        profile={profile}
+        apiHost={formatHostLabel(apiUrl)}
+        inboxItems={inboxItems}
+        inboxLoading={inboxLoading}
+        onClose={() => setShowProfile(false)}
+        onUpdateProfile={updateProfile}
+        onRefreshInbox={() => loadInbox(profile.name)}
+        onOpenInboxItem={(item) => openDocument(item.documentId, item.threadId)}
+        onOpenSettings={() => setShowSettings(true)}
+      />
+
       {showSettings && (
         <ServerSettings onClose={() => setShowSettings(false)} />
       )}
@@ -913,17 +1007,37 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     backgroundColor: colors.canvas,
   },
-  brandBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.inputBorder,
+  avatarBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
-  brandIcon: {
-    width: '100%',
-    height: '100%',
+  avatarInitial: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  avatarBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    backgroundColor: colors.danger,
+    borderWidth: 1.5,
+    borderColor: colors.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   searchPill: {
     flex: 1,

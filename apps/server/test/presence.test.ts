@@ -42,16 +42,19 @@ test(
       const doc = await api.create('Presence', 'hello');
       const other = await api.create('Other', 'other');
       const a = api.connect(doc.id, {
+        id: 'user-alice',
         name: 'AliceProfileUnique',
         color: '#527a56',
         client: 'vscode',
       });
       const b = api.connect(doc.id, {
+        id: 'user-bob',
         name: 'Bob',
         color: '#537fba',
         client: 'web',
       });
       const c = api.connect(other.id, {
+        id: 'user-isolated',
         name: 'Isolated',
         color: '#9864b0',
         client: 'web',
