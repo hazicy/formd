@@ -1,7 +1,7 @@
+export { CommentContextDock } from './CommentContextDock';
 export { CommentsSheet } from './CommentsSheet';
-export { FloatingCommentCard } from './FloatingCommentCard';
+export { DiscussionFooter } from './components/DiscussionFooter';
+export { collectRecentAuthors } from './format';
 export { NewCommentSheet } from './NewCommentSheet';
-export {
-  useDocumentComments,
-  type CommentDraft,
-} from './useDocumentComments';
+export type { CommentDraft, ReactionSummary } from './types';
+export { useDocumentComments } from './useDocumentComments';

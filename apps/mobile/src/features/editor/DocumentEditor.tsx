@@ -8,7 +8,6 @@ import type { PresenceUser } from '@formd/shared';
 import {
   ChevronLeft,
   MessageSquare,
-  MessageSquarePlus,
   Share2,
   Star,
   Trash2,
@@ -36,11 +35,13 @@ import type {
   HeadingLevel,
   HighlightRange,
 } from 'react-native-enriched-markdown';
-import { Button, colors, radius } from '../../components/ui';
+import { Button, Toast, colors, radius } from '../../components/ui';
 import {
+  CommentContextDock,
   CommentsSheet,
-  FloatingCommentCard,
+  DiscussionFooter,
   NewCommentSheet,
+  collectRecentAuthors,
   useDocumentComments,
   type CommentDraft,
 } from '../comments';
@@ -111,13 +112,24 @@ export function DocumentEditor({
   } = useEnrichedDocumentSession(client, documentId, editorRef, user);
 
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [sheetDetailThreadId, setSheetDetailThreadId] = useState<string | null>(
+    null,
+  );
   const [pinnedThreadId, setPinnedThreadId] = useState<string | null>(
     initialThreadId ?? null,
   );
   const [floatingExpanded, setFloatingExpanded] = useState(false);
   const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null);
+  const [resolvedUndoId, setResolvedUndoId] = useState<string | null>(null);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const handledInitialThreadRef = useRef<string | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   // An expanded floating comment card is a non-modal overlay. While it is
   // open, every back path (button, iOS swipe, Android back) collapses it first
@@ -151,6 +163,11 @@ export function DocumentEditor({
   const openThreads = useMemo(
     () => threads.filter((t) => !t.resolved),
     [threads],
+  );
+
+  const recentCommenters = useMemo(
+    () => collectRecentAuthors(openThreads, 3),
+    [openThreads],
   );
 
   const commentHighlights = useMemo<HighlightRange[]>(() => {
@@ -311,6 +328,11 @@ export function DocumentEditor({
     const idx = openThreads.findIndex((t) => t.id === thread.id);
     const remaining = openThreads.filter((t) => t.id !== thread.id);
     setResolved(thread.id, true);
+    setResolvedUndoId(thread.id);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => {
+      setResolvedUndoId(null);
+    }, 4200);
     if (remaining.length > 0) {
       const next = remaining[Math.min(idx, remaining.length - 1)];
       setPinnedThreadId(next.id);
@@ -319,6 +341,21 @@ export function DocumentEditor({
       setPinnedThreadId(null);
       setFloatingExpanded(false);
     }
+  }
+
+  function handleUndoResolve() {
+    if (!resolvedUndoId) return;
+    const id = resolvedUndoId;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setResolvedUndoId(null);
+    setResolved(id, false);
+    setPinnedThreadId(id);
+    setFloatingExpanded(true);
+  }
+
+  function openCommentsList() {
+    setSheetDetailThreadId(null);
+    setCommentsOpen(true);
   }
 
   return (
@@ -345,7 +382,7 @@ export function DocumentEditor({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`查看评论（${unresolvedCount} 条未解决）`}
-            onPress={() => setCommentsOpen(true)}
+            onPress={openCommentsList}
             style={({ pressed }) => [
               styles.commentBtn,
               commentsOpen && styles.commentBtnActive,
@@ -431,50 +468,28 @@ export function DocumentEditor({
           onCommentSelection={handleContextMenuComment}
         />
 
-        {/* Craft-style Bottom Document Discussion Footer */}
-        <View style={styles.discussionFooter}>
-          <Pressable
-            onPress={() => setCommentsOpen(true)}
-            style={({ pressed }) => [
-              styles.discussionCard,
-              pressed && styles.discussionCardPressed,
-            ]}
-          >
-            <MessageSquare
-              size={15}
-              color={colors.brandMuted}
-              strokeWidth={1.9}
-            />
-            <Text style={styles.discussionLabel}>
-              {unresolvedCount > 0
-                ? `文档讨论 · ${unresolvedCount} 条未解决`
-                : '文档讨论 · 暂无评论'}
-            </Text>
-          </Pressable>
-          {editable && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="添加全文评论"
-              onPress={() => setCommentDraft({ anchor: null, quote: '' })}
-              style={({ pressed }) => [
-                styles.discussionAddBtn,
-                pressed && styles.discussionCardPressed,
-              ]}
-            >
-              <MessageSquarePlus
-                size={15}
-                color={colors.brand}
-                strokeWidth={2}
-              />
-              <Text style={styles.discussionAddText}>写评论</Text>
-            </Pressable>
-          )}
-        </View>
+        <DiscussionFooter
+          unresolvedCount={unresolvedCount}
+          totalCount={threads.length}
+          recentAuthors={recentCommenters}
+          editable={editable}
+          onOpenComments={openCommentsList}
+          onNewComment={() => setCommentDraft({ anchor: null, quote: '' })}
+        />
       </ScrollView>
 
-      <FloatingCommentCard
+      {resolvedUndoId && (
+        <Toast
+          message="已解决该讨论"
+          actionLabel="撤销"
+          onAction={handleUndoResolve}
+        />
+      )}
+
+      <CommentContextDock
         thread={floatingThread}
         openThreads={openThreads}
+        hitThreadsCount={hitThreads.length}
         expanded={floatingExpanded}
         editable={editable}
         user={user}
@@ -494,7 +509,10 @@ export function DocumentEditor({
           locateAndScrollThread(next);
         }}
         onLocateThread={locateAndScrollThread}
-        onOpenAllComments={() => setCommentsOpen(true)}
+        onOpenThreadDetail={(target) => {
+          setSheetDetailThreadId(target.id);
+          setCommentsOpen(true);
+        }}
         onReply={reply}
         onResolve={handleResolveFromFloating}
         onEditMessage={editMessage}
@@ -535,19 +553,25 @@ export function DocumentEditor({
         user={user}
         threads={threads}
         activeThreadId={activeThreadId}
+        initialDetailThreadId={sheetDetailThreadId}
         mentionCandidates={mentionCandidates}
         getExcerpt={getExcerpt}
         getReactions={getReactions}
-        onClose={() => setCommentsOpen(false)}
+        onClose={() => {
+          setCommentsOpen(false);
+          setSheetDetailThreadId(null);
+        }}
         onSelectThread={setPinnedThreadId}
         onLocateThread={(thread) => {
           setPinnedThreadId(thread.id);
           setFloatingExpanded(true);
           setCommentsOpen(false);
+          setSheetDetailThreadId(null);
           locateAndScrollThread(thread);
         }}
         onNewDocumentComment={() => {
           setCommentsOpen(false);
+          setSheetDetailThreadId(null);
           setCommentDraft({ anchor: null, quote: '' });
         }}
         onReply={reply}
@@ -635,52 +659,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderSubtle,
     marginHorizontal: 22,
     marginBottom: 4,
-  },
-  discussionFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 20,
-    marginTop: 8,
-    marginBottom: 36,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
-  },
-  discussionCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.canvas,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  discussionCardPressed: {
-    backgroundColor: colors.surface,
-  },
-  discussionLabel: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors.textMuted,
-  },
-  discussionAddBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  discussionAddText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.brand,
   },
 });

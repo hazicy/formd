@@ -9,18 +9,10 @@ import {
   type CommentThread,
   type DocumentSession,
 } from '@formd/client';
-import type {
-  PresenceMember,
-  PresenceUser,
-  RelativeSelection,
-} from '@formd/shared';
+import type { PresenceMember, PresenceUser } from '@formd/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TextRange } from '../editor/markdownOffsetMap';
-
-export interface CommentDraft {
-  anchor: RelativeSelection | null;
-  quote: string;
-}
+import type { CommentDraft } from './types';
 
 export function useDocumentComments({
   session,
