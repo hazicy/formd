@@ -38,7 +38,7 @@ export function registerCommentCommands(ctx: CommandContext) {
     }
     const picked = await vscode.window.showQuickPick(
       items.map((item) => ({
-        label: item.documentTitle,
+        label: `${item.reason === 'mention' ? '$(mention)' : '$(comment-discussion)'} ${item.documentTitle}`,
         description:
           item.reason === 'mention'
             ? vscode.l10n.t('Mention from {0}', item.message.author)
@@ -48,6 +48,7 @@ export function registerCommentCommands(ctx: CommandContext) {
       })),
       {
         title: vscode.l10n.t('Formd Comment Inbox'),
+        placeHolder: vscode.l10n.t('Select a comment to jump to'),
         matchOnDescription: true,
         matchOnDetail: true,
       },

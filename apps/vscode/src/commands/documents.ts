@@ -14,6 +14,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
   register<Folder>('formd.createDocument', async (folder) => {
     const target = client();
     const title = await vscode.window.showInputBox({
+      title: vscode.l10n.t('New Document'),
       prompt: folder?.id
         ? vscode.l10n.t('Create document in “{0}”', folder.name)
         : vscode.l10n.t('Document title'),
@@ -38,6 +39,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
     const title = await vscode.window.showInputBox({
+      title: vscode.l10n.t('Rename Document'),
       prompt: vscode.l10n.t('Document title'),
       value: selected.title,
     });

@@ -4,6 +4,25 @@ import { type Folder, type DocumentMeta } from '@formd/shared';
 
 type TreeEntry = Folder | DocumentMeta;
 
+export function formatRelativeTime(timestamp: number | string): string {
+  const ms = typeof timestamp === 'number' ? timestamp : Date.parse(timestamp);
+  if (Number.isNaN(ms)) return '';
+  const diffSec = Math.round((ms - Date.now()) / 1000);
+  const absSec = Math.abs(diffSec);
+  const rtf = new Intl.RelativeTimeFormat(vscode.env.language, {
+    style: 'short',
+    numeric: 'auto',
+  });
+  if (absSec < 60) return rtf.format(0, 'second');
+  if (absSec < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
+  if (absSec < 86400) return rtf.format(Math.round(diffSec / 3600), 'hour');
+  if (absSec < 2592000) return rtf.format(Math.round(diffSec / 86400), 'day');
+  return new Date(ms).toLocaleDateString(vscode.env.language, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 export class DocumentsView
   implements vscode.TreeDataProvider<TreeEntry>, vscode.Disposable
 {
@@ -51,9 +70,19 @@ export class DocumentsView
         doc.name,
         vscode.TreeItemCollapsibleState.Collapsed,
       );
+      const count =
+        this.folders.filter((f) => f.parentId === doc.id).length +
+        this.docs.filter((d) => d.folderId === doc.id).length;
       item.id = `folder:${doc.id}`;
       item.contextValue = 'formdFolder';
       item.iconPath = vscode.ThemeIcon.Folder;
+      if (count > 0) item.description = String(count);
+      const tooltip = new vscode.MarkdownString(undefined, true);
+      tooltip.appendMarkdown(`$(folder) **${doc.name}**`);
+      tooltip.appendMarkdown(
+        `\n\n${vscode.l10n.t('{0} items', count)}`,
+      );
+      item.tooltip = tooltip;
       return item;
     }
     const item = new vscode.TreeItem(
@@ -63,12 +92,14 @@ export class DocumentsView
     item.id = doc.id;
     item.contextValue = 'formdDocument';
     item.iconPath = new vscode.ThemeIcon('markdown');
-    item.tooltip = vscode.l10n.t(
-      '{0}\nUpdated {1}\n{2}',
-      doc.title,
-      new Date(doc.updatedAt).toLocaleString(vscode.env.language),
-      doc.id,
+    item.description = formatRelativeTime(doc.updatedAt);
+    const tooltip = new vscode.MarkdownString(undefined, true);
+    tooltip.appendMarkdown(`$(markdown) **${doc.title}**`);
+    tooltip.appendMarkdown(
+      `\n\n$(clock) ${vscode.l10n.t('Updated {0}', new Date(doc.updatedAt).toLocaleString(vscode.env.language))}`,
     );
+    tooltip.appendMarkdown(`\n\n\`${doc.id}\``);
+    item.tooltip = tooltip;
     item.command = {
       command: 'formd.openDocument',
       title: vscode.l10n.t('Open Document'),
@@ -89,17 +120,23 @@ export class DocumentsView
       this.docs = docs;
       this.folders = folders;
       this.onRefresh?.(client.baseUrl, docs);
-      this.view.message =
-        docs.length || folders.length
-          ? undefined
-          : vscode.l10n.t('No documents yet. Click + to create one.');
+      const isEmpty = !docs.length && !folders.length;
+      this.view.message = undefined;
+      void vscode.commands.executeCommand('setContext', 'formd.connected', true);
+      void vscode.commands.executeCommand('setContext', 'formd.disconnected', false);
+      void vscode.commands.executeCommand('setContext', 'formd.empty', isEmpty);
       this.changes.fire(undefined);
     } catch (error) {
       if (!this.disposed && generation === this.generation) {
-        this.view.message = vscode.l10n.t(
-          'Could not connect to the server: {0}. Start the backend or configure its URL, then refresh.',
-          String(error),
-        );
+        this.docs = [];
+        this.folders = [];
+        this.view.description = vscode.l10n.t('Offline');
+        this.view.message = undefined;
+        void vscode.commands.executeCommand('setContext', 'formd.connected', false);
+        void vscode.commands.executeCommand('setContext', 'formd.disconnected', true);
+        void vscode.commands.executeCommand('setContext', 'formd.empty', false);
+        this.changes.fire(undefined);
+        console.error('Formd documents refresh:', error);
       }
     }
     return this.docs;

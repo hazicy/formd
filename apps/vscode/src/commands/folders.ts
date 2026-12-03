@@ -8,6 +8,7 @@ export function registerFolderCommands(ctx: CommandContext) {
   register<Folder>('formd.createFolder', async (folder) => {
     const target = client();
     const name = await vscode.window.showInputBox({
+      title: vscode.l10n.t('New Folder'),
       prompt: folder?.id
         ? vscode.l10n.t('Create folder in “{0}”', folder.name)
         : vscode.l10n.t('Create a folder at the root'),
@@ -24,6 +25,7 @@ export function registerFolderCommands(ctx: CommandContext) {
     const target = client();
     const name = (
       await vscode.window.showInputBox({
+        title: vscode.l10n.t('Rename Folder'),
         prompt: vscode.l10n.t('Rename Formd folder'),
         value: folder.name,
         validateInput: (value) =>

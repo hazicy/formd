@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { type DocumentMeta } from '@formd/shared';
+import { formatRelativeTime } from './documents-view.js';
 
 type RecentDocument = DocumentMeta & { visitedAt: number };
 
@@ -35,11 +36,13 @@ export class RecentView
     item.id = doc.id;
     item.contextValue = 'formdDocument';
     item.iconPath = new vscode.ThemeIcon('markdown');
-    item.tooltip = vscode.l10n.t(
-      '{0}\nVisited {1}',
-      doc.title,
-      new Date(doc.visitedAt).toLocaleString(vscode.env.language),
+    item.description = formatRelativeTime(doc.visitedAt);
+    const tooltip = new vscode.MarkdownString(undefined, true);
+    tooltip.appendMarkdown(`$(markdown) **${doc.title}**`);
+    tooltip.appendMarkdown(
+      `\n\n$(history) ${vscode.l10n.t('Visited {0}', new Date(doc.visitedAt).toLocaleString(vscode.env.language))}`,
     );
+    item.tooltip = tooltip;
     item.command = {
       command: 'formd.openDocument',
       title: vscode.l10n.t('Open Document'),
@@ -71,9 +74,9 @@ export class RecentView
   }
 
   refresh() {
-    this.view.message = this.getChildren().length
-      ? undefined
-      : vscode.l10n.t('Recently opened collaborative documents appear here.');
+    const hasRecent = this.getChildren().length > 0;
+    this.view.message = undefined;
+    void vscode.commands.executeCommand('setContext', 'formd.hasRecent', hasRecent);
     this.changed.fire();
   }
 

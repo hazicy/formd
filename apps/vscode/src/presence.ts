@@ -119,39 +119,46 @@ export class PresenceController implements vscode.Disposable {
   async showMembers() {
     const entry = this.selected;
     if (!entry) return;
-    const items = this.getChildren().map((member) => {
-      const self = member.id === entry.session.connectionId;
-      const location = this.location(member.id);
-      return {
-        label: member.user.name + (self ? vscode.l10n.t(' (you)') : ''),
-        description: `${member.user.client === 'vscode' ? 'VS Code' : member.user.client === 'web' ? 'Web' : member.user.client === 'agent' ? 'Agent' : vscode.l10n.t('Other client')}${this.following === member.id ? vscode.l10n.t(' · Following') : ''}`,
-        detail: location
-          ? vscode.l10n.t(
-              'Line {0}, column {1}',
-              location.head.line + 1,
-              location.head.character + 1,
-            )
-          : vscode.l10n.t('Reading'),
-        member,
-      };
+    const items: (vscode.QuickPickItem & { member?: PresenceMember })[] =
+      this.getChildren().map((member) => {
+        const self = member.id === entry.session.connectionId;
+        const location = this.location(member.id);
+        return {
+          label: `$(account) ${member.user.name}${self ? vscode.l10n.t(' (you)') : ''}`,
+          description: `${member.user.client === 'vscode' ? 'VS Code' : member.user.client === 'web' ? 'Web' : member.user.client === 'agent' ? 'Agent' : vscode.l10n.t('Other client')}${this.following === member.id ? vscode.l10n.t(' · Following') : ''}`,
+          detail: location
+            ? vscode.l10n.t(
+                'Line {0}, column {1}',
+                location.head.line + 1,
+                location.head.character + 1,
+              )
+            : vscode.l10n.t('Reading'),
+          member,
+        };
+      });
+    const stopItems: (vscode.QuickPickItem & { member?: PresenceMember })[] =
+      this.following
+        ? [
+            {
+              label: vscode.l10n.t('$(debug-stop) Stop Following'),
+              description: '',
+              detail: '',
+              member: undefined,
+            },
+            {
+              label: vscode.l10n.t('Online Members'),
+              kind: vscode.QuickPickItemKind.Separator,
+            },
+          ]
+        : [];
+    const picked = await vscode.window.showQuickPick([...stopItems, ...items], {
+      title: vscode.l10n.t(
+        'Online members · {0} (including you)',
+        items.length,
+      ),
+      placeHolder: vscode.l10n.t('Select a member to jump to or follow'),
+      matchOnDescription: true,
     });
-    const stopItem = {
-      label: vscode.l10n.t('$(debug-stop) Stop Following'),
-      description: '',
-      detail: '',
-      member: undefined,
-    };
-    const picked = await vscode.window.showQuickPick(
-      this.following ? [stopItem, ...items] : items,
-      {
-        title: vscode.l10n.t(
-          'Online members · {0} (including you)',
-          items.length,
-        ),
-        placeHolder: vscode.l10n.t('Select a member to jump to or follow'),
-        matchOnDescription: true,
-      },
-    );
     if (!picked || this.selected !== entry) return;
     if (!picked.member) {
       this.stopFollowing();
@@ -159,17 +166,23 @@ export class PresenceController implements vscode.Disposable {
     }
     if (picked.member.id === entry.session.connectionId) return;
     const action = await vscode.window.showQuickPick(
-      [vscode.l10n.t('Jump to Cursor'), vscode.l10n.t('Follow Member')],
+      [
+        {
+          label: `$(go-to-file) ${vscode.l10n.t('Jump to Cursor')}`,
+          follow: false,
+        },
+        {
+          label: `$(pin) ${vscode.l10n.t('Follow Member')}`,
+          follow: true,
+        },
+      ],
       {
         title: picked.member.user.name,
         placeHolder: vscode.l10n.t('Choose an action'),
       },
     );
     if (!action || this.selected !== entry) return;
-    await this.jumpToMember(
-      picked.member,
-      action === vscode.l10n.t('Follow Member'),
-    );
+    await this.jumpToMember(picked.member, action.follow);
   }
   location(id: string) {
     const entry = this.selected,
@@ -330,19 +343,38 @@ export class PresenceController implements vscode.Disposable {
       const followed = members.find((member) => member.id === this.following);
       this.status.text = followed
         ? vscode.l10n.t(
-            '$(organization) {0} online · Following {1}',
+            '$(pin) {0} online · Following {1}',
             members.length,
             followed.user.name,
           )
         : vscode.l10n.t('$(organization) {0} online', members.length);
-      this.status.tooltip = new vscode.MarkdownString().appendText(
-        vscode.l10n.t(
-          'Online in this document (including you): {0}\nClick to view members, jump to a cursor, or manage following.',
-          new Intl.ListFormat(vscode.env.language).format(
-            members.map((member) => member.user.name),
-          ) || vscode.l10n.t('None'),
-        ),
+      this.status.backgroundColor = followed
+        ? new vscode.ThemeColor('statusBarItem.prominentBackground')
+        : undefined;
+      const tooltip = new vscode.MarkdownString(undefined, true);
+      tooltip.isTrusted = true;
+      tooltip.appendMarkdown(
+        `**${vscode.l10n.t('Online members · {0} (including you)', members.length)}**\n\n`,
       );
+      if (members.length) {
+        tooltip.appendMarkdown(
+          members
+            .map(
+              (member) =>
+                `- $(account) **${member.user.name}** (${member.user.client})`,
+            )
+            .join('\n'),
+        );
+      } else {
+        tooltip.appendText(vscode.l10n.t('None'));
+      }
+      tooltip.appendMarkdown('\n\n---\n\n');
+      tooltip.appendMarkdown(
+        followed
+          ? `[${vscode.l10n.t('Stop Following')}](command:formd.stopFollowing) · [${vscode.l10n.t('Show Online Members')}](command:formd.showMembers)`
+          : `[${vscode.l10n.t('Show Online Members')}](command:formd.showMembers)`,
+      );
+      this.status.tooltip = tooltip;
       this.status.show();
     } else {
       this.status.hide();

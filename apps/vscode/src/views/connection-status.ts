@@ -1,41 +1,128 @@
 import * as vscode from 'vscode';
 import { DocumentSessions } from '../documents/session-manager.js';
 
-const connectionLabels = () =>
-  ({
-    connecting: [
-      vscode.l10n.t('$(sync) Formd Connecting'),
-      vscode.l10n.t('Connecting to the collaboration server.'),
-    ],
-    offline: [
-      vscode.l10n.t('$(cloud-offline) Formd Offline'),
-      vscode.l10n.t('Waiting to reconnect to the collaboration server.'),
-    ],
-    deleted: [
-      vscode.l10n.t('$(trash) Formd Document Deleted'),
-      vscode.l10n.t('This collaborative document has been deleted.'),
-    ],
-    error: [
-      vscode.l10n.t('$(warning) Formd Sync Error'),
-      vscode.l10n.t('Back up the current text and reopen the document.'),
-    ],
-  }) as const;
+type StatusTone = 'default' | 'warning' | 'error';
 
-const persistenceLabels = () =>
-  ({
-    saving: [
-      vscode.l10n.t('$(sync) Formd Saving'),
-      vscode.l10n.t('Waiting for the server to confirm persistence.'),
+interface StatusPresentation {
+  text: string;
+  description: string;
+  tone: StatusTone;
+  command?: string;
+  actions?: { label: string; command: string }[];
+}
+
+const connectionStates = (): Record<string, StatusPresentation> => ({
+  connecting: {
+    text: vscode.l10n.t('$(sync~spin) Formd Connecting'),
+    description: vscode.l10n.t('Connecting to the collaboration server.'),
+    tone: 'default',
+    actions: [
+      {
+        label: vscode.l10n.t('Configure Server'),
+        command: 'formd.configureServer',
+      },
     ],
-    saved: [
-      vscode.l10n.t('$(check) Formd Synced'),
-      vscode.l10n.t('The server confirmed your latest changes.'),
+  },
+  offline: {
+    text: vscode.l10n.t('$(cloud-offline) Formd Offline'),
+    description: vscode.l10n.t(
+      'Waiting to reconnect to the collaboration server.',
+    ),
+    tone: 'warning',
+    actions: [
+      {
+        label: vscode.l10n.t('Configure Server'),
+        command: 'formd.configureServer',
+      },
+      {
+        label: vscode.l10n.t('Export Markdown'),
+        command: 'formd.exportMarkdown',
+      },
     ],
-    failed: [
-      vscode.l10n.t('$(warning) Formd Save Failed'),
-      vscode.l10n.t('Click to retry saving your changes to the server.'),
+  },
+  deleted: {
+    text: vscode.l10n.t('$(trash) Formd Document Deleted'),
+    description: vscode.l10n.t('This collaborative document has been deleted.'),
+    tone: 'error',
+    actions: [
+      {
+        label: vscode.l10n.t('Export Markdown'),
+        command: 'formd.exportMarkdown',
+      },
     ],
-  }) as const;
+  },
+  error: {
+    text: vscode.l10n.t('$(warning) Formd Sync Error'),
+    description: vscode.l10n.t(
+      'Back up the current text and reopen the document.',
+    ),
+    tone: 'error',
+    actions: [
+      {
+        label: vscode.l10n.t('Export Markdown'),
+        command: 'formd.exportMarkdown',
+      },
+    ],
+  },
+});
+
+const persistenceStates = (): Record<string, StatusPresentation> => ({
+  saving: {
+    text: vscode.l10n.t('$(sync~spin) Formd Saving'),
+    description: vscode.l10n.t('Waiting for the server to confirm persistence.'),
+    tone: 'default',
+  },
+  saved: {
+    text: vscode.l10n.t('$(check) Formd Synced'),
+    description: vscode.l10n.t('The server confirmed your latest changes.'),
+    tone: 'default',
+    actions: [
+      {
+        label: vscode.l10n.t('Open in Web'),
+        command: 'formd.openInBrowser',
+      },
+      {
+        label: vscode.l10n.t('Export Markdown'),
+        command: 'formd.exportMarkdown',
+      },
+    ],
+  },
+  failed: {
+    text: vscode.l10n.t('$(warning) Formd Save Failed'),
+    description: vscode.l10n.t(
+      'Click to retry saving your changes to the server.',
+    ),
+    tone: 'error',
+    command: 'formd.retrySync',
+    actions: [
+      { label: vscode.l10n.t('Retry Sync'), command: 'formd.retrySync' },
+      {
+        label: vscode.l10n.t('Export Markdown'),
+        command: 'formd.exportMarkdown',
+      },
+    ],
+  },
+});
+
+function buildTooltip(
+  state: StatusPresentation,
+  server: string,
+): vscode.MarkdownString {
+  const md = new vscode.MarkdownString(undefined, true);
+  md.isTrusted = true;
+  md.appendMarkdown(`**${state.text}**\n\n`);
+  md.appendText(state.description);
+  md.appendMarkdown(`\n\n$(server) \`${server}\``);
+  if (state.actions?.length) {
+    md.appendMarkdown('\n\n---\n\n');
+    md.appendMarkdown(
+      state.actions
+        .map((action) => `[${action.label}](command:${action.command})`)
+        .join(' · '),
+    );
+  }
+  return md;
+}
 
 export function createConnectionStatus(sessions: DocumentSessions) {
   const item = vscode.window.createStatusBarItem(
@@ -52,20 +139,28 @@ export function createConnectionStatus(sessions: DocumentSessions) {
       return;
     }
     const { status, persistenceStatus } = entry.session;
-    [item.text, item.tooltip] =
+    let state: StatusPresentation =
       status === 'connected'
-        ? persistenceLabels()[persistenceStatus]
-        : connectionLabels()[status];
+        ? persistenceStates()[persistenceStatus]
+        : connectionStates()[status];
     if (status === 'offline' && entry.draft.available) {
-      item.text = vscode.l10n.t('$(cloud-offline) Formd Offline Draft');
-      item.tooltip = vscode.l10n.t(
-        'A local draft is available while waiting to reconnect.',
-      );
+      state = {
+        ...state,
+        text: vscode.l10n.t('$(cloud-offline) Formd Offline Draft'),
+        description: vscode.l10n.t(
+          'A local draft is available while waiting to reconnect.',
+        ),
+      };
     }
-    item.command =
-      status === 'connected' && persistenceStatus === 'failed'
-        ? 'formd.retrySync'
-        : undefined;
+    item.text = state.text;
+    item.tooltip = buildTooltip(state, entry.key.server);
+    item.command = state.command;
+    item.backgroundColor =
+      state.tone === 'error'
+        ? new vscode.ThemeColor('statusBarItem.errorBackground')
+        : state.tone === 'warning'
+          ? new vscode.ThemeColor('statusBarItem.warningBackground')
+          : undefined;
     item.show();
   }
   const subscription = vscode.Disposable.from(

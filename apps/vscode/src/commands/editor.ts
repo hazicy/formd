@@ -15,14 +15,32 @@ export function registerEditorCommands(ctx: CommandContext) {
       return;
     }
     const picked = await vscode.window.showQuickPick(
-      available.map((draft) => ({ label: draft.filename, draft })),
-      { placeHolder: vscode.l10n.t('Choose a local Formd draft') },
+      available.map((draft) => ({
+        label: `$(history) ${draft.filename}`,
+        draft,
+      })),
+      {
+        title: vscode.l10n.t('Recover Local Draft'),
+        placeHolder: vscode.l10n.t('Choose a local Formd draft'),
+      },
     );
     if (!picked) return;
-    const action = await vscode.window.showQuickPick([
-      { label: vscode.l10n.t('Resume collaboration'), resume: true },
-      { label: vscode.l10n.t('Open a local copy'), resume: false },
-    ]);
+    const action = await vscode.window.showQuickPick(
+      [
+        {
+          label: `$(sync) ${vscode.l10n.t('Resume collaboration')}`,
+          resume: true,
+        },
+        {
+          label: `$(file-text) ${vscode.l10n.t('Open a local copy')}`,
+          resume: false,
+        },
+      ],
+      {
+        title: picked.draft.filename,
+        placeHolder: vscode.l10n.t('Choose an action'),
+      },
+    );
     if (!action) return;
     const { key, filename } = picked.draft;
     if (action.resume) {

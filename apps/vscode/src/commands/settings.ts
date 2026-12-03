@@ -12,6 +12,7 @@ export function registerWorkspaceCommands(
   register('formd.configureServer', async () => {
     const config = vscode.workspace.getConfiguration('formd');
     const server = await vscode.window.showInputBox({
+      title: vscode.l10n.t('Configure Server'),
       prompt: vscode.l10n.t('Formd server URL'),
       value: config.get('serverUrl', 'http://localhost:3001'),
       validateInput: (value) => {

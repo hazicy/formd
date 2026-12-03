@@ -39,7 +39,9 @@
       },
       {
         "command": "formd.commentInbox",
-        "title": "%formd.commentInbox%"
+        "title": "%formd.commentInbox%",
+        "category": "Formd",
+        "icon": "$(comment-discussion)"
       },
       {
         "command": "formd.deleteComment",
@@ -52,33 +54,43 @@
       },
       {
         "command": "formd.resolveComment",
-        "title": "%formd.resolveComment%"
+        "title": "%formd.resolveComment%",
+        "icon": "$(check)"
       },
       {
         "command": "formd.reopenComment",
-        "title": "%formd.reopenComment%"
+        "title": "%formd.reopenComment%",
+        "icon": "$(issues)"
       },
       {
         "command": "formd.recoverDraft",
-        "title": "%formd.recoverDraft%"
+        "title": "%formd.recoverDraft%",
+        "category": "Formd",
+        "icon": "$(history)"
       },
       {
         "command": "formd.exportMarkdown",
-        "title": "%formd.exportMarkdown%"
+        "title": "%formd.exportMarkdown%",
+        "category": "Formd",
+        "icon": "$(export)"
       },
       {
         "command": "formd.retrySync",
-        "title": "%formd.retrySync%"
+        "title": "%formd.retrySync%",
+        "category": "Formd",
+        "icon": "$(sync)"
       },
       {
         "command": "formd.openDocument",
-        "title": "%formd.openDocument%"
+        "title": "%formd.openDocument%",
+        "category": "Formd",
+        "icon": "$(go-to-file)"
       },
       {
         "command": "formd.createDocument",
         "title": "%formd.createDocument%",
         "category": "Formd",
-        "icon": "$(add)"
+        "icon": "$(new-file)"
       },
       {
         "command": "formd.createFolder",
@@ -95,6 +107,7 @@
       {
         "command": "formd.refreshDocuments",
         "title": "%formd.refreshDocuments%",
+        "category": "Formd",
         "icon": "$(refresh)"
       },
       {
@@ -112,61 +125,74 @@
       {
         "command": "formd.configureServer",
         "title": "%formd.configureServer%",
+        "category": "Formd",
         "icon": "$(gear)"
       },
       {
         "command": "formd.undo",
         "title": "%formd.undo%",
+        "category": "Formd",
         "icon": "$(discard)"
       },
       {
         "command": "formd.redo",
         "title": "%formd.redo%",
+        "category": "Formd",
         "icon": "$(redo)"
       },
       {
         "command": "formd.jumpToMember",
         "title": "%formd.jumpToMember%",
+        "category": "Formd",
         "icon": "$(go-to-file)"
       },
       {
         "command": "formd.followMember",
         "title": "%formd.followMember%",
+        "category": "Formd",
         "icon": "$(pin)"
       },
       {
         "command": "formd.stopFollowing",
         "title": "%formd.stopFollowing%",
+        "category": "Formd",
         "icon": "$(debug-stop)"
       },
       {
         "command": "formd.showMembers",
-        "title": "%formd.showMembers%"
+        "title": "%formd.showMembers%",
+        "category": "Formd",
+        "icon": "$(organization)"
       },
       {
         "command": "formd.clearRecent",
         "title": "%formd.clearRecent%",
+        "category": "Formd",
         "icon": "$(clear-all)"
       },
       {
         "command": "formd.moveDocument",
         "title": "%formd.moveDocument%",
-        "category": "Formd"
+        "category": "Formd",
+        "icon": "$(file-symlink-directory)"
       },
       {
         "command": "formd.renameFolder",
         "title": "%formd.renameFolder%",
-        "category": "Formd"
+        "category": "Formd",
+        "icon": "$(edit)"
       },
       {
         "command": "formd.moveFolder",
         "title": "%formd.moveFolder%",
-        "category": "Formd"
+        "category": "Formd",
+        "icon": "$(folder-active)"
       },
       {
         "command": "formd.deleteFolder",
         "title": "%formd.deleteFolder%",
-        "category": "Formd"
+        "category": "Formd",
+        "icon": "$(trash)"
       }
     ],
     "configuration": {
@@ -220,7 +246,46 @@
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "formd.documents",
+        "contents": "%welcome.documents.empty%",
+        "when": "formd.connected && formd.empty"
+      },
+      {
+        "view": "formd.documents",
+        "contents": "%welcome.documents.disconnected%",
+        "when": "formd.disconnected"
+      },
+      {
+        "view": "formd.recent",
+        "contents": "%welcome.recent.empty%",
+        "when": "!formd.hasRecent"
+      }
+    ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "formd.openInBrowser",
+          "when": "resourceScheme == formd",
+          "group": "navigation@1"
+        },
+        {
+          "command": "formd.commentInbox",
+          "when": "resourceScheme == formd",
+          "group": "navigation@2"
+        },
+        {
+          "command": "formd.showMembers",
+          "when": "resourceScheme == formd",
+          "group": "1_formd@1"
+        },
+        {
+          "command": "formd.exportMarkdown",
+          "when": "resourceScheme == formd",
+          "group": "1_formd@2"
+        }
+      ],
       "comments/comment/title": [
         {
           "command": "formd.editComment",
@@ -293,6 +358,11 @@
         {
           "command": "formd.createDocument",
           "when": "view == formd.documents && viewItem == formdFolder",
+          "group": "inline@1"
+        },
+        {
+          "command": "formd.createDocument",
+          "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_create@1"
         },
         {
@@ -308,32 +378,32 @@
         {
           "command": "formd.renameDocument",
           "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
-          "group": "1_modify@1"
-        },
-        {
-          "command": "formd.deleteDocument",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
-          "group": "1_modify@2"
+          "group": "2_modify@1"
         },
         {
           "command": "formd.moveDocument",
           "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
-          "group": "1_modify@3"
+          "group": "2_modify@2"
+        },
+        {
+          "command": "formd.deleteDocument",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "group": "3_danger@1"
         },
         {
           "command": "formd.renameFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "1_modify@4"
+          "group": "2_modify@1"
         },
         {
           "command": "formd.moveFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "1_modify@5"
+          "group": "2_modify@2"
         },
         {
           "command": "formd.deleteFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "1_modify@6"
+          "group": "3_danger@1"
         }
       ],
       "commandPalette": [
@@ -372,6 +442,22 @@
         {
           "command": "formd.redo",
           "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.exportMarkdown",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.retrySync",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.jumpToMember",
+          "when": "false"
+        },
+        {
+          "command": "formd.followMember",
+          "when": "false"
         },
         {
           "command": "formd.renameFolder",
