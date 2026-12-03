@@ -93,9 +93,19 @@
         "icon": "$(new-file)"
       },
       {
+        "command": "formd.createDocumentInFolder",
+        "title": "%formd.createDocument%",
+        "icon": "$(new-file)"
+      },
+      {
         "command": "formd.createFolder",
         "title": "%formd.createFolder%",
         "category": "Formd",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "formd.createFolderInFolder",
+        "title": "%formd.createFolder%",
         "icon": "$(new-folder)"
       },
       {
@@ -351,17 +361,17 @@
       ],
       "view/item/context": [
         {
-          "command": "formd.createDocument",
+          "command": "formd.createDocumentInFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
           "group": "inline@1"
         },
         {
-          "command": "formd.createDocument",
+          "command": "formd.createDocumentInFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_create@1"
         },
         {
-          "command": "formd.createFolder",
+          "command": "formd.createFolderInFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
           "group": "1_create@2"
         },
@@ -452,6 +462,14 @@
         },
         {
           "command": "formd.followMember",
+          "when": "false"
+        },
+        {
+          "command": "formd.createDocumentInFolder",
+          "when": "false"
+        },
+        {
+          "command": "formd.createFolderInFolder",
           "when": "false"
         },
         {

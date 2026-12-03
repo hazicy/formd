@@ -5,7 +5,7 @@ import type { CommandContext } from './context.js';
 
 export function registerFolderCommands(ctx: CommandContext) {
   const { register, client, tree } = ctx;
-  register<Folder>('formd.createFolder', async (folder) => {
+  const createFolder = async (folder?: Folder) => {
     const target = client();
     const name = await vscode.window.showInputBox({
       title: vscode.l10n.t('New Folder'),
@@ -19,6 +19,11 @@ export function registerFolderCommands(ctx: CommandContext) {
     if (!name?.trim()) return;
     await target.createFolder(name.trim(), folder?.id);
     await tree.refresh();
+  };
+  register('formd.createFolder', () => createFolder());
+  register<Folder>('formd.createFolderInFolder', async (folder) => {
+    if (!folder || !('parentId' in folder)) return;
+    return createFolder(folder);
   });
   register<Folder>('formd.renameFolder', async (folder) => {
     if (!folder?.id) return;

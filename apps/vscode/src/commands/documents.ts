@@ -11,19 +11,24 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const selected = await choose(ctx, doc, target);
     if (selected) return openMeta(ctx, selected, target.baseUrl);
   });
-  register<Folder>('formd.createDocument', async (folder) => {
+  const createDocument = async (folder?: Folder) => {
     const target = client();
     const title = await vscode.window.showInputBox({
       title: vscode.l10n.t('New Document'),
       prompt: folder?.id
         ? vscode.l10n.t('Create document in “{0}”', folder.name)
-        : vscode.l10n.t('Document title'),
+        : vscode.l10n.t('Create a document at the root'),
       value: vscode.l10n.t('Untitled document'),
     });
     if (title === undefined) return;
     const doc = await target.create(title, undefined, folder?.id);
     await tree.refresh();
     return openMeta(ctx, doc, target.baseUrl);
+  };
+  register('formd.createDocument', () => createDocument());
+  register<Folder>('formd.createDocumentInFolder', async (folder) => {
+    if (!folder || !('parentId' in folder)) return;
+    return createDocument(folder);
   });
   register('formd.moveDocument', async (doc) => {
     const target = client();
