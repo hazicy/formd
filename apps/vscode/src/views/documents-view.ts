@@ -3,6 +3,8 @@ import { FormdApi } from '@formd/client';
 import { type Folder, type DocumentMeta } from '@formd/shared';
 
 type TreeEntry = Folder | DocumentMeta;
+const treeMime = 'application/vnd.code.tree.formd.documents';
+type TreeDrag = { server: string; entries: readonly TreeEntry[] };
 
 export function formatRelativeTime(timestamp: number | string): string {
   const ms = typeof timestamp === 'number' ? timestamp : Date.parse(timestamp);
@@ -42,6 +44,17 @@ export class DocumentsView
     this.view = vscode.window.createTreeView('formd.documents', {
       treeDataProvider: this,
       showCollapseAll: true,
+      canSelectMany: true,
+      dragAndDropController: {
+        dragMimeTypes: [treeMime],
+        dropMimeTypes: [treeMime],
+        handleDrag: (entries, transfer) => {
+          const drag: TreeDrag = { server: this.client().baseUrl, entries };
+          transfer.set(treeMime, new vscode.DataTransferItem(drag));
+        },
+        handleDrop: (target, transfer, token) =>
+          this.moveEntries(target, transfer.get(treeMime)?.value, token),
+      },
     });
     this.timer = setInterval(() => {
       if (this.view.visible) void this.refresh();
@@ -107,6 +120,51 @@ export class DocumentsView
     };
     return item;
   }
+  private async moveEntries(
+    target: TreeEntry | undefined,
+    drag: TreeDrag | undefined,
+    token: vscode.CancellationToken,
+  ) {
+    const client = this.client();
+    if (!drag || drag.server !== client.baseUrl || (target && !('parentId' in target)))
+      return;
+
+    const destination = target?.id ?? null;
+    const folders = new Map(this.folders.map((folder) => [folder.id, folder]));
+    const ancestors = new Set<string>();
+    for (let id = destination; id !== null; ) {
+      const folder = folders.get(id);
+      if (!folder || ancestors.has(id)) return;
+      ancestors.add(id);
+      id = folder.parentId;
+    }
+    if (drag.entries.some((entry) => 'parentId' in entry && ancestors.has(entry.id))) {
+      void vscode.window.showWarningMessage(
+        vscode.l10n.t('Cannot move a folder into itself or one of its subfolders.'),
+      );
+      return;
+    }
+
+    try {
+      for (const entry of drag.entries) {
+        if (token.isCancellationRequested || this.client().baseUrl !== drag.server) break;
+        if ('parentId' in entry) {
+          const folder = folders.get(entry.id);
+          if (folder && folder.parentId !== destination)
+            await client.updateFolder(folder.id, { parentId: destination });
+        } else {
+          const doc = this.findDocument(entry.id);
+          if (doc && doc.folderId !== destination)
+            await client.move(doc.id, destination);
+        }
+      }
+    } catch (error) {
+      void vscode.window.showErrorMessage(`Formd: ${String(error)}`);
+    } finally {
+      await this.refresh();
+    }
+  }
+
   async refresh(): Promise<DocumentMeta[]> {
     const generation = ++this.generation;
     const client = this.client();
