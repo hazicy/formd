@@ -111,7 +111,6 @@ export class DocumentsView
     const generation = ++this.generation;
     const client = this.client();
     try {
-      this.view.description = new URL(client.baseUrl).host;
       const [docs, folders] = await Promise.all([
         client.list(),
         client.listFolders(),
@@ -121,6 +120,7 @@ export class DocumentsView
       this.folders = folders;
       this.onRefresh?.(client.baseUrl, docs);
       const isEmpty = !docs.length && !folders.length;
+      this.view.description = undefined;
       this.view.message = undefined;
       void vscode.commands.executeCommand('setContext', 'formd.connected', true);
       void vscode.commands.executeCommand('setContext', 'formd.disconnected', false);
