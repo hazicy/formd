@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { type Folder } from '@formd/shared';
+import { getWebUrl } from '../config.js';
 import { pickDestination } from '../views/folder-picker.js';
 import type { CommandContext } from './context.js';
 import { choose, openMeta } from './helpers.js';
@@ -71,10 +72,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
-    const base = vscode.workspace
-      .getConfiguration('formd')
-      .get('webUrl', 'http://localhost:5173');
-    const url = new URL(base);
+    const url = new URL(getWebUrl());
     url.hash = selected.id;
     await vscode.env.openExternal(vscode.Uri.parse(url.toString()));
   });

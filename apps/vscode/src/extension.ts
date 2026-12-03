@@ -1,71 +1,54 @@
-import {
-  registerCommands,
-  createRegister,
-  type CommandContext,
-} from './commands/index.js';
 import * as vscode from 'vscode';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { FormdApi } from '@formd/client';
 import {
-  createGuestUser,
-  validPresenceUser,
-  type PresenceUser,
-} from '@formd/shared';
-import { RecentView } from './views/recent-view.js';
-import { DocumentsView } from './views/documents-view.js';
-import { PresenceController } from './presence.js';
-import { DocumentSessions } from './documents/session-manager.js';
-import { createFileSystemProvider } from './documents/file-system-provider.js';
+  registerCommands,
+  createRegister,
+  type CommandContext,
+} from './commands/index.js';
+import { createProfileResolver, getServerUrl } from './config.js';
+import { DocumentComments } from './collaboration/comments.js';
+import { PresenceController } from './collaboration/presence.js';
 import { DraftStore } from './documents/draft-store.js';
-import { DocumentComments } from './comments.js';
+import { createFileSystemProvider } from './documents/file-system-provider.js';
+import { DocumentSessions } from './documents/session-manager.js';
 import { createConnectionStatus } from './views/connection-status.js';
+import { DocumentsView } from './views/documents-view.js';
+import { RecentView } from './views/recent-view.js';
+
 Object.defineProperty(globalThis, 'WebSocket', {
   value: WebSocket,
   configurable: true,
 });
+
 export function activate(context: vscode.ExtensionContext) {
   const changes = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
   const output = vscode.window.createOutputChannel('Formd');
-  const stored = context.globalState.get<PresenceUser>('formd.profile');
-  const profile = validPresenceUser(stored)
-    ? stored
-    : createGuestUser('vscode');
-  void context.globalState.update('formd.profile', profile);
-  function getProfile(): PresenceUser {
-    const config = vscode.workspace.getConfiguration('formd');
-    return {
-      ...profile,
-      name:
-        config.get<string>('displayName')?.trim().slice(0, 48) || profile.name,
-      color: /^#[0-9a-fA-F]{6}$/.test(config.get<string>('cursorColor') || '')
-        ? config.get<string>('cursorColor')!
-        : profile.color,
-      client: 'vscode',
-    };
-  }
-  const client = (
-    server = vscode.workspace
-      .getConfiguration('formd')
-      .get('serverUrl', 'http://localhost:3001'),
-  ) => new FormdApi(server, getProfile());
+  const getProfile = createProfileResolver(context.globalState);
+  const client = (server = getServerUrl()) =>
+    new FormdApi(server, getProfile());
+
+  const report = (error: unknown) => {
+    output.appendLine(String(error));
+    void vscode.window.showErrorMessage(`Formd: ${String(error)}`);
+  };
+
   const recent = new RecentView(context.globalState, () => client().baseUrl);
   const tree = new DocumentsView(client, (server, docs) =>
     recent.reconcile(server, docs),
   );
-  function report(error: unknown) {
-    output.appendLine(String(error));
-    void vscode.window.showErrorMessage(`Formd: ${String(error)}`);
-  }
   const drafts = new DraftStore(
     vscode.Uri.joinPath(context.globalStorageUri, 'drafts').fsPath,
   );
+
   const storedReactionActor = context.globalState.get<string>(
     'formd.reactionActor',
   );
   const reactionActor = storedReactionActor ?? randomUUID();
   if (!storedReactionActor)
     void context.globalState.update('formd.reactionActor', reactionActor);
+
   const comments = new DocumentComments(reactionActor);
   const sessions: DocumentSessions = new DocumentSessions(
     client,
@@ -83,6 +66,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
   const presence = new PresenceController(() => sessions.values());
   const provider = createFileSystemProvider(sessions, changes.event);
+
   context.subscriptions.push(
     sessions,
     changes,
@@ -96,18 +80,15 @@ export function activate(context: vscode.ExtensionContext) {
       changes.fire([{ type: vscode.FileChangeType.Deleted, uri }]);
       void tree.refresh();
     }),
-  );
-  context.subscriptions.push(
     vscode.workspace.registerFileSystemProvider('formd', provider, {
       isCaseSensitive: true,
     }),
-  );
-  context.subscriptions.push(
     vscode.workspace.onDidOpenTextDocument((document) =>
       sessions.bind(document),
     ),
-  );
-  context.subscriptions.push(
+    vscode.workspace.onDidCloseTextDocument(
+      (document) => void sessions.close(document),
+    ),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor?.document.uri.scheme !== 'formd') return;
       const key = sessions.getByUri(editor.document.uri)?.key;
@@ -115,9 +96,24 @@ export function activate(context: vscode.ExtensionContext) {
       const doc = tree.findDocument(key.documentId);
       if (doc) recent.visit(doc);
     }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration('formd.displayName') ||
+        event.affectsConfiguration('formd.cursorColor')
+      ) {
+        for (const entry of sessions.values())
+          entry.session.setUser(getProfile());
+      }
+      if (event.affectsConfiguration('formd.serverUrl')) {
+        recent.refresh();
+        void tree.refresh();
+      }
+    }),
   );
+
   for (const document of vscode.workspace.textDocuments)
     sessions.bind(document);
+
   const ctx: CommandContext = {
     client,
     getProfile,
@@ -129,25 +125,7 @@ export function activate(context: vscode.ExtensionContext) {
     presence,
     register: createRegister(context, report),
   };
-  registerCommands(ctx, context);
-  context.subscriptions.push(
-    vscode.workspace.onDidChangeConfiguration((event) => {
-      if (
-        event.affectsConfiguration('formd.displayName') ||
-        event.affectsConfiguration('formd.cursorColor')
-      )
-        for (const entry of sessions.values())
-          entry.session.setUser(getProfile());
-      if (event.affectsConfiguration('formd.serverUrl')) {
-        recent.refresh();
-        void tree.refresh();
-      }
-    }),
-  );
-  context.subscriptions.push(
-    vscode.workspace.onDidCloseTextDocument(
-      (document) => void sessions.close(document),
-    ),
-  );
+  registerCommands(ctx);
+
   return { docs: tree, presence };
 }

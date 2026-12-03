@@ -1,22 +1,6 @@
 import * as vscode from 'vscode';
 import { type FormdApi } from '@formd/client';
-import { type Folder } from '@formd/shared';
-
-export function folderPath(
-  folders: ReadonlyMap<string, Folder>,
-  id: string | null,
-) {
-  const path: Folder[] = [];
-  const seen = new Set<string>();
-  while (id && !seen.has(id)) {
-    seen.add(id);
-    const folder = folders.get(id);
-    if (!folder) break;
-    path.unshift(folder);
-    id = folder.parentId;
-  }
-  return path;
-}
+import { folderPath } from '../utils/format.js';
 
 export async function pickDestination(
   client: FormdApi,

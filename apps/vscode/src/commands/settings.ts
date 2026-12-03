@@ -1,20 +1,17 @@
 import * as vscode from 'vscode';
 import { type PresenceMember } from '@formd/shared';
+import { getServerUrl, updateServerUrl } from '../config.js';
 import type { CommandContext } from './context.js';
 
 /** Server configuration, recent list and collaborator commands. */
-export function registerWorkspaceCommands(
-  ctx: CommandContext,
-  context: vscode.ExtensionContext,
-) {
+export function registerWorkspaceCommands(ctx: CommandContext) {
   const { register, recent, presence } = ctx;
-  register('formd.clearRecent', async () => recent.clear());
+  register('formd.clearRecent', () => recent.clear());
   register('formd.configureServer', async () => {
-    const config = vscode.workspace.getConfiguration('formd');
     const server = await vscode.window.showInputBox({
       title: vscode.l10n.t('Configure Server'),
       prompt: vscode.l10n.t('Formd server URL'),
-      value: config.get('serverUrl', 'http://localhost:3001'),
+      value: getServerUrl(),
       validateInput: (value) => {
         try {
           const url = new URL(value);
@@ -27,22 +24,14 @@ export function registerWorkspaceCommands(
       },
     });
     if (server === undefined) return;
-    await config.update('serverUrl', server, vscode.ConfigurationTarget.Global);
+    await updateServerUrl(server);
   });
-  context.subscriptions.push(
-    vscode.commands.registerCommand('formd.showMembers', () =>
-      presence.showMembers(),
-    ),
-    vscode.commands.registerCommand(
-      'formd.jumpToMember',
-      (member: PresenceMember) => presence.jumpToMember(member),
-    ),
-    vscode.commands.registerCommand(
-      'formd.followMember',
-      (member: PresenceMember) => presence.jumpToMember(member, true),
-    ),
-    vscode.commands.registerCommand('formd.stopFollowing', () =>
-      presence.stopFollowing(),
-    ),
-  );
+  register('formd.showMembers', () => presence.showMembers());
+  register<PresenceMember>('formd.jumpToMember', (member) => {
+    if (member) presence.jumpToMember(member);
+  });
+  register<PresenceMember>('formd.followMember', (member) => {
+    if (member) presence.jumpToMember(member, true);
+  });
+  register('formd.stopFollowing', () => presence.stopFollowing());
 }
