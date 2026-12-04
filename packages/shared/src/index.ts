@@ -40,6 +40,7 @@ export function isDocumentId(value: string): boolean {
 }
 
 export function markdownFilename(title: string): string {
+  // oxlint-disable-next-line no-control-regex -- strip control chars from filenames
   return normalizeTitle(title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "-") + ".md";
 }
 

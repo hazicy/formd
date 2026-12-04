@@ -48,11 +48,14 @@ class RenderedMarkdown extends WidgetType {
     const element: HTMLElement = view.dom.ownerDocument.createElement(this.block ? "div" : "span");
     element.className = this.block ? "md-rendered-table" : "md-rendered-inline";
     const markup = renderToStaticMarkup(
-      createElement(ReactMarkdown, {
-        remarkPlugins: [remarkGfm],
-        skipHtml: true,
-        children: this.source,
-      }),
+      createElement(
+        ReactMarkdown,
+        {
+          remarkPlugins: [remarkGfm],
+          skipHtml: true,
+        },
+        this.source,
+      ),
     );
     const template = view.dom.ownerDocument.createElement("template");
     template.innerHTML = markup;

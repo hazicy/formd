@@ -12,7 +12,6 @@ import {
   type ReactNode,
 } from "react";
 import { Alert } from "react-native";
-import { loadFavoriteIds, saveFavoriteIds } from "./favorites";
 import { createDefaultMobileProfile, loadProfile, saveProfile } from "./profile";
 
 interface WorkspaceValue {
@@ -55,7 +54,6 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [favoriteList, setFavoriteList] = useState<string[]>([]);
   const [inboxItems, setInboxItems] = useState<CommentInboxItem[]>([]);
   const [inboxLoading, setInboxLoading] = useState(false);
 
@@ -68,9 +66,6 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
   }, []);
 
   useEffect(() => {
-    void loadFavoriteIds().then((ids) => {
-      if (mounted.current) setFavoriteList(ids);
-    });
     void loadProfile().then((saved) => {
       if (mounted.current) setProfile(saved);
     });

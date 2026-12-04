@@ -68,7 +68,7 @@ export async function createDocumentService(
 
   async function flushDirty() {
     const failures: unknown[] = [];
-    for (const id of [...pendingSaves.keys()]) {
+    for (const id of Array.from(pendingSaves.keys())) {
       const acknowledgements = pendingSaves.get(id)!;
       pendingSaves.delete(id);
       let saved = false;
