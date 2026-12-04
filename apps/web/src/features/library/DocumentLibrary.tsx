@@ -1,6 +1,6 @@
 import { Button, Input } from "../../ui";
 import { type DocumentMeta } from "@formd/shared";
-import { Clock, FileText, FolderPlus, PanelLeft, Plus, Search, Star } from "lucide-react";
+import { Clock, FileText, FolderPlus, PanelLeft, Pin, Plus, Search, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { EntryMenu, type EntryCommand } from "./LibraryControls";
 import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
@@ -133,6 +133,7 @@ function DocumentTable({
   recent,
   folderPath,
   onOpen,
+  onPin,
   onFavorite,
   onManage,
   onDownload,
@@ -147,6 +148,7 @@ function DocumentTable({
   recent: string[];
   folderPath: (id: string) => string;
   onOpen: (id: string) => void;
+  onPin: (id: string) => void;
   onFavorite: (id: string) => void;
   onManage: (doc: DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
@@ -205,8 +207,18 @@ function DocumentTable({
                 <div className={styles["row-actions"]}>
                   <Button
                     className={styles["favorite-action"]}
+                    aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
+                    aria-pressed={entry.isPinned}
+                    title={entry.isPinned ? "取消置顶" : "置顶"}
+                    onClick={() => onPin(entry.id)}
+                  >
+                    <Pin size={15} />
+                  </Button>
+                  <Button
+                    className={styles["favorite-action"]}
                     aria-label={`${favoriteIds.has(entry.id) ? "取消收藏" : "收藏"} ${entry.title}`}
                     aria-pressed={favoriteIds.has(entry.id)}
+                    title={favoriteIds.has(entry.id) ? "取消收藏" : "收藏"}
                     onClick={() => onFavorite(entry.id)}
                   >
                     <Star size={15} />
@@ -284,6 +296,7 @@ export function DocumentLibrary({
         recent={library.recent}
         folderPath={library.folderPath}
         onOpen={onOpenDocument}
+        onPin={library.togglePin}
         onFavorite={library.toggleFavorite}
         onManage={library.manageEntry}
         onDownload={onDownload}

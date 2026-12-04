@@ -42,6 +42,18 @@
         "title": "%formd.saveComment%"
       },
       {
+        "command": "formd.signIn",
+        "title": "Sign In (Browser)",
+        "category": "Formd",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "formd.signOut",
+        "title": "Sign Out",
+        "category": "Formd",
+        "icon": "$(sign-out)"
+      },
+      {
         "command": "formd.cancelCommentEdit",
         "title": "%formd.cancelCommentEdit%"
       },

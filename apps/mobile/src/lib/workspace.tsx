@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FormdApi, type CommentInboxItem } from "@formd/client";
 import { type DocumentMeta, type Folder, type PresenceUser } from "@formd/shared";
 import {
@@ -12,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { Alert } from "react-native";
+import { AuthScreen } from "../features/auth/AuthScreen";
 import { createDefaultMobileProfile, loadProfile, saveProfile } from "./profile";
 
 interface WorkspaceValue {
@@ -49,7 +51,25 @@ export function useWorkspace() {
  * own state and re-fetching on mount.
  */
 export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; children: ReactNode }) {
-  const client = useMemo(() => new FormdApi(apiUrl), [apiUrl]);
+  const [token, setToken] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const tokenRef = useRef<string | undefined>(undefined);
+  tokenRef.current = token ?? undefined;
+
+  const signOut = useCallback(() => {
+    setToken(null);
+    tokenRef.current = undefined;
+    void AsyncStorage.removeItem("formd.authToken");
+  }, []);
+
+  const client = useMemo(
+    () =>
+      new FormdApi(apiUrl, {
+        getToken: () => tokenRef.current,
+        onUnauthorized: signOut,
+      }),
+    [apiUrl, signOut],
+  );
   const [profile, setProfile] = useState<PresenceUser>(() => createDefaultMobileProfile());
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -66,6 +86,13 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
   }, []);
 
   useEffect(() => {
+    void AsyncStorage.getItem("formd.authToken").then((savedToken) => {
+      if (mounted.current) {
+        setToken(savedToken);
+        tokenRef.current = savedToken ?? undefined;
+        setAuthReady(true);
+      }
+    });
     void loadProfile().then((saved) => {
       if (mounted.current) setProfile(saved);
     });
@@ -124,8 +151,9 @@ API: ${apiUrl}`,
   }, [fetchAll]);
 
   useEffect(() => {
+    if (!token) return;
     void fetchAll();
-  }, [fetchAll]);
+  }, [fetchAll, token]);
 
   const loadInbox = useCallback(
     (userName: string) => {
@@ -276,6 +304,26 @@ API: ${apiUrl}`,
       deleteDocument,
     ],
   );
+
+  if (!authReady) {
+    return null;
+  }
+
+  if (!token) {
+    return (
+      <AuthScreen
+        apiUrl={apiUrl}
+        onAuthenticated={(nextToken, displayName) => {
+          tokenRef.current = nextToken;
+          setToken(nextToken);
+          void AsyncStorage.setItem("formd.authToken", nextToken);
+          if (displayName) {
+            updateProfile({ ...profile, name: displayName });
+          }
+        }}
+      />
+    );
+  }
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

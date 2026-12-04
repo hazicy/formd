@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { randomUUID } from "node:crypto";
 import WebSocket from "ws";
 import { FormdApi } from "@formd/client";
+import { VscodeAuthManager } from "./auth.js";
 import { registerCommands, createRegister, type CommandContext } from "./commands/index.js";
 import { createProfileResolver, getServerUrl } from "./config.js";
 import { DocumentComments } from "./collaboration/comments.js";
@@ -22,7 +23,13 @@ export function activate(context: vscode.ExtensionContext) {
   const changes = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
   const output = vscode.window.createOutputChannel("Formd");
   const getProfile = createProfileResolver(context.globalState);
-  const client = (server = getServerUrl()) => new FormdApi(server, { user: getProfile() });
+  const auth = new VscodeAuthManager(context.secrets);
+  void auth.init().then(() => tree.refresh());
+  const client = (server = getServerUrl()) =>
+    new FormdApi(server, {
+      user: getProfile(),
+      getToken: () => auth.getToken(),
+    });
 
   const report = (error: unknown) => {
     output.appendLine(String(error));
@@ -56,6 +63,26 @@ export function activate(context: vscode.ExtensionContext) {
   const provider = createFileSystemProvider(sessions, changes.event);
 
   context.subscriptions.push(
+    vscode.commands.registerCommand("formd.signIn", async () => {
+      try {
+        await vscode.window.withProgress(
+          {
+            location: vscode.ProgressLocation.Notification,
+            title: "Formd: 正在等待浏览器完成登录…",
+          },
+          () => auth.signInWithBrowser(),
+        );
+        void vscode.window.showInformationMessage("Formd: 登录成功");
+        await tree.refresh();
+      } catch (error) {
+        report(error);
+      }
+    }),
+    vscode.commands.registerCommand("formd.signOut", async () => {
+      await auth.signOut();
+      void vscode.window.showInformationMessage("Formd: 已退出登录");
+      await tree.refresh();
+    }),
     sessions,
     changes,
     output,
