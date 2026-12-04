@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import {
   ChevronDown,
   ChevronRight,
@@ -13,31 +13,20 @@ import {
   Settings,
   Star,
   X,
-} from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAvatarInitial } from '../lib/profile';
-import { openDocument, switchLibraryTab } from '../lib/navigation';
-import { useWorkspace } from '../lib/workspace';
-import { DocumentList, buildFolderNameMap } from './DocumentList';
-import { LibraryDock, useCreateFolderDialog } from './LibraryDock';
-import { styles } from './libraryStyles';
-import { ProfileInboxModal } from './ProfileInboxModal';
-import { ServerSettings } from './ServerSettings';
-import { colors } from './ui';
-import {
-  confirmDeleteFolder,
-  formatHostLabel,
-  isRecentDoc,
-} from './libraryUtils';
+} from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { getAvatarInitial } from "../lib/profile";
+import { openDocument, switchLibraryTab } from "../lib/navigation";
+import { useWorkspace } from "../lib/workspace";
+import { DocumentList, buildFolderNameMap } from "./DocumentList";
+import { LibraryDock, useCreateFolderDialog } from "./LibraryDock";
+import { styles } from "./libraryStyles";
+import { ProfileInboxModal } from "./ProfileInboxModal";
+import { ServerSettings } from "./ServerSettings";
+import { colors } from "./ui";
+import { confirmDeleteFolder, formatHostLabel, isRecentDoc } from "./libraryUtils";
 
 export default function HomeScreen() {
   const {
@@ -58,18 +47,14 @@ export default function HomeScreen() {
   } = useWorkspace();
   const [showProfile, setShowProfile] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [favoritesExpanded, setFavoritesExpanded] = useState(true);
   const [foldersExpanded, setFoldersExpanded] = useState(true);
-  const { open: openCreateFolder, dialog: createFolderDialog } =
-    useCreateFolderDialog();
+  const { open: openCreateFolder, dialog: createFolderDialog } = useCreateFolderDialog();
 
   const folderNameById = useMemo(() => buildFolderNameMap(folders), [folders]);
   const recentDocs = useMemo(() => docs.filter(isRecentDoc), [docs]);
-  const uncategorizedDocs = useMemo(
-    () => docs.filter((item) => !item.folderId),
-    [docs],
-  );
+  const uncategorizedDocs = useMemo(() => docs.filter((item) => !item.folderId), [docs]);
   const favoriteDocs = useMemo(
     () => docs.filter((item) => favoriteIds.has(item.id)),
     [docs, favoriteIds],
@@ -97,7 +82,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.libraryRoot} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.libraryRoot} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
 
       <View style={styles.topBar}>
@@ -114,13 +99,11 @@ export default function HomeScreen() {
             pressed && styles.pressedFade,
           ]}
         >
-          <Text style={styles.avatarInitial}>
-            {getAvatarInitial(profile.name)}
-          </Text>
+          <Text style={styles.avatarInitial}>{getAvatarInitial(profile.name)}</Text>
           {inboxItems.length > 0 && (
             <View style={styles.avatarBadge}>
               <Text style={styles.avatarBadgeText}>
-                {inboxItems.length > 9 ? '9+' : inboxItems.length}
+                {inboxItems.length > 9 ? "9+" : inboxItems.length}
               </Text>
             </View>
           )}
@@ -143,7 +126,7 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel="清空搜索"
               hitSlop={8}
-              onPress={() => setQuery('')}
+              onPress={() => setQuery("")}
             >
               <X size={15} color={colors.textMeta} strokeWidth={2} />
             </Pressable>
@@ -187,11 +170,8 @@ export default function HomeScreen() {
           {/* Primary Navigation Rows */}
           <View style={styles.navGroup}>
             <Pressable
-              style={({ pressed }) => [
-                styles.navRow,
-                pressed && styles.rowPressed,
-              ]}
-              onPress={() => switchLibraryTab('home', 'all')}
+              style={({ pressed }) => [styles.navRow, pressed && styles.rowPressed]}
+              onPress={() => switchLibraryTab("home", "all")}
             >
               <Files size={20} color={colors.brandMuted} strokeWidth={1.7} />
               <Text style={styles.navLabel}>所有文档</Text>
@@ -199,11 +179,8 @@ export default function HomeScreen() {
             </Pressable>
 
             <Pressable
-              style={({ pressed }) => [
-                styles.navRow,
-                pressed && styles.rowPressed,
-              ]}
-              onPress={() => switchLibraryTab('home', 'recent')}
+              style={({ pressed }) => [styles.navRow, pressed && styles.rowPressed]}
+              onPress={() => switchLibraryTab("home", "recent")}
             >
               <Clock size={20} color={colors.brandMuted} strokeWidth={1.7} />
               <Text style={styles.navLabel}>最近编辑</Text>
@@ -220,45 +197,28 @@ export default function HomeScreen() {
               <Text style={styles.sectionTitle}>收藏</Text>
               <View style={styles.sectionActions}>
                 {favoritesExpanded ? (
-                  <ChevronDown
-                    size={16}
-                    color={colors.textMuted}
-                    strokeWidth={1.8}
-                  />
+                  <ChevronDown size={16} color={colors.textMuted} strokeWidth={1.8} />
                 ) : (
-                  <ChevronRight
-                    size={16}
-                    color={colors.textMuted}
-                    strokeWidth={1.8}
-                  />
+                  <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.8} />
                 )}
               </View>
             </Pressable>
 
             {favoritesExpanded &&
               (favoriteDocs.length === 0 ? (
-                <Text style={styles.sectionEmptyHint}>
-                  收藏文档以便快速访问
-                </Text>
+                <Text style={styles.sectionEmptyHint}>收藏文档以便快速访问</Text>
               ) : (
                 <View style={styles.sectionList}>
                   {favoriteDocs.map((item, idx) => (
                     <View key={item.id}>
                       {idx > 0 && <View style={styles.rowHairline} />}
                       <Pressable
-                        style={({ pressed }) => [
-                          styles.folderRow,
-                          pressed && styles.rowPressed,
-                        ]}
+                        style={({ pressed }) => [styles.folderRow, pressed && styles.rowPressed]}
                         onPress={() => openDocument(item.id)}
                       >
-                        <FileText
-                          size={18}
-                          color={colors.brandMuted}
-                          strokeWidth={1.7}
-                        />
+                        <FileText size={18} color={colors.brandMuted} strokeWidth={1.7} />
                         <Text style={styles.folderLabel} numberOfLines={1}>
-                          {item.title || '无标题文档'}
+                          {item.title || "无标题文档"}
                         </Text>
                         <Pressable
                           hitSlop={10}
@@ -294,37 +254,21 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="新建文件夹"
                   onPress={() => openCreateFolder()}
-                  style={({ pressed }) => [
-                    styles.sectionIconBtn,
-                    pressed && styles.pressedSurface,
-                  ]}
+                  style={({ pressed }) => [styles.sectionIconBtn, pressed && styles.pressedSurface]}
                 >
                   <Plus size={16} color={colors.textMuted} strokeWidth={1.9} />
                 </Pressable>
                 <Pressable
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    foldersExpanded ? '收起文件夹' : '展开文件夹'
-                  }
+                  accessibilityLabel={foldersExpanded ? "收起文件夹" : "展开文件夹"}
                   onPress={() => setFoldersExpanded((prev) => !prev)}
-                  style={({ pressed }) => [
-                    styles.sectionIconBtn,
-                    pressed && styles.pressedSurface,
-                  ]}
+                  style={({ pressed }) => [styles.sectionIconBtn, pressed && styles.pressedSurface]}
                 >
                   {foldersExpanded ? (
-                    <ChevronDown
-                      size={16}
-                      color={colors.textMuted}
-                      strokeWidth={1.8}
-                    />
+                    <ChevronDown size={16} color={colors.textMuted} strokeWidth={1.8} />
                   ) : (
-                    <ChevronRight
-                      size={16}
-                      color={colors.textMuted}
-                      strokeWidth={1.8}
-                    />
+                    <ChevronRight size={16} color={colors.textMuted} strokeWidth={1.8} />
                   )}
                 </Pressable>
               </View>
@@ -335,59 +279,37 @@ export default function HomeScreen() {
                 {folders.map((folder) => (
                   <View key={folder.id}>
                     <Pressable
-                      style={({ pressed }) => [
-                        styles.folderRow,
-                        pressed && styles.rowPressed,
-                      ]}
+                      style={({ pressed }) => [styles.folderRow, pressed && styles.rowPressed]}
                       onPress={() =>
                         router.push({
-                          pathname: '/folder/[id]',
+                          pathname: "/folder/[id]",
                           params: { id: folder.id },
                         })
                       }
-                      onLongPress={() =>
-                        confirmDeleteFolder(folder, () =>
-                          deleteFolder(folder.id),
-                        )
-                      }
+                      onLongPress={() => confirmDeleteFolder(folder, () => deleteFolder(folder.id))}
                     >
-                      <FolderIcon
-                        size={19}
-                        color={colors.brandMuted}
-                        strokeWidth={1.7}
-                      />
+                      <FolderIcon size={19} color={colors.brandMuted} strokeWidth={1.7} />
                       <Text style={styles.folderLabel} numberOfLines={1}>
                         {folder.name}
                       </Text>
-                      <Text style={styles.navCount}>
-                        {folderDocCounts.get(folder.id) ?? 0}
-                      </Text>
+                      <Text style={styles.navCount}>{folderDocCounts.get(folder.id) ?? 0}</Text>
                     </Pressable>
                     <View style={styles.rowHairline} />
                   </View>
                 ))}
 
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.folderRow,
-                    pressed && styles.rowPressed,
-                  ]}
+                  style={({ pressed }) => [styles.folderRow, pressed && styles.rowPressed]}
                   onPress={() =>
                     router.push({
-                      pathname: '/collection/[kind]',
-                      params: { kind: 'uncategorized' },
+                      pathname: "/collection/[kind]",
+                      params: { kind: "uncategorized" },
                     })
                   }
                 >
-                  <Inbox
-                    size={19}
-                    color={colors.brandMuted}
-                    strokeWidth={1.7}
-                  />
+                  <Inbox size={19} color={colors.brandMuted} strokeWidth={1.7} />
                   <Text style={styles.folderLabel}>未分类</Text>
-                  <Text style={styles.navCount}>
-                    {uncategorizedDocs.length}
-                  </Text>
+                  <Text style={styles.navCount}>{uncategorizedDocs.length}</Text>
                 </Pressable>
               </View>
             )}
@@ -396,10 +318,7 @@ export default function HomeScreen() {
           {/* Bottom Utility Section: 设置 */}
           <View style={styles.utilitySection}>
             <Pressable
-              style={({ pressed }) => [
-                styles.navRow,
-                pressed && styles.rowPressed,
-              ]}
+              style={({ pressed }) => [styles.navRow, pressed && styles.rowPressed]}
               onPress={() => setShowSettings(true)}
             >
               <Settings size={19} color={colors.brandMuted} strokeWidth={1.7} />
@@ -413,10 +332,10 @@ export default function HomeScreen() {
       )}
 
       <LibraryDock
-        active={isSearching ? null : 'home'}
+        active={isSearching ? null : "home"}
         onTab={(tab) => {
-          setQuery('');
-          switchLibraryTab('home', tab);
+          setQuery("");
+          switchLibraryTab("home", tab);
         }}
         onCreate={() => void create()}
         onCreateFolder={openCreateFolder}
@@ -440,9 +359,7 @@ export default function HomeScreen() {
         onOpenSettings={() => setShowSettings(true)}
       />
 
-      {showSettings && (
-        <ServerSettings onClose={() => setShowSettings(false)} />
-      )}
+      {showSettings && <ServerSettings onClose={() => setShowSettings(false)} />}
     </SafeAreaView>
   );
 }

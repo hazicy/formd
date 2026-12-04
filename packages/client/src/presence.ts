@@ -1,6 +1,6 @@
-import * as Y from 'yjs';
-import { fromByteArray, toByteArray } from 'base64-js';
-import type { RelativeSelection } from '@formd/shared';
+import * as Y from "yjs";
+import { fromByteArray, toByteArray } from "base64-js";
+import type { RelativeSelection } from "@formd/shared";
 function encodePosition(text: Y.Text, index: number, association = 0) {
   return fromByteArray(
     Y.encodeRelativePosition(
@@ -12,21 +12,13 @@ function encodePosition(text: Y.Text, index: number, association = 0) {
     ),
   );
 }
-export function captureSelection(
-  text: Y.Text,
-  anchor: number,
-  head: number,
-): RelativeSelection {
+export function captureSelection(text: Y.Text, anchor: number, head: number): RelativeSelection {
   return {
     anchor: encodePosition(text, anchor),
     head: encodePosition(text, head),
   };
 }
-export function captureCommentAnchor(
-  text: Y.Text,
-  start: number,
-  end: number,
-): RelativeSelection {
+export function captureCommentAnchor(text: Y.Text, start: number, end: number): RelativeSelection {
   return {
     anchor: encodePosition(text, start),
     head: encodePosition(text, end, start === end ? 0 : -1),

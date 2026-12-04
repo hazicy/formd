@@ -1,15 +1,13 @@
-import * as vscode from 'vscode';
-import { FormdApi } from '@formd/client';
-import { type Folder, type DocumentMeta } from '@formd/shared';
-import { formatRelativeTime } from '../utils/format.js';
+import * as vscode from "vscode";
+import { FormdApi } from "@formd/client";
+import { type Folder, type DocumentMeta } from "@formd/shared";
+import { formatRelativeTime } from "../utils/format.js";
 
 type TreeEntry = Folder | DocumentMeta;
-const treeMime = 'application/vnd.code.tree.formd.documents';
+const treeMime = "application/vnd.code.tree.formd.documents";
 type TreeDrag = { server: string; entries: readonly TreeEntry[] };
 
-export class DocumentsView
-  implements vscode.TreeDataProvider<TreeEntry>, vscode.Disposable
-{
+export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode.Disposable {
   private readonly changes = new vscode.EventEmitter<TreeEntry | undefined>();
   readonly onDidChangeTreeData = this.changes.event;
   private docs: DocumentMeta[] = [];
@@ -23,7 +21,7 @@ export class DocumentsView
     private readonly client: () => FormdApi,
     private readonly onRefresh?: (server: string, docs: DocumentMeta[]) => void,
   ) {
-    this.view = vscode.window.createTreeView('formd.documents', {
+    this.view = vscode.window.createTreeView("formd.documents", {
       treeDataProvider: this,
       showCollapseAll: true,
       canSelectMany: true,
@@ -51,7 +49,7 @@ export class DocumentsView
   }
 
   getChildren(entry?: TreeEntry): TreeEntry[] {
-    if (entry && !('parentId' in entry)) return [];
+    if (entry && !("parentId" in entry)) return [];
     const parentId = entry?.id ?? null;
     return [
       ...this.folders.filter((folder) => folder.parentId === parentId),
@@ -60,44 +58,36 @@ export class DocumentsView
   }
 
   getTreeItem(doc: TreeEntry): vscode.TreeItem {
-    if ('parentId' in doc) {
-      const item = new vscode.TreeItem(
-        doc.name,
-        vscode.TreeItemCollapsibleState.Collapsed,
-      );
+    if ("parentId" in doc) {
+      const item = new vscode.TreeItem(doc.name, vscode.TreeItemCollapsibleState.Collapsed);
       const count =
         this.folders.filter((f) => f.parentId === doc.id).length +
         this.docs.filter((d) => d.folderId === doc.id).length;
       item.id = `folder:${doc.id}`;
-      item.contextValue = 'formdFolder';
+      item.contextValue = "formdFolder";
       item.iconPath = vscode.ThemeIcon.Folder;
       if (count > 0) item.description = String(count);
       const tooltip = new vscode.MarkdownString(undefined, true);
       tooltip.appendMarkdown(`$(folder) **${doc.name}**`);
-      tooltip.appendMarkdown(
-        `\n\n${vscode.l10n.t('{0} items', count)}`,
-      );
+      tooltip.appendMarkdown(`\n\n${vscode.l10n.t("{0} items", count)}`);
       item.tooltip = tooltip;
       return item;
     }
-    const item = new vscode.TreeItem(
-      doc.title,
-      vscode.TreeItemCollapsibleState.None,
-    );
+    const item = new vscode.TreeItem(doc.title, vscode.TreeItemCollapsibleState.None);
     item.id = doc.id;
-    item.contextValue = 'formdDocument';
-    item.iconPath = new vscode.ThemeIcon('markdown');
+    item.contextValue = "formdDocument";
+    item.iconPath = new vscode.ThemeIcon("markdown");
     item.description = formatRelativeTime(doc.updatedAt);
     const tooltip = new vscode.MarkdownString(undefined, true);
     tooltip.appendMarkdown(`$(markdown) **${doc.title}**`);
     tooltip.appendMarkdown(
-      `\n\n$(clock) ${vscode.l10n.t('Updated {0}', new Date(doc.updatedAt).toLocaleString(vscode.env.language))}`,
+      `\n\n$(clock) ${vscode.l10n.t("Updated {0}", new Date(doc.updatedAt).toLocaleString(vscode.env.language))}`,
     );
     tooltip.appendMarkdown(`\n\n\`${doc.id}\``);
     item.tooltip = tooltip;
     item.command = {
-      command: 'formd.openDocument',
-      title: vscode.l10n.t('Open Document'),
+      command: "formd.openDocument",
+      title: vscode.l10n.t("Open Document"),
       arguments: [doc],
     };
     return item;
@@ -108,21 +98,20 @@ export class DocumentsView
     token: vscode.CancellationToken,
   ) {
     const client = this.client();
-    if (!drag || drag.server !== client.baseUrl || (target && !('parentId' in target)))
-      return;
+    if (!drag || drag.server !== client.baseUrl || (target && !("parentId" in target))) return;
 
     const destination = target?.id ?? null;
     const folders = new Map(this.folders.map((folder) => [folder.id, folder]));
     const ancestors = new Set<string>();
-    for (let id = destination; id !== null; ) {
+    for (let id = destination; id !== null;) {
       const folder = folders.get(id);
       if (!folder || ancestors.has(id)) return;
       ancestors.add(id);
       id = folder.parentId;
     }
-    if (drag.entries.some((entry) => 'parentId' in entry && ancestors.has(entry.id))) {
+    if (drag.entries.some((entry) => "parentId" in entry && ancestors.has(entry.id))) {
       void vscode.window.showWarningMessage(
-        vscode.l10n.t('Cannot move a folder into itself or one of its subfolders.'),
+        vscode.l10n.t("Cannot move a folder into itself or one of its subfolders."),
       );
       return;
     }
@@ -130,14 +119,13 @@ export class DocumentsView
     try {
       for (const entry of drag.entries) {
         if (token.isCancellationRequested || this.client().baseUrl !== drag.server) break;
-        if ('parentId' in entry) {
+        if ("parentId" in entry) {
           const folder = folders.get(entry.id);
           if (folder && folder.parentId !== destination)
             await client.folders.update(folder.id, { parentId: destination });
         } else {
           const doc = this.findDocument(entry.id);
-          if (doc && doc.folderId !== destination)
-            await client.documents.move(doc.id, destination);
+          if (doc && doc.folderId !== destination) await client.documents.move(doc.id, destination);
         }
       }
     } catch (error) {
@@ -151,10 +139,7 @@ export class DocumentsView
     const generation = ++this.generation;
     const client = this.client();
     try {
-      const [docs, folders] = await Promise.all([
-        client.documents.list(),
-        client.folders.list(),
-      ]);
+      const [docs, folders] = await Promise.all([client.documents.list(), client.folders.list()]);
       if (this.disposed || generation !== this.generation) return this.docs;
       this.docs = docs;
       this.folders = folders;
@@ -162,21 +147,21 @@ export class DocumentsView
       const isEmpty = !docs.length && !folders.length;
       this.view.description = undefined;
       this.view.message = undefined;
-      void vscode.commands.executeCommand('setContext', 'formd.connected', true);
-      void vscode.commands.executeCommand('setContext', 'formd.disconnected', false);
-      void vscode.commands.executeCommand('setContext', 'formd.empty', isEmpty);
+      void vscode.commands.executeCommand("setContext", "formd.connected", true);
+      void vscode.commands.executeCommand("setContext", "formd.disconnected", false);
+      void vscode.commands.executeCommand("setContext", "formd.empty", isEmpty);
       this.changes.fire(undefined);
     } catch (error) {
       if (!this.disposed && generation === this.generation) {
         this.docs = [];
         this.folders = [];
-        this.view.description = vscode.l10n.t('Offline');
+        this.view.description = vscode.l10n.t("Offline");
         this.view.message = undefined;
-        void vscode.commands.executeCommand('setContext', 'formd.connected', false);
-        void vscode.commands.executeCommand('setContext', 'formd.disconnected', true);
-        void vscode.commands.executeCommand('setContext', 'formd.empty', false);
+        void vscode.commands.executeCommand("setContext", "formd.connected", false);
+        void vscode.commands.executeCommand("setContext", "formd.disconnected", true);
+        void vscode.commands.executeCommand("setContext", "formd.empty", false);
         this.changes.fire(undefined);
-        console.error('Formd documents refresh:', error);
+        console.error("Formd documents refresh:", error);
       }
     }
     return this.docs;

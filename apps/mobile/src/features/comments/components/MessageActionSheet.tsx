@@ -1,8 +1,8 @@
-import { COMMENT_REACTIONS } from '@formd/client';
-import { Pencil, Trash2 } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, BottomSheet, colors, radius } from '../../../components/ui';
-import type { ReactionSummary } from '../types';
+import { COMMENT_REACTIONS } from "@formd/client";
+import { Pencil, Trash2 } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Avatar, BottomSheet, colors, radius } from "../../../components/ui";
+import type { ReactionSummary } from "../types";
 
 export function MessageActionSheet({
   visible,
@@ -50,9 +50,7 @@ export function MessageActionSheet({
         {editable && (
           <View style={styles.emojiBar}>
             {COMMENT_REACTIONS.map((emoji) => {
-              const reacted = reactions.some(
-                (r) => r.label === emoji && r.authorHasReacted,
-              );
+              const reacted = reactions.some((r) => r.label === emoji && r.authorHasReacted);
               return (
                 <Pressable
                   key={emoji}
@@ -83,10 +81,7 @@ export function MessageActionSheet({
                 onClose();
                 onEdit();
               }}
-              style={({ pressed }) => [
-                styles.actionItem,
-                pressed && styles.pressedSurface,
-              ]}
+              style={({ pressed }) => [styles.actionItem, pressed && styles.pressedSurface]}
             >
               <Pencil size={17} color={colors.text} strokeWidth={2} />
               <Text style={styles.actionText}>编辑评论</Text>
@@ -98,10 +93,7 @@ export function MessageActionSheet({
                 onClose();
                 onDelete();
               }}
-              style={({ pressed }) => [
-                styles.actionItem,
-                pressed && styles.pressedDanger,
-              ]}
+              style={({ pressed }) => [styles.actionItem, pressed && styles.pressedDanger]}
             >
               <Trash2 size={17} color={colors.danger} strokeWidth={2} />
               <Text style={styles.actionDanger}>删除评论</Text>
@@ -112,10 +104,7 @@ export function MessageActionSheet({
         <Pressable
           accessibilityRole="button"
           onPress={onClose}
-          style={({ pressed }) => [
-            styles.cancelBtn,
-            pressed && styles.pressedSurface,
-          ]}
+          style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressedSurface]}
         >
           <Text style={styles.cancelText}>取消</Text>
         </Pressable>
@@ -134,8 +123,8 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   preview: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     backgroundColor: colors.surface,
     borderRadius: radius.sm,
@@ -149,13 +138,13 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   previewAuthor: {
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   emojiBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: colors.bg,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -167,13 +156,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   emojiCellActive: {
     backgroundColor: colors.warningBg,
     borderWidth: 1,
-    borderColor: '#E5C486',
+    borderColor: "#E5C486",
   },
   emojiText: {
     fontSize: 22,
@@ -183,23 +172,23 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   actionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   actionText: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.text,
   },
   actionDanger: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.danger,
   },
   divider: {
@@ -213,11 +202,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     paddingVertical: 13,
-    alignItems: 'center',
+    alignItems: "center",
   },
   cancelText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textMuted,
   },
   pressedSurface: {

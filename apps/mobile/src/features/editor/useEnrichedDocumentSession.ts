@@ -5,29 +5,11 @@ import {
   type DocumentSession,
   type FormdApi,
   type PersistenceStatus,
-} from '@formd/client';
-import type {
-  PresenceMember,
-  PresenceUser,
-  RelativeSelection,
-} from '@formd/shared';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
-import type {
-  EnrichedMarkdownTextInputInstance,
-  StyleState,
-} from 'react-native-enriched-markdown';
-import {
-  buildOffsetMap,
-  markdownToApproxPlainText,
-  type TextRange,
-} from './markdownOffsetMap';
+} from "@formd/client";
+import type { PresenceMember, PresenceUser, RelativeSelection } from "@formd/shared";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { EnrichedMarkdownTextInputInstance, StyleState } from "react-native-enriched-markdown";
+import { buildOffsetMap, markdownToApproxPlainText, type TextRange } from "./markdownOffsetMap";
 
 export const EMPTY_STYLE_STATE: StyleState = {
   bold: { isActive: false },
@@ -35,7 +17,7 @@ export const EMPTY_STYLE_STATE: StyleState = {
   underline: { isActive: false },
   strikethrough: { isActive: false },
   spoiler: { isActive: false },
-  link: { isActive: false, destination: '' },
+  link: { isActive: false, destination: "" },
   heading: { isActive: false, level: 1 },
   unorderedList: { isActive: false, depth: 0 },
   orderedList: { isActive: false, depth: 0 },
@@ -48,13 +30,12 @@ export function useEnrichedDocumentSession(
   user?: PresenceUser,
 ) {
   const [session, setSession] = useState<DocumentSession | null>(null);
-  const [markdown, setMarkdown] = useState('');
-  const [plainText, setPlainText] = useState('');
-  const [status, setStatus] = useState<ConnectionStatus>('connecting');
-  const [persistenceStatus, setPersistenceStatus] =
-    useState<PersistenceStatus>('saving');
+  const [markdown, setMarkdown] = useState("");
+  const [plainText, setPlainText] = useState("");
+  const [status, setStatus] = useState<ConnectionStatus>("connecting");
+  const [persistenceStatus, setPersistenceStatus] = useState<PersistenceStatus>("saving");
   const [members, setMembers] = useState<readonly PresenceMember[]>([]);
-  const [connectionId, setConnectionId] = useState('');
+  const [connectionId, setConnectionId] = useState("");
   const [plainSelection, setPlainSelection] = useState<TextRange>({
     start: 0,
     end: 0,
@@ -62,16 +43,13 @@ export function useEnrichedDocumentSession(
   const [styleState, setStyleState] = useState<StyleState>(EMPTY_STYLE_STATE);
 
   const sessionRef = useRef<DocumentSession | null>(null);
-  const markdownRef = useRef('');
-  const plainTextRef = useRef('');
+  const markdownRef = useRef("");
+  const plainTextRef = useRef("");
   const plainSelectionRef = useRef<TextRange>({ start: 0, end: 0 });
   const relativeSelectionRef = useRef<RelativeSelection | null>(null);
   const presenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const offsetMap = useMemo(
-    () => buildOffsetMap(markdown, plainText),
-    [markdown, plainText],
-  );
+  const offsetMap = useMemo(() => buildOffsetMap(markdown, plainText), [markdown, plainText]);
 
   const markdownSelection = useMemo(
     () => offsetMap.plainRangeToMarkdown(plainSelection),
@@ -93,22 +71,19 @@ export function useEnrichedDocumentSession(
     const applyRemoteMarkdown = (remoteMarkdown: string) => {
       if (remoteMarkdown === markdownRef.current) return;
       markdownRef.current = remoteMarkdown;
-      plainTextRef.current = '';
+      plainTextRef.current = "";
       setMarkdown(remoteMarkdown);
-      setPlainText('');
+      setPlainText("");
       editorRef.current?.setValue(remoteMarkdown);
 
       if (relativeSelectionRef.current) {
-        const resolved = resolveSelection(
-          active.text,
-          relativeSelectionRef.current,
-        );
+        const resolved = resolveSelection(active.text, relativeSelectionRef.current);
         if (resolved) {
           const mdRange: TextRange = {
             start: Math.min(resolved.anchor, resolved.head),
             end: Math.max(resolved.anchor, resolved.head),
           };
-          const nextMap = buildOffsetMap(remoteMarkdown, '');
+          const nextMap = buildOffsetMap(remoteMarkdown, "");
           const nextPlainSel = nextMap.markdownRangeToPlain(mdRange);
           plainSelectionRef.current = nextPlainSel;
           setPlainSelection(nextPlainSel);
@@ -122,7 +97,7 @@ export function useEnrichedDocumentSession(
       applyRemoteMarkdown(active.text.toString());
     };
 
-    active.doc.on('update', handleDocUpdate);
+    active.doc.on("update", handleDocUpdate);
     if (active.text.length > 0) {
       applyRemoteMarkdown(active.text.toString());
     }
@@ -138,7 +113,7 @@ export function useEnrichedDocumentSession(
     });
 
     return () => {
-      active.doc.off('update', handleDocUpdate);
+      active.doc.off("update", handleDocUpdate);
       unsubscribe();
       unsubscribePresence();
       active.destroy();
@@ -181,18 +156,13 @@ export function useEnrichedDocumentSession(
   const handleSelectionChange = useCallback((nextPlainSel: TextRange) => {
     plainSelectionRef.current = nextPlainSel;
     setPlainSelection((prev) =>
-      prev.start === nextPlainSel.start && prev.end === nextPlainSel.end
-        ? prev
-        : nextPlainSel,
+      prev.start === nextPlainSel.start && prev.end === nextPlainSel.end ? prev : nextPlainSel,
     );
 
     const active = sessionRef.current;
     if (!active) return;
 
-    const currentMap = buildOffsetMap(
-      markdownRef.current,
-      plainTextRef.current,
-    );
+    const currentMap = buildOffsetMap(markdownRef.current, plainTextRef.current);
     const mdRange = currentMap.plainRangeToMarkdown(nextPlainSel);
     const rel = captureSelection(active.text, mdRange.start, mdRange.end);
     relativeSelectionRef.current = rel;
@@ -217,10 +187,7 @@ export function useEnrichedDocumentSession(
         start: Math.min(resolved.anchor, resolved.head),
         end: Math.max(resolved.anchor, resolved.head),
       };
-      const currentMap = buildOffsetMap(
-        markdownRef.current,
-        plainTextRef.current,
-      );
+      const currentMap = buildOffsetMap(markdownRef.current, plainTextRef.current);
       const nextPlainSel = currentMap.markdownRangeToPlain(mdRange);
       plainSelectionRef.current = nextPlainSel;
       setPlainSelection(nextPlainSel);
@@ -245,18 +212,12 @@ export function useEnrichedDocumentSession(
         ? plainTextRef.current
         : markdownToApproxPlainText(markdownRef.current);
     const start = Math.max(0, Math.min(target.start, target.end, text.length));
-    const end = Math.max(
-      start,
-      Math.min(Math.max(target.start, target.end), text.length),
-    );
+    const end = Math.max(start, Math.min(Math.max(target.start, target.end), text.length));
     return text.slice(start, end);
   }, []);
 
   const mapPlainRangeToMarkdown = useCallback((range: TextRange): TextRange => {
-    const currentMap = buildOffsetMap(
-      markdownRef.current,
-      plainTextRef.current,
-    );
+    const currentMap = buildOffsetMap(markdownRef.current, plainTextRef.current);
     return currentMap.plainRangeToMarkdown(range);
   }, []);
 

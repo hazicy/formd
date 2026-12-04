@@ -3,14 +3,9 @@
 将 VS Code 原生 `TextDocument` 与已有 `Y.Text` 绑定，正文编辑无需保存即可同步。传输和存储由调用方负责，本项目复用 `@formd/client` 的协作会话。
 
 ```ts
-import { VscodeBinding } from '@formd/yjs-vscode';
+import { VscodeBinding } from "@formd/yjs-vscode";
 
-const binding = new VscodeBinding(
-  session.text,
-  document,
-  console.error,
-  initialState,
-);
+const binding = new VscodeBinding(session.text, document, console.error, initialState);
 // 关闭文档前：await binding.flush(); binding.dispose();
 ```
 

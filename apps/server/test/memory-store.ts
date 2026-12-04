@@ -1,5 +1,5 @@
-import { memoryAdapter } from 'better-auth/adapters/memory';
-import type { Folder, UserDocumentState } from '@formd/shared';
+import { memoryAdapter } from "better-auth/adapters/memory";
+import type { Folder, UserDocumentState } from "@formd/shared";
 import {
   StorageConflict,
   folderRemoval,
@@ -8,7 +8,7 @@ import {
   type AppStore,
   type StoredDocument,
   type StoredUserDocumentState,
-} from '../src/storage/index.js';
+} from "../src/storage/index.js";
 
 export function createMemoryStore(): AppStore {
   const authData: Record<string, unknown[]> = {
@@ -21,8 +21,7 @@ export function createMemoryStore(): AppStore {
   const folders = new Map<string, Folder>();
   const states = new Map<string, StoredUserDocumentState>();
 
-  const stateKey = (userId: string, documentId: string) =>
-    `${userId}:${documentId}`;
+  const stateKey = (userId: string, documentId: string) => `${userId}:${documentId}`;
 
   return {
     authDatabase: memoryAdapter(authData),
@@ -33,7 +32,7 @@ export function createMemoryStore(): AppStore {
 
     async upsertDocument(doc) {
       if (doc.folderId && !folders.has(doc.folderId))
-        throw new StorageConflict('文件夹不存在', 404);
+        throw new StorageConflict("文件夹不存在", 404);
       records.set(doc.id, { ...doc });
     },
 
@@ -60,7 +59,7 @@ export function createMemoryStore(): AppStore {
 
     async setUserDocumentState(userId, documentId, changes) {
       if (!records.has(documentId)) {
-        throw new StorageConflict('文档不存在', 404);
+        throw new StorageConflict("文档不存在", 404);
       }
       const key = stateKey(userId, documentId);
       const existing = states.get(key);
@@ -108,8 +107,7 @@ export function createMemoryStore(): AppStore {
 
     async updateFolder(id, ownerId, changes) {
       const previous = folders.get(id);
-      if (!previous || previous.ownerId !== ownerId)
-        throw new StorageConflict('文件夹不存在', 404);
+      if (!previous || previous.ownerId !== ownerId) throw new StorageConflict("文件夹不存在", 404);
       const folder = {
         ...previous,
         ...changes,
@@ -121,11 +119,7 @@ export function createMemoryStore(): AppStore {
     },
 
     async deleteFolder(id, ownerId) {
-      const { parentId, moved } = folderRemoval(
-        [...folders.values()],
-        id,
-        ownerId,
-      );
+      const { parentId, moved } = folderRemoval([...folders.values()], id, ownerId);
       for (const folder of moved) folders.set(folder.id, folder);
       for (const doc of records.values()) {
         if (doc.folderId === id) doc.folderId = parentId;

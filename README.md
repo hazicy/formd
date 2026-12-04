@@ -205,13 +205,7 @@ pnpm run test:e2e
 ```json
 {
   "command": "pnpm",
-  "args": [
-    "--dir",
-    "/absolute/path/to/formd",
-    "exec",
-    "tsx",
-    "apps/server/src/mcp/index.ts"
-  ],
+  "args": ["--dir", "/absolute/path/to/formd", "exec", "tsx", "apps/server/src/mcp/index.ts"],
   "env": {
     "FORMD_API_URL": "http://localhost:3001",
     "FORMD_AGENT_NAME": "My Agent"

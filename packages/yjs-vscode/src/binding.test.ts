@@ -1,6 +1,6 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import * as Y from 'yjs';
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as Y from "yjs";
 import {
   YEditorBinding,
   applyTextChanges,
@@ -8,7 +8,7 @@ import {
   type EditorAdapter,
   type EditorChange,
   type TextChange,
-} from './binding.js';
+} from "./binding.js";
 class FakeEditor implements EditorAdapter {
   text: string;
   version = 1;
@@ -55,17 +55,15 @@ async function until(predicate: () => boolean) {
     if (predicate()) return;
     await new Promise((r) => setTimeout(r, 5));
   }
-  throw new Error('Timed out');
+  throw new Error("Timed out");
 }
-function fixture(initial = 'abc') {
+function fixture(initial = "abc") {
   const doc = new Y.Doc();
-  const text = doc.getText('content');
+  const text = doc.getText("content");
   text.insert(0, initial);
   const editor = new FakeEditor(initial);
   const errors: Error[] = [];
-  const binding = new YEditorBinding(text, editor, (error) =>
-    errors.push(error),
-  );
+  const binding = new YEditorBinding(text, editor, (error) => errors.push(error));
   return {
     doc,
     text,
@@ -78,50 +76,49 @@ function fixture(initial = 'abc') {
     },
   };
 }
-test('Y.Text deltas combine replacements without touching retained text', () => {
+test("Y.Text deltas combine replacements without touching retained text", () => {
   assert.deepEqual(
     deltaToChanges([
       { retain: 2 },
       { delete: 2 },
-      { insert: 'XYZ' },
+      { insert: "XYZ" },
       { retain: 3 },
-      { insert: '!' },
+      { insert: "!" },
     ]),
     [
-      { rangeOffset: 2, rangeLength: 2, text: 'XYZ' },
-      { rangeOffset: 7, rangeLength: 0, text: '!' },
+      { rangeOffset: 2, rangeLength: 2, text: "XYZ" },
+      { rangeOffset: 7, rangeLength: 0, text: "!" },
     ],
   );
   assert.throws(
-    () =>
-      applyTextChanges('abc', [{ rangeOffset: 2, rangeLength: 2, text: '' }]),
+    () => applyTextChanges("abc", [{ rangeOffset: 2, rangeLength: 2, text: "" }]),
     /Invalid/,
   );
 });
-test('local multi-cursor edits and UTF-16 offsets sync without saving; remote edits do not echo', async () => {
-  const f = fixture('A😀B\nline');
+test("local multi-cursor edits and UTF-16 offsets sync without saving; remote edits do not echo", async () => {
+  const f = fixture("A😀B\nline");
   try {
     let updates = 0;
-    f.doc.on('update', () => updates++);
+    f.doc.on("update", () => updates++);
     f.editor.edit([
-      { rangeOffset: 0, rangeLength: 0, text: 'X' },
-      { rangeOffset: 5, rangeLength: 4, text: 'two' },
+      { rangeOffset: 0, rangeLength: 0, text: "X" },
+      { rangeOffset: 5, rangeLength: 4, text: "two" },
     ]);
-    assert.equal(f.text.toString(), 'XA😀B\ntwo');
+    assert.equal(f.text.toString(), "XA😀B\ntwo");
     assert.equal(updates, 1);
-    f.text.insert(1, 'REMOTE');
+    f.text.insert(1, "REMOTE");
     await f.binding.flush();
-    assert.equal(f.editor.text, 'XREMOTEA😀B\ntwo');
+    assert.equal(f.editor.text, "XREMOTEA😀B\ntwo");
     assert.equal(updates, 2);
     assert.deepEqual(f.editor.attempts.at(-1), [
-      { rangeOffset: 1, rangeLength: 0, text: 'REMOTE' },
+      { rangeOffset: 1, rangeLength: 0, text: "REMOTE" },
     ]);
     assert.deepEqual(f.errors, []);
   } finally {
     f.dispose();
   }
 });
-test('input during an in-flight remote edit rejects stale offsets then merges both changes', async () => {
+test("input during an in-flight remote edit rejects stale offsets then merges both changes", async () => {
   const f = fixture();
   const gate = deferred();
   let first = true;
@@ -132,13 +129,13 @@ test('input during an in-flight remote edit rejects stale offsets then merges bo
     }
   };
   try {
-    f.text.insert(0, 'R');
+    f.text.insert(0, "R");
     await until(() => f.editor.attempts.length === 1);
-    f.editor.edit([{ rangeOffset: 1, rangeLength: 0, text: 'L' }]);
-    f.text.insert(f.text.length, '!');
+    f.editor.edit([{ rangeOffset: 1, rangeLength: 0, text: "L" }]);
+    f.text.insert(f.text.length, "!");
     gate.resolve();
     await f.binding.flush();
-    assert.equal(f.editor.text, 'RaLbc!');
+    assert.equal(f.editor.text, "RaLbc!");
     assert.equal(f.text.toString(), f.editor.text);
     assert.ok(f.editor.attempts.length >= 2);
     assert.deepEqual(f.errors, []);
@@ -147,7 +144,7 @@ test('input during an in-flight remote edit rejects stale offsets then merges bo
     f.dispose();
   }
 });
-test('input after the remote change event but before its promise resolves is retained', async () => {
+test("input after the remote change event but before its promise resolves is retained", async () => {
   const f = fixture();
   const gate = deferred();
   let first = true;
@@ -158,13 +155,13 @@ test('input after the remote change event but before its promise resolves is ret
     }
   };
   try {
-    f.text.insert(0, 'R');
-    await until(() => f.editor.text === 'Rabc');
-    f.editor.edit([{ rangeOffset: 2, rangeLength: 0, text: 'L' }]);
-    f.text.insert(f.text.length, '!');
+    f.text.insert(0, "R");
+    await until(() => f.editor.text === "Rabc");
+    f.editor.edit([{ rangeOffset: 2, rangeLength: 0, text: "L" }]);
+    f.text.insert(f.text.length, "!");
     gate.resolve();
     await f.binding.flush();
-    assert.equal(f.editor.text, 'RaLbc!');
+    assert.equal(f.editor.text, "RaLbc!");
     assert.equal(f.text.toString(), f.editor.text);
     assert.deepEqual(f.errors, []);
   } finally {
@@ -172,7 +169,7 @@ test('input after the remote change event but before its promise resolves is ret
     f.dispose();
   }
 });
-test('identical user and pending remote insertions remain two independent CRDT edits', async () => {
+test("identical user and pending remote insertions remain two independent CRDT edits", async () => {
   const f = fixture();
   const gate = deferred();
   let first = true;
@@ -183,65 +180,60 @@ test('identical user and pending remote insertions remain two independent CRDT e
     }
   };
   try {
-    f.text.insert(0, 'X');
+    f.text.insert(0, "X");
     await until(() => f.editor.attempts.length === 1);
-    f.editor.edit([{ rangeOffset: 0, rangeLength: 0, text: 'X' }]);
+    f.editor.edit([{ rangeOffset: 0, rangeLength: 0, text: "X" }]);
     gate.resolve();
     await f.binding.flush();
-    assert.equal(f.editor.text, 'XXabc');
-    assert.equal(f.text.toString(), 'XXabc');
+    assert.equal(f.editor.text, "XXabc");
+    assert.equal(f.text.toString(), "XXabc");
     assert.deepEqual(f.errors, []);
   } finally {
     gate.resolve();
     f.dispose();
   }
 });
-test('undo and redo only change this binding’s local edits', async () => {
+test("undo and redo only change this binding’s local edits", async () => {
   const f = fixture();
   try {
-    f.editor.edit([{ rangeOffset: 3, rangeLength: 0, text: 'local' }]);
+    f.editor.edit([{ rangeOffset: 3, rangeLength: 0, text: "local" }]);
     f.binding.stopCapturing();
-    f.text.insert(0, 'remote:');
+    f.text.insert(0, "remote:");
     await f.binding.flush();
     await f.binding.undo();
-    assert.equal(f.text.toString(), 'remote:abc');
-    assert.equal(f.editor.text, 'remote:abc');
+    assert.equal(f.text.toString(), "remote:abc");
+    assert.equal(f.editor.text, "remote:abc");
     await f.binding.redo();
-    assert.equal(f.editor.text, 'remote:abclocal');
+    assert.equal(f.editor.text, "remote:abclocal");
     assert.deepEqual(f.errors, []);
   } finally {
     f.dispose();
   }
 });
-test('changes arriving between filesystem read and document binding are applied', async () => {
+test("changes arriving between filesystem read and document binding are applied", async () => {
   const doc = new Y.Doc();
-  const text = doc.getText('content');
-  text.insert(0, 'old');
+  const text = doc.getText("content");
+  text.insert(0, "old");
   const initial = Y.encodeStateAsUpdate(doc);
-  const editor = new FakeEditor('old');
-  text.insert(0, 'new:');
+  const editor = new FakeEditor("old");
+  text.insert(0, "new:");
   const errors: Error[] = [];
-  const binding = new YEditorBinding(
-    text,
-    editor,
-    (e) => errors.push(e),
-    initial,
-  );
+  const binding = new YEditorBinding(text, editor, (e) => errors.push(e), initial);
   try {
     await binding.flush();
-    assert.equal(editor.text, 'new:old');
+    assert.equal(editor.text, "new:old");
     assert.deepEqual(errors, []);
   } finally {
     binding.dispose();
     doc.destroy();
   }
 });
-test('disposing detaches editor listeners and prevents further synchronization', async () => {
+test("disposing detaches editor listeners and prevents further synchronization", async () => {
   const f = fixture();
   await f.binding.flush();
   f.binding.dispose();
-  f.editor.edit([{ rangeOffset: 0, rangeLength: 0, text: 'not synced' }]);
-  assert.equal(f.text.toString(), 'abc');
+  f.editor.edit([{ rangeOffset: 0, rangeLength: 0, text: "not synced" }]);
+  assert.equal(f.text.toString(), "abc");
   assert.equal(f.editor.listeners.size, 0);
   f.doc.destroy();
 });

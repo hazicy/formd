@@ -1,19 +1,12 @@
-import { Button, Input } from '../../ui';
-import { type DocumentMeta, type PresenceUser } from '@formd/shared';
-import {
-  BookOpen,
-  ChevronRight,
-  Menu,
-  MessageSquare,
-  Plus,
-  Share2,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
-import { CommentsPanel } from '../comments/CommentsPanel';
-import { PresencePanel } from '../presence/PresencePanel';
-import styles from '../workspace/workspace.module.css';
-import { MarkdownEditor } from './MarkdownEditor';
-import { statusLabels, type useDocumentEditor } from './useDocumentEditor';
+import { Button, Input } from "../../ui";
+import { type DocumentMeta, type PresenceUser } from "@formd/shared";
+import { BookOpen, ChevronRight, Menu, MessageSquare, Plus, Share2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { CommentsPanel } from "../comments/CommentsPanel";
+import { PresencePanel } from "../presence/PresencePanel";
+import styles from "../workspace/workspace.module.css";
+import { MarkdownEditor } from "./MarkdownEditor";
+import { statusLabels, type useDocumentEditor } from "./useDocumentEditor";
 
 export function DocumentEditor({
   editor,
@@ -70,9 +63,9 @@ export function DocumentEditor({
   async function shareDocument() {
     try {
       await navigator.clipboard.writeText(location.href);
-      notify('协作链接已复制');
+      notify("协作链接已复制");
     } catch {
-      reportError('复制失败，请直接复制浏览器地址');
+      reportError("复制失败，请直接复制浏览器地址");
     }
   }
 
@@ -80,11 +73,7 @@ export function DocumentEditor({
     <>
       <header className={styles.topbar}>
         <div className={styles.breadcrumb}>
-          <Button
-            className={styles['mobile-menu']}
-            aria-label="打开侧栏"
-            onClick={onOpenSidebar}
-          >
+          <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
             <Menu size={18} />
           </Button>
           <Button onClick={onCloseDocument}>文档库</Button>
@@ -112,27 +101,21 @@ export function DocumentEditor({
                 tabIndex={0}
                 aria-label={statusLabels[status]}
               >
-                <span
-                  className={`${styles.dot} ${status !== 'connected' ? styles.offline : ''}`}
-                />
-                <span className={styles['status-tooltip']} aria-hidden="true">
+                <span className={`${styles.dot} ${status !== "connected" ? styles.offline : ""}`} />
+                <span className={styles["status-tooltip"]} aria-hidden="true">
                   {statusLabels[status]}
                 </span>
               </span>
               <Button
                 aria-label="评论"
-                className={styles['icon-action']}
+                className={styles["icon-action"]}
                 title="查看评论"
                 aria-pressed={commentsOpen}
                 onClick={toggleComments}
               >
                 <MessageSquare size={16} />
               </Button>
-              <Button
-                aria-label="分享文档"
-                className={styles.primary}
-                onClick={shareDocument}
-              >
+              <Button aria-label="分享文档" className={styles.primary} onClick={shareDocument}>
                 <Share2 size={14} />
                 <span className={styles.label}>分享文档</span>
               </Button>
@@ -143,19 +126,17 @@ export function DocumentEditor({
       {children}
       {doc ? (
         <>
-          {(status === 'deleted' ||
-            status === 'error' ||
-            status === 'offline') && (
+          {(status === "deleted" || status === "error" || status === "offline") && (
             <div className={styles.error} role="status">
               {statusLabels[status]}
-              {status === 'offline'
-                ? '；当前修改仅保留在内存，请保持页面打开或导出备份。'
-                : '，可导出当前内容备份。'}
+              {status === "offline"
+                ? "；当前修改仅保留在内存，请保持页面打开或导出备份。"
+                : "，可导出当前内容备份。"}
             </div>
           )}
-          <div className={styles['editor-area']}>
-            <div className={styles['editor-column']}>
-              <div className={styles['document-heading']}>
+          <div className={styles["editor-area"]}>
+            <div className={styles["editor-column"]}>
+              <div className={styles["document-heading"]}>
                 <Input
                   className={styles.title}
                   aria-label="文档标题"
@@ -164,7 +145,7 @@ export function DocumentEditor({
                   onChange={(event) => editTitle(event.target.value)}
                   onBlur={() => void saveTitle()}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key === "Enter") e.currentTarget.blur();
                   }}
                 />
               </div>
@@ -194,10 +175,9 @@ export function DocumentEditor({
           </div>
           <footer className={styles.bottom}>
             <span>
-              Markdown{' '}
-              <span className={styles['document-count']}>
-                {documentSize.length.toLocaleString()} 字符 ·{' '}
-                {documentSize.lines} 行
+              Markdown{" "}
+              <span className={styles["document-count"]}>
+                {documentSize.length.toLocaleString()} 字符 · {documentSize.lines} 行
               </span>
             </span>
           </footer>
@@ -205,13 +185,9 @@ export function DocumentEditor({
       ) : (
         <div className={styles.empty}>
           <BookOpen size={42} />
-          <h2>{loading ? '正在打开工作空间…' : '未找到文档'}</h2>
+          <h2>{loading ? "正在打开工作空间…" : "未找到文档"}</h2>
           <p>文档不存在或已被删除，请选择其他文档。</p>
-          <Button
-            className={styles.primary}
-            disabled={busy}
-            onClick={onCreateDocument}
-          >
+          <Button className={styles.primary} disabled={busy} onClick={onCreateDocument}>
             <Plus size={16} />
             新建文档
           </Button>

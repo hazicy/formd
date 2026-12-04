@@ -10,6 +10,5 @@ apps/server/data/
 .tmp/
 test-results/
 playwright-report/
-.eslintcache
 
 .vscode-test/

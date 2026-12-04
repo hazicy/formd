@@ -11,7 +11,7 @@ overrides:
 
 allowBuilds:
   esbuild: true
-  '@vscode/vsce-sign': true
+  "@vscode/vsce-sign": true
   keytar: true
   react-native-enriched-markdown: true
 

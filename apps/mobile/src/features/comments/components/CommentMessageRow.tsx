@@ -1,11 +1,11 @@
-import { MAX_COMMENT_LENGTH, type CommentMessage } from '@formd/client';
-import { MoreHorizontal } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Avatar, colors, radius } from '../../../components/ui';
-import { formatRelativeTime } from '../format';
-import type { ReactionSummary } from '../types';
-import { MentionText } from './MentionText';
-import { ReactionPills } from './ReactionPills';
+import { MAX_COMMENT_LENGTH, type CommentMessage } from "@formd/client";
+import { MoreHorizontal } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Avatar, colors, radius } from "../../../components/ui";
+import { formatRelativeTime } from "../format";
+import type { ReactionSummary } from "../types";
+import { MentionText } from "./MentionText";
+import { ReactionPills } from "./ReactionPills";
 
 export function CommentMessageRow({
   message,
@@ -49,25 +49,16 @@ export function CommentMessageRow({
           <Text style={styles.author} numberOfLines={1}>
             {message.author}
           </Text>
-          <Text style={styles.time}>
-            {formatRelativeTime(message.createdAt)}
-          </Text>
+          <Text style={styles.time}>{formatRelativeTime(message.createdAt)}</Text>
           {editable && !isEditing && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="更多操作与表情回应"
               hitSlop={10}
               onPress={onOpenActions}
-              style={({ pressed }) => [
-                styles.moreBtn,
-                pressed && styles.pressedSurface,
-              ]}
+              style={({ pressed }) => [styles.moreBtn, pressed && styles.pressedSurface]}
             >
-              <MoreHorizontal
-                size={15}
-                color={colors.textFooter}
-                strokeWidth={2}
-              />
+              <MoreHorizontal size={15} color={colors.textFooter} strokeWidth={2} />
             </Pressable>
           )}
         </View>
@@ -85,19 +76,13 @@ export function CommentMessageRow({
             <View style={styles.editActions}>
               <Pressable
                 onPress={onCancelEdit}
-                style={({ pressed }) => [
-                  styles.editCancelBtn,
-                  pressed && styles.pressedSurface,
-                ]}
+                style={({ pressed }) => [styles.editCancelBtn, pressed && styles.pressedSurface]}
               >
                 <Text style={styles.editCancelText}>取消</Text>
               </Pressable>
               <Pressable
                 onPress={onSaveEdit}
-                style={({ pressed }) => [
-                  styles.editSaveBtn,
-                  pressed && styles.pressedFade,
-                ]}
+                style={({ pressed }) => [styles.editSaveBtn, pressed && styles.pressedFade]}
               >
                 <Text style={styles.editSaveText}>保存</Text>
               </Pressable>
@@ -121,8 +106,8 @@ export function CommentMessageRow({
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: 10,
     paddingVertical: 8,
     paddingHorizontal: 4,
@@ -141,13 +126,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   meta: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   author: {
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
     flexShrink: 1,
   },
@@ -156,12 +141,12 @@ const styles = StyleSheet.create({
     color: colors.textFooter,
   },
   moreBtn: {
-    marginLeft: 'auto',
+    marginLeft: "auto",
     width: 28,
     height: 24,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   editBox: {
     gap: 8,
@@ -180,8 +165,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   editActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    justifyContent: "flex-end",
     gap: 8,
   },
   editCancelBtn: {
@@ -191,7 +176,7 @@ const styles = StyleSheet.create({
   },
   editCancelText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMuted,
   },
   editSaveBtn: {
@@ -202,8 +187,8 @@ const styles = StyleSheet.create({
   },
   editSaveText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
   pressedSurface: {
     backgroundColor: colors.surfaceStrong,

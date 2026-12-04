@@ -1,12 +1,12 @@
-import type { CommentExcerpt, CommentThread } from '@formd/client';
-import { CheckCircle2, ChevronRight, RotateCcw } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, AvatarStack, colors, radius } from '../../../components/ui';
-import { formatRelativeTime } from '../format';
-import type { ReactionSummary } from '../types';
-import { MentionText } from './MentionText';
-import { QuoteBanner } from './QuoteBanner';
-import { ReactionPills } from './ReactionPills';
+import type { CommentExcerpt, CommentThread } from "@formd/client";
+import { CheckCircle2, ChevronRight, RotateCcw } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Avatar, AvatarStack, colors, radius } from "../../../components/ui";
+import { formatRelativeTime } from "../format";
+import type { ReactionSummary } from "../types";
+import { MentionText } from "./MentionText";
+import { QuoteBanner } from "./QuoteBanner";
+import { ReactionPills } from "./ReactionPills";
 
 export function ThreadSummaryCard({
   thread,
@@ -50,22 +50,17 @@ export function ThreadSummaryCard({
           <QuoteBanner
             excerpt={excerpt}
             compact
-            onPress={excerpt.state === 'live' ? onLocate : undefined}
+            onPress={excerpt.state === "live" ? onLocate : undefined}
           />
         </View>
 
         {editable && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-              thread.resolved ? '重新打开评论' : '标记为已解决'
-            }
+            accessibilityLabel={thread.resolved ? "重新打开评论" : "标记为已解决"}
             hitSlop={8}
             onPress={onToggleResolved}
-            style={({ pressed }) => [
-              styles.resolveBtn,
-              pressed && styles.pressedSurface,
-            ]}
+            style={({ pressed }) => [styles.resolveBtn, pressed && styles.pressedSurface]}
           >
             {thread.resolved ? (
               <RotateCcw size={15} color={colors.brandMuted} strokeWidth={2} />
@@ -83,9 +78,7 @@ export function ThreadSummaryCard({
             <Text style={styles.rootAuthor} numberOfLines={1}>
               {root.author}
             </Text>
-            <Text style={styles.rootTime}>
-              {formatRelativeTime(root.createdAt)}
-            </Text>
+            <Text style={styles.rootTime}>{formatRelativeTime(root.createdAt)}</Text>
           </View>
           <MentionText text={root.body} numberOfLines={3} />
           <ReactionPills
@@ -105,9 +98,7 @@ export function ThreadSummaryCard({
             </Text>
           </View>
         ) : (
-          <Text style={styles.replyHint}>
-            {thread.resolved ? '查看详情' : '点击回复…'}
-          </Text>
+          <Text style={styles.replyHint}>{thread.resolved ? "查看详情" : "点击回复…"}</Text>
         )}
         <ChevronRight size={15} color={colors.textFooter} strokeWidth={2} />
       </View>
@@ -135,8 +126,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   top: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   quoteFlex: {
@@ -146,15 +137,15 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressedSurface: {
     backgroundColor: colors.surfaceStrong,
   },
   rootRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: 9,
   },
   rootMain: {
@@ -162,13 +153,13 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   rootMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   rootAuthor: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
     flexShrink: 1,
   },
@@ -177,21 +168,21 @@ const styles = StyleSheet.create({
     color: colors.textFooter,
   },
   footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.borderSubtle,
   },
   replySummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 7,
   },
   replySummaryText: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMuted,
   },
   replyHint: {

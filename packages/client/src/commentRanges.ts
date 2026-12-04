@@ -1,8 +1,8 @@
-import type * as Y from 'yjs';
-import type { CommentThread } from './comments';
-import { resolveSelection } from './presence';
+import type * as Y from "yjs";
+import type { CommentThread } from "./comments";
+import { resolveSelection } from "./presence";
 
-export type CommentHighlightTier = 'normal' | 'overlap' | 'active';
+export type CommentHighlightTier = "normal" | "overlap" | "active";
 
 export interface CommentHighlightSegment {
   start: number;
@@ -15,7 +15,7 @@ export interface CommentHighlightSegment {
 
 export interface CommentExcerpt {
   text: string;
-  state: 'live' | 'deleted' | 'document';
+  state: "live" | "deleted" | "document";
 }
 
 /**
@@ -57,11 +57,7 @@ export function resolveCommentSegments(
       const threadIds = [...active];
       const depth = threadIds.length;
       const tier: CommentHighlightTier =
-        activeThreadId && active.has(activeThreadId)
-          ? 'active'
-          : depth > 1
-            ? 'overlap'
-            : 'normal';
+        activeThreadId && active.has(activeThreadId) ? "active" : depth > 1 ? "overlap" : "normal";
       const prev = segments.at(-1);
       if (
         prev &&
@@ -122,11 +118,11 @@ export function findThreadsAtOffset(
  */
 export function extractCommentExcerpt(
   text: Y.Text,
-  thread: Pick<CommentThread, 'anchor' | 'quote'>,
+  thread: Pick<CommentThread, "anchor" | "quote">,
   maxLength = 140,
 ): CommentExcerpt {
   if (!thread.anchor) {
-    return { text: '全文评论', state: 'document' };
+    return { text: "全文评论", state: "document" };
   }
   const selection = resolveSelection(text, thread.anchor);
   if (selection && selection.anchor !== selection.head) {
@@ -136,15 +132,15 @@ export function extractCommentExcerpt(
     if (live.trim().length > 0) {
       return {
         text: to - from > maxLength ? `${live.trim()}…` : live.trim(),
-        state: 'live',
+        state: "live",
       };
     }
   }
   if (thread.quote?.trim()) {
     return {
       text: thread.quote.trim().slice(0, maxLength),
-      state: 'deleted',
+      state: "deleted",
     };
   }
-  return { text: '原文已移除', state: 'deleted' };
+  return { text: "原文已移除", state: "deleted" };
 }

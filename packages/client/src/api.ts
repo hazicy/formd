@@ -1,12 +1,12 @@
-import type { DocumentMeta, Folder, PresenceUser } from '@formd/shared';
-import type { CommentInboxItem } from './comments';
-import { DocumentSession } from './session';
+import type { DocumentMeta, Folder, PresenceUser } from "@formd/shared";
+import type { CommentInboxItem } from "./comments";
+import { DocumentSession } from "./session";
 
 export class ApiError extends Error {
   readonly status: number;
   constructor(message: string, status: number) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
   }
 }
@@ -34,11 +34,11 @@ export class FormdApi {
   private onUnauthorized?: () => void;
 
   constructor(baseUrl: string, options: FormdApiOptions = {}) {
-    this.baseUrl = baseUrl.replace(/\/$/, '');
+    this.baseUrl = baseUrl.replace(/\/$/, "");
     this.user = options.user;
     this.token = options.token;
     this.getTokenFn = options.getToken;
-    this.credentials = options.credentials ?? 'include';
+    this.credentials = options.credentials ?? "include";
     this.onUnauthorized = options.onUnauthorized;
   }
 
@@ -53,7 +53,7 @@ export class FormdApi {
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const token = this.resolveToken();
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers as Record<string, string> | undefined),
     };
@@ -67,10 +67,7 @@ export class FormdApi {
       const error = (await response.json().catch(() => ({}))) as {
         error?: string;
       };
-      throw new ApiError(
-        error.error || `请求失败 (${response.status})`,
-        response.status,
-      );
+      throw new ApiError(error.error || `请求失败 (${response.status})`, response.status);
     }
     return response.json() as Promise<T>;
   }
@@ -78,16 +75,11 @@ export class FormdApi {
   readonly documents = {
     list: (params?: ListDocumentsParams): Promise<DocumentMeta[]> => {
       const query = new URLSearchParams();
-      if (params?.pinned !== undefined)
-        query.set('pinned', String(params.pinned));
-      if (params?.favorited !== undefined)
-        query.set('favorited', String(params.favorited));
+      if (params?.pinned !== undefined) query.set("pinned", String(params.pinned));
+      if (params?.favorited !== undefined) query.set("favorited", String(params.favorited));
       if (params?.folderId !== undefined)
-        query.set(
-          'folderId',
-          params.folderId === null ? 'root' : params.folderId,
-        );
-      const suffix = query.toString() ? `?${query}` : '';
+        query.set("folderId", params.folderId === null ? "root" : params.folderId);
+      const suffix = query.toString() ? `?${query}` : "";
       return this.request(`/api/documents${suffix}`);
     },
 
@@ -95,30 +87,30 @@ export class FormdApi {
       this.request(`/api/documents/${encodeURIComponent(id)}`),
 
     create: (
-      title = '未命名文档',
-      content = '',
+      title = "未命名文档",
+      content = "",
       folderId: string | null = null,
     ): Promise<DocumentMeta> =>
-      this.request('/api/documents', {
-        method: 'POST',
+      this.request("/api/documents", {
+        method: "POST",
         body: JSON.stringify({ title, content, folderId }),
       }),
 
     rename: (id: string, title: string): Promise<DocumentMeta> =>
       this.request(`/api/documents/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
+        method: "PATCH",
         body: JSON.stringify({ title }),
       }),
 
     move: (id: string, folderId: string | null): Promise<DocumentMeta> =>
       this.request(`/api/documents/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
+        method: "PATCH",
         body: JSON.stringify({ folderId }),
       }),
 
     delete: (id: string): Promise<{ ok: boolean }> =>
       this.request(`/api/documents/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
+        method: "DELETE",
       }),
 
     setState: (
@@ -126,7 +118,7 @@ export class FormdApi {
       changes: { pinned?: boolean; favorited?: boolean },
     ): Promise<DocumentMeta> =>
       this.request(`/api/documents/${encodeURIComponent(id)}/state`, {
-        method: 'PATCH',
+        method: "PATCH",
         body: JSON.stringify(changes),
       }),
 
@@ -136,42 +128,34 @@ export class FormdApi {
     favorite: (id: string, favorited = true): Promise<DocumentMeta> =>
       this.documents.setState(id, { favorited }),
 
-    commentInbox: (
-      name?: string,
-      signal?: AbortSignal,
-    ): Promise<CommentInboxItem[]> => {
-      const suffix = name ? `?${new URLSearchParams({ name })}` : '';
+    commentInbox: (name?: string, signal?: AbortSignal): Promise<CommentInboxItem[]> => {
+      const suffix = name ? `?${new URLSearchParams({ name })}` : "";
       return this.request(`/api/comment-inbox${suffix}`, { signal });
     },
   };
 
   readonly folders = {
-    list: (): Promise<Folder[]> => this.request('/api/folders'),
+    list: (): Promise<Folder[]> => this.request("/api/folders"),
 
     create: (name: string, parentId: string | null = null): Promise<Folder> =>
-      this.request('/api/folders', {
-        method: 'POST',
+      this.request("/api/folders", {
+        method: "POST",
         body: JSON.stringify({ name, parentId }),
       }),
 
-    update: (
-      id: string,
-      changes: Partial<Pick<Folder, 'name' | 'parentId'>>,
-    ): Promise<Folder> =>
+    update: (id: string, changes: Partial<Pick<Folder, "name" | "parentId">>): Promise<Folder> =>
       this.request(`/api/folders/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
+        method: "PATCH",
         body: JSON.stringify(changes),
       }),
 
     delete: (id: string): Promise<{ ok: boolean; parentId?: string | null }> =>
       this.request(`/api/folders/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
+        method: "DELETE",
       }),
   };
 
   connect(id: string, user = this.user): DocumentSession {
-    return new DocumentSession(this.baseUrl, id, user, () =>
-      this.resolveToken(),
-    );
+    return new DocumentSession(this.baseUrl, id, user, () => this.resolveToken());
   }
 }

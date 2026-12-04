@@ -8,11 +8,11 @@ import {
   type CommentMessage,
   type CommentThread,
   type DocumentSession,
-} from '@formd/client';
-import type { PresenceMember, PresenceUser } from '@formd/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { TextRange } from '../editor/markdownOffsetMap';
-import type { CommentDraft } from './types';
+} from "@formd/client";
+import type { PresenceMember, PresenceUser } from "@formd/shared";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { TextRange } from "../editor/markdownOffsetMap";
+import type { CommentDraft } from "./types";
 
 export function useDocumentComments({
   session,
@@ -48,15 +48,9 @@ export function useDocumentComments({
     };
   }, [session]);
 
-  const threads = useMemo(
-    () => (session ? rawThreads : []),
-    [rawThreads, session],
-  );
+  const threads = useMemo(() => (session ? rawThreads : []), [rawThreads, session]);
 
-  const unresolvedCount = useMemo(
-    () => threads.filter((t) => !t.resolved).length,
-    [threads],
-  );
+  const unresolvedCount = useMemo(() => threads.filter((t) => !t.resolved).length, [threads]);
 
   const segments = useMemo<CommentHighlightSegment[]>(() => {
     if (!session) return [];
@@ -70,9 +64,7 @@ export function useDocumentComments({
     const hitIds = findThreadsAtOffset(segments, selection.start);
     if (hitIds.length === 0) return [];
     const byId = new Map(threads.map((t) => [t.id, t]));
-    return hitIds
-      .map((id) => byId.get(id))
-      .filter((t): t is CommentThread => Boolean(t));
+    return hitIds.map((id) => byId.get(id)).filter((t): t is CommentThread => Boolean(t));
   }, [segments, selection.end, selection.start, threads]);
 
   const mentionCandidates = useMemo<string[]>(() => {
@@ -108,8 +100,8 @@ export function useDocumentComments({
         };
       }
       // Fallback: anchor the current line if non-empty, otherwise document-level comment
-      const lineStart = content.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
-      const nextNewline = content.indexOf('\n', start);
+      const lineStart = content.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+      const nextNewline = content.indexOf("\n", start);
       const lineEnd = nextNewline === -1 ? content.length : nextNewline;
       const lineText = content.slice(lineStart, lineEnd).trim();
       if (lineText.length > 0 && lineEnd > lineStart) {
@@ -118,7 +110,7 @@ export function useDocumentComments({
           quote: lineText.slice(0, 140),
         };
       }
-      return { anchor: null, quote: '' };
+      return { anchor: null, quote: "" };
     },
     [session],
   );
@@ -179,7 +171,7 @@ export function useDocumentComments({
 
   const getExcerpt = useCallback(
     (thread: CommentThread): CommentExcerpt => {
-      if (!session) return { text: thread.quote || '全文评论', state: 'document' };
+      if (!session) return { text: thread.quote || "全文评论", state: "document" };
       return extractCommentExcerpt(session.text, thread);
     },
     [session],

@@ -1,25 +1,25 @@
-import { Button } from '../../ui';
-import { FormdApi, type CommentInboxItem } from '@formd/client';
-import { type PresenceUser } from '@formd/shared';
-import { useEffect, useState } from 'react';
-import { CommentInbox } from '../comments/CommentInbox';
-import { DocumentEditor } from '../editor/DocumentEditor';
-import { useDocumentEditor } from '../editor/useDocumentEditor';
-import { DocumentLibrary, LibraryHeader } from '../library/DocumentLibrary';
-import { ActionDialog } from '../library/LibraryControls';
-import { useDocumentLibrary } from '../library/useDocumentLibrary';
-import { API_BASE_URL } from '../auth/authClient';
-import { loadProfile, saveProfile } from '../presence/profile';
-import { WorkspaceSidebar } from './WorkspaceSidebar';
-import styles from './workspace.module.css';
+import { Button } from "../../ui";
+import { FormdApi, type CommentInboxItem } from "@formd/client";
+import { type PresenceUser } from "@formd/shared";
+import { useEffect, useState } from "react";
+import { CommentInbox } from "../comments/CommentInbox";
+import { DocumentEditor } from "../editor/DocumentEditor";
+import { useDocumentEditor } from "../editor/useDocumentEditor";
+import { DocumentLibrary, LibraryHeader } from "../library/DocumentLibrary";
+import { ActionDialog } from "../library/LibraryControls";
+import { useDocumentLibrary } from "../library/useDocumentLibrary";
+import { API_BASE_URL } from "../auth/authClient";
+import { loadProfile, saveProfile } from "../presence/profile";
+import { WorkspaceSidebar } from "./WorkspaceSidebar";
+import styles from "./workspace.module.css";
 
 const initialProfile = loadProfile();
 const client = new FormdApi(API_BASE_URL, {
   user: initialProfile,
-  credentials: 'include',
+  credentials: "include",
 });
 
-type WorkspacePage = 'inbox' | 'plugins';
+type WorkspacePage = "inbox" | "plugins";
 
 function readDocumentId() {
   return location.hash.slice(1);
@@ -28,14 +28,12 @@ function readDocumentId() {
 export function Workspace() {
   const [user, setUser] = useState(initialProfile);
   const [documentId, setDocumentId] = useState(readDocumentId);
-  const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(
-    null,
-  );
+  const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [query, setQuery] = useState('');
-  const [error, setError] = useState('');
-  const [toast, setToast] = useState('');
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
   const library = useDocumentLibrary({
     client,
     documentId,
@@ -54,12 +52,12 @@ export function Workspace() {
 
   useEffect(() => {
     const syncDocumentId = () => setDocumentId(readDocumentId());
-    window.addEventListener('hashchange', syncDocumentId);
-    return () => window.removeEventListener('hashchange', syncDocumentId);
+    window.addEventListener("hashchange", syncDocumentId);
+    return () => window.removeEventListener("hashchange", syncDocumentId);
   }, []);
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(''), 2500);
+    const timer = window.setTimeout(() => setToast(""), 2500);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -67,14 +65,13 @@ export function Workspace() {
     setWorkspacePage(null);
     editor.clearCommentTarget();
     if (id) location.hash = id;
-    else if (location.hash)
-      history.pushState(null, '', location.pathname + location.search);
+    else if (location.hash) history.pushState(null, "", location.pathname + location.search);
     setDocumentId(id);
     setSidebarOpen(false);
   }
 
   function openPage(page: WorkspacePage) {
-    openDocument('');
+    openDocument("");
     setWorkspacePage(page);
   }
 
@@ -108,8 +105,7 @@ export function Workspace() {
         collapsed={sidebarCollapsed}
         recent={library.recent}
         onToggle={() => {
-          if (window.matchMedia('(max-width: 700px)').matches)
-            setSidebarOpen(false);
+          if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(false);
           else setSidebarCollapsed(true);
         }}
         onCreate={library.createDocument}
@@ -122,16 +118,16 @@ export function Workspace() {
         workspacePage={workspacePage}
         onClose={() => setSidebarOpen(false)}
         onHome={() => {
-          setQuery('');
+          setQuery("");
           library.chooseFolder(null);
-          library.setView('all');
-          openDocument('');
+          library.setView("all");
+          openDocument("");
         }}
-        onInbox={() => openPage('inbox')}
-        onPlugins={() => openPage('plugins')}
+        onInbox={() => openPage("inbox")}
+        onPlugins={() => openPage("plugins")}
         onChooseFolder={(id) => {
           library.chooseFolder(id);
-          if (documentId || workspacePage) openDocument('');
+          if (documentId || workspacePage) openDocument("");
           else setSidebarOpen(false);
         }}
         onOpenDocument={openDocument}
@@ -145,16 +141,14 @@ export function Workspace() {
             documentId={documentId}
             doc={selectedDocument}
             folderBreadcrumb={
-              selectedDocument?.folderId
-                ? library.folderPath(selectedDocument.folderId)
-                : null
+              selectedDocument?.folderId ? library.folderPath(selectedDocument.folderId) : null
             }
             user={user}
             loading={library.loading}
             busy={library.busy}
             onUserChange={updateProfile}
             onOpenSidebar={openSidebar}
-            onCloseDocument={() => openDocument('')}
+            onCloseDocument={() => openDocument("")}
             onCreateDocument={library.createDocument}
             notify={setToast}
             reportError={setError}
@@ -164,11 +158,11 @@ export function Workspace() {
         ) : workspacePage ? (
           <>
             <LibraryHeader
-              title={workspacePage === 'inbox' ? '待我处理' : '插件'}
+              title={workspacePage === "inbox" ? "待我处理" : "插件"}
               onOpenSidebar={openSidebar}
             />
             {errorNotice}
-            {workspacePage === 'inbox' ? (
+            {workspacePage === "inbox" ? (
               <CommentInbox
                 key={user.name}
                 client={client}
@@ -176,10 +170,7 @@ export function Workspace() {
                 onOpen={openInboxItem}
               />
             ) : (
-              <section
-                className={styles['document-list']}
-                aria-label="插件列表"
-              >
+              <section className={styles["document-list"]} aria-label="插件列表">
                 <p className={styles.empty}>暂无可用插件。</p>
               </section>
             )}
@@ -197,9 +188,7 @@ export function Workspace() {
           </DocumentLibrary>
         )}
       </main>
-      {library.action && (
-        <ActionDialog action={library.action} close={library.dismissAction} />
-      )}
+      {library.action && <ActionDialog action={library.action} close={library.dismissAction} />}
       {toast && (
         <div className={styles.toast} role="status">
           {toast}

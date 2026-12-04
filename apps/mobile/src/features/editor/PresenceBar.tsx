@@ -1,8 +1,8 @@
-import type { ConnectionStatus, PersistenceStatus } from '@formd/client';
-import type { PresenceMember } from '@formd/shared';
-import { LocateFixed, Users } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ConnectionStatus, PersistenceStatus } from "@formd/client";
+import type { PresenceMember } from "@formd/shared";
+import { LocateFixed, Users } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   Button,
   Dialog,
@@ -11,54 +11,51 @@ import {
   DialogTitle,
   colors,
   radius,
-} from '../../components/ui';
+} from "../../components/ui";
 
-function statusMeta(
-  status: ConnectionStatus,
-  persistenceStatus: PersistenceStatus,
-) {
+function statusMeta(status: ConnectionStatus, persistenceStatus: PersistenceStatus) {
   switch (status) {
-    case 'connected':
+    case "connected":
       return {
         dot: colors.success,
-        short: persistenceStatus === 'saving' ? '保存中' : '已同步',
+        short: persistenceStatus === "saving" ? "保存中" : "已同步",
         detail:
-          persistenceStatus === 'saving'
-            ? '实时同步已连接 · 正在保存…'
-            : persistenceStatus === 'failed'
-              ? '实时同步已连接 · 保存失败'
-              : '实时同步已连接 · 已保存',
+          persistenceStatus === "saving"
+            ? "实时同步已连接 · 正在保存…"
+            : persistenceStatus === "failed"
+              ? "实时同步已连接 · 保存失败"
+              : "实时同步已连接 · 已保存",
       };
-    case 'offline':
+    case "offline":
       return {
         dot: colors.warning,
-        short: '离线',
-        detail: '当前离线 · 修改暂存在本地内存，恢复网络后自动同步',
+        short: "离线",
+        detail: "当前离线 · 修改暂存在本地内存，恢复网络后自动同步",
       };
-    case 'deleted':
+    case "deleted":
       return {
         dot: colors.danger,
-        short: '已删除',
-        detail: '该文档已被删除',
+        short: "已删除",
+        detail: "该文档已被删除",
       };
-    case 'error':
+    case "error":
       return {
         dot: colors.danger,
-        short: '异常',
-        detail: '同步连接异常，建议先导出备份',
+        short: "异常",
+        detail: "同步连接异常，建议先导出备份",
       };
     default:
       return {
         dot: colors.warning,
-        short: '连接中',
-        detail: '正在建立实时协同连接…',
+        short: "连接中",
+        detail: "正在建立实时协同连接…",
       };
   }
 }
 
 function initialChar(name: string) {
   const trimmed = name.trim();
-  return trimmed ? trimmed.slice(0, 1).toUpperCase() : '?';
+  return trimmed ? trimmed.slice(0, 1).toUpperCase() : "?";
 }
 
 export function PresencePill({
@@ -99,9 +96,7 @@ export function PresencePill({
                   index > 0 && styles.avatarOverlap,
                 ]}
               >
-                <Text style={styles.avatarText}>
-                  {initialChar(member.user.name)}
-                </Text>
+                <Text style={styles.avatarText}>{initialChar(member.user.name)}</Text>
               </View>
             ))}
             {extraCount > 0 && (
@@ -122,16 +117,12 @@ export function PresencePill({
 
           <View style={styles.sectionHeader}>
             <Users size={14} color={colors.textMuted} strokeWidth={2} />
-            <Text style={styles.sectionTitle}>
-              在线协作者（{members.length}）
-            </Text>
+            <Text style={styles.sectionTitle}>在线协作者（{members.length}）</Text>
           </View>
 
           {members.length === 0 ? (
             <Text style={styles.emptyText}>
-              {status === 'connected'
-                ? '当前没有其他协作者在线。'
-                : '连接建立后将显示在线协作者。'}
+              {status === "connected" ? "当前没有其他协作者在线。" : "连接建立后将显示在线协作者。"}
             </Text>
           ) : (
             <View style={styles.memberList}>
@@ -150,36 +141,23 @@ export function PresencePill({
                       canJump && pressed && styles.memberRowPressed,
                     ]}
                   >
-                    <View
-                      style={[
-                        styles.memberAvatar,
-                        { backgroundColor: member.user.color },
-                      ]}
-                    >
-                      <Text style={styles.memberAvatarText}>
-                        {initialChar(member.user.name)}
-                      </Text>
+                    <View style={[styles.memberAvatar, { backgroundColor: member.user.color }]}>
+                      <Text style={styles.memberAvatarText}>{initialChar(member.user.name)}</Text>
                     </View>
                     <View style={styles.memberInfo}>
                       <Text style={styles.memberName} numberOfLines={1}>
                         {member.user.name}
-                        {isSelf ? '（我）' : ''}
+                        {isSelf ? "（我）" : ""}
                       </Text>
                       <Text style={styles.memberMeta}>
                         {isSelf
-                          ? '当前设备'
+                          ? "当前设备"
                           : member.selection
-                            ? '正在编辑 · 点击定位光标'
-                            : '在线查看中'}
+                            ? "正在编辑 · 点击定位光标"
+                            : "在线查看中"}
                       </Text>
                     </View>
-                    {canJump && (
-                      <LocateFixed
-                        size={16}
-                        color={colors.brandMuted}
-                        strokeWidth={2}
-                      />
-                    )}
+                    {canJump && <LocateFixed size={16} color={colors.brandMuted} strokeWidth={2} />}
                   </Pressable>
                 );
               })}
@@ -197,8 +175,8 @@ export function PresencePill({
 
 const styles = StyleSheet.create({
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -217,19 +195,19 @@ const styles = StyleSheet.create({
   },
   shortLabel: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMuted,
   },
   avatarStack: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   avatar: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1.5,
     borderColor: colors.surface,
   },
@@ -238,7 +216,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.brandForeground,
   },
   extraAvatar: {
@@ -246,18 +224,18 @@ const styles = StyleSheet.create({
   },
   extraAvatarText: {
     fontSize: 9,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.brandForeground,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     marginTop: 2,
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textMuted,
   },
   emptyText: {
@@ -269,8 +247,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   memberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
     padding: 10,
     borderRadius: radius.sm,
@@ -285,12 +263,12 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   memberAvatarText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.brandForeground,
   },
   memberInfo: {
@@ -299,7 +277,7 @@ const styles = StyleSheet.create({
   },
   memberName: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   memberMeta: {
@@ -307,8 +285,8 @@ const styles = StyleSheet.create({
     color: colors.textMeta,
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    justifyContent: "flex-end",
     marginTop: 2,
   },
 });

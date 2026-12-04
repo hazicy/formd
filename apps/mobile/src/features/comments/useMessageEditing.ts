@@ -1,6 +1,6 @@
-import type { CommentMessage } from '@formd/client';
-import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
+import type { CommentMessage } from "@formd/client";
+import { useCallback, useState } from "react";
+import { Alert } from "react-native";
 
 export interface EditingMessageState {
   threadId: string;
@@ -12,11 +12,7 @@ export function useMessageEditing({
   onEditMessage,
   onDeleteMessage,
 }: {
-  onEditMessage: (
-    threadId: string,
-    message: CommentMessage,
-    body: string,
-  ) => void;
+  onEditMessage: (threadId: string, message: CommentMessage, body: string) => void;
   onDeleteMessage: (threadId: string, message: CommentMessage) => void;
 }) {
   const [editing, setEditing] = useState<EditingMessageState | null>(null);
@@ -41,17 +37,17 @@ export function useMessageEditing({
       onEditMessage(editing.threadId, editing.message, trimmed);
       setEditing(null);
     } catch (err) {
-      Alert.alert('编辑失败', String(err));
+      Alert.alert("编辑失败", String(err));
     }
   }, [editing, onEditMessage]);
 
   const confirmDelete = useCallback(
     (threadId: string, message: CommentMessage) => {
-      Alert.alert('删除评论', '确定要删除这条评论吗？', [
-        { text: '取消', style: 'cancel' },
+      Alert.alert("删除评论", "确定要删除这条评论吗？", [
+        { text: "取消", style: "cancel" },
         {
-          text: '删除',
-          style: 'destructive',
+          text: "删除",
+          style: "destructive",
           onPress: () => onDeleteMessage(threadId, message),
         },
       ]);

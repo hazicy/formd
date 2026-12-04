@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -6,11 +6,11 @@ import {
   readdirSync,
   renameSync,
   writeFileSync,
-} from 'node:fs';
-import { join } from 'node:path';
-import * as Y from 'yjs';
-import { type DocumentSession } from '@formd/client';
-import { documentKeyString, type DocumentKey } from './document-key.js';
+} from "node:fs";
+import { join } from "node:path";
+import * as Y from "yjs";
+import { type DocumentSession } from "@formd/client";
+import { documentKeyString, type DocumentKey } from "./document-key.js";
 
 export class DraftStore {
   // Separate writers prevent two extension hosts from overwriting each other.
@@ -23,10 +23,10 @@ export class DraftStore {
     let updates: Buffer[];
     try {
       updates = readdirSync(directory)
-        .filter((file) => file.endsWith('.yjs'))
+        .filter((file) => file.endsWith(".yjs"))
         .map((file) => readFileSync(join(directory, file)));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
       throw error;
     }
     if (!updates.length) return false;
@@ -37,14 +37,14 @@ export class DraftStore {
   save(key: DocumentKey, doc: Y.Doc, filename?: string) {
     const directory = this.directory(key);
     mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const path = join(directory, this.writer + '.yjs');
-    writeFileSync(path + '.tmp', Y.encodeStateAsUpdate(doc), {
+    const path = join(directory, this.writer + ".yjs");
+    writeFileSync(path + ".tmp", Y.encodeStateAsUpdate(doc), {
       mode: 0o600,
     });
-    renameSync(path + '.tmp', path);
-    const index = join(directory, 'doc.json');
+    renameSync(path + ".tmp", path);
+    const index = join(directory, "doc.json");
     if (filename && !existsSync(index)) {
-      const temporary = join(directory, this.writer + '.json.tmp');
+      const temporary = join(directory, this.writer + ".json.tmp");
       writeFileSync(
         temporary,
         JSON.stringify({ server: key.server, id: key.documentId, filename }),
@@ -60,12 +60,10 @@ export class DraftStore {
     if (!existsSync(this.root)) return [];
     return readdirSync(this.root, { withFileTypes: true }).flatMap((entry) => {
       if (!entry.isDirectory()) return [];
-      const index = join(this.root, entry.name, 'doc.json');
+      const index = join(this.root, entry.name, "doc.json");
       if (!existsSync(index)) return [];
-      const doc = JSON.parse(readFileSync(index, 'utf8'));
-      return doc.server === server &&
-        typeof doc.id === 'string' &&
-        typeof doc.filename === 'string'
+      const doc = JSON.parse(readFileSync(index, "utf8"));
+      return doc.server === server && typeof doc.id === "string" && typeof doc.filename === "string"
         ? [{ key: { server, documentId: doc.id }, filename: doc.filename }]
         : [];
     });
@@ -74,16 +72,14 @@ export class DraftStore {
   read(key: DocumentKey) {
     const doc = new Y.Doc();
     try {
-      if (this.restore(key, doc)) return doc.getText('content').toString();
+      if (this.restore(key, doc)) return doc.getText("content").toString();
     } finally {
       doc.destroy();
     }
   }
 
   private directory(identity: DocumentKey) {
-    const key = createHash('sha256')
-      .update(documentKeyString(identity))
-      .digest('hex');
+    const key = createHash("sha256").update(documentKeyString(identity)).digest("hex");
     return join(this.root, key);
   }
 }
@@ -100,17 +96,14 @@ export class SessionDraft {
     private readonly session: DocumentSession,
     private readonly filename: string,
     private readonly onAvailable: () => void,
-    private readonly report: (
-      error: unknown,
-      operation: 'restore' | 'save',
-    ) => void,
+    private readonly report: (error: unknown, operation: "restore" | "save") => void,
   ) {
     try {
       this.available = store.restore(key, session.doc);
     } catch (error) {
-      this.report(error, 'restore');
+      this.report(error, "restore");
     }
-    session.doc.on('update', this.schedule);
+    session.doc.on("update", this.schedule);
   }
 
   private readonly schedule = (_update: Uint8Array, origin: unknown) => {
@@ -126,7 +119,7 @@ export class SessionDraft {
     try {
       this.store.save(this.key, this.session.doc, this.filename);
     } catch (error) {
-      if (!this.failed) this.report(error, 'save');
+      if (!this.failed) this.report(error, "save");
       this.failed = true;
       return;
     }
@@ -138,7 +131,7 @@ export class SessionDraft {
   }
 
   dispose() {
-    this.session.doc.off('update', this.schedule);
+    this.session.doc.off("update", this.schedule);
     this.flush();
   }
 }

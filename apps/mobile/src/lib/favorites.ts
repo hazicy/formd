@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const FAVORITES_STORAGE_KEY = 'formd.favorite-doc-ids';
+const FAVORITES_STORAGE_KEY = "formd.favorite-doc-ids";
 
 export async function loadFavoriteIds(): Promise<string[]> {
   try {
@@ -8,7 +8,7 @@ export async function loadFavoriteIds(): Promise<string[]> {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === 'string');
+    return parsed.filter((item): item is string => typeof item === "string");
   } catch {
     return [];
   }

@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import * as vscode from "vscode";
 
 export interface DocumentKey {
   server: string;
@@ -11,19 +11,19 @@ export function documentKeyString({ server, documentId }: DocumentKey) {
 
 export function documentUri(key: DocumentKey, filename: string) {
   return vscode.Uri.from({
-    scheme: 'formd',
-    authority: Buffer.from(key.server).toString('hex'),
+    scheme: "formd",
+    authority: Buffer.from(key.server).toString("hex"),
     path: `/${key.documentId}/${filename}`,
   });
 }
 
 export function keyFromUri(uri: vscode.Uri): DocumentKey | undefined {
-  const [, documentId] = uri.path.split('/');
-  const server = Buffer.from(uri.authority, 'hex').toString();
+  const [, documentId] = uri.path.split("/");
+  const server = Buffer.from(uri.authority, "hex").toString();
   if (
-    uri.scheme !== 'formd' ||
-    !/^[a-zA-Z0-9_-]+$/.test(documentId ?? '') ||
-    Buffer.from(server).toString('hex') !== uri.authority ||
+    uri.scheme !== "formd" ||
+    !/^[a-zA-Z0-9_-]+$/.test(documentId ?? "") ||
+    Buffer.from(server).toString("hex") !== uri.authority ||
     !/^https?:\/\//.test(server)
   ) {
     return undefined;

@@ -1,28 +1,21 @@
-import { MAX_COMMENT_LENGTH } from '@formd/client';
-import { AtSign, Send } from 'lucide-react-native';
-import { useRef, type ComponentRef } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Avatar, colors, radius } from '../../../components/ui';
+import { MAX_COMMENT_LENGTH } from "@formd/client";
+import { AtSign, Send } from "lucide-react-native";
+import { useRef, type ComponentRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Avatar, colors, radius } from "../../../components/ui";
 import {
   applyMentionSelection,
   extractMentionQuery,
   filterMentionCandidates,
   insertMentionTrigger,
-} from '../mentions';
+} from "../mentions";
 
 export function CommentComposer({
   value,
   onChangeText,
   onSubmit,
   mentionCandidates,
-  placeholder = '写回复…',
+  placeholder = "写回复…",
   autoFocus = false,
   compact = false,
 }: {
@@ -62,10 +55,7 @@ export function CommentComposer({
             <Pressable
               key={name}
               onPress={() => onChangeText(applyMentionSelection(value, name))}
-              style={({ pressed }) => [
-                styles.mentionChip,
-                pressed && styles.pressedSurface,
-              ]}
+              style={({ pressed }) => [styles.mentionChip, pressed && styles.pressedSurface]}
             >
               <Avatar name={name} size={18} />
               <Text style={styles.mentionChipText}>{name}</Text>
@@ -94,10 +84,7 @@ export function CommentComposer({
               accessibilityLabel="提及协作者"
               hitSlop={6}
               onPress={handleInsertMention}
-              style={({ pressed }) => [
-                styles.atBtn,
-                pressed && styles.pressedSurface,
-              ]}
+              style={({ pressed }) => [styles.atBtn, pressed && styles.pressedSurface]}
             >
               <AtSign size={15} color={colors.textMuted} strokeWidth={2} />
             </Pressable>
@@ -116,11 +103,7 @@ export function CommentComposer({
             pressed && canSend && styles.pressedFade,
           ]}
         >
-          <Send
-            size={compact ? 14 : 15}
-            color="#FFFFFF"
-            strokeWidth={2.2}
-          />
+          <Send size={compact ? 14 : 15} color="#FFFFFF" strokeWidth={2.2} />
         </Pressable>
       </View>
 
@@ -149,14 +132,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   mentionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingBottom: 6,
   },
   mentionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
     backgroundColor: colors.bg,
     borderWidth: 1,
@@ -168,18 +151,18 @@ const styles = StyleSheet.create({
   },
   mentionChipText: {
     fontSize: 12.5,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.text,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     gap: 8,
   },
   inputBox: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.inputBorder,
@@ -206,8 +189,8 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 1,
   },
   sendBtn: {
@@ -215,8 +198,8 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 1,
   },
   sendBtnCompact: {
@@ -231,7 +214,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 11,
     color: colors.warning,
-    textAlign: 'right',
+    textAlign: "right",
   },
   pressedSurface: {
     backgroundColor: colors.surfaceStrong,

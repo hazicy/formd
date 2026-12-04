@@ -1,19 +1,12 @@
-import { type Folder } from '@formd/shared';
-import { Clock, Files, FolderPlus, Home, Plus } from 'lucide-react-native';
-import { useState, type ReactElement } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { styles } from './libraryStyles';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  colors,
-} from './ui';
-import { useWorkspace } from '../lib/workspace';
-import { type LibraryTab } from '../lib/navigation';
+import { type Folder } from "@formd/shared";
+import { Clock, Files, FolderPlus, Home, Plus } from "lucide-react-native";
+import { useState, type ReactElement } from "react";
+import { Pressable, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { styles } from "./libraryStyles";
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, colors } from "./ui";
+import { useWorkspace } from "../lib/workspace";
+import { type LibraryTab } from "../lib/navigation";
 
 export function LibraryDock({
   active,
@@ -30,20 +23,17 @@ export function LibraryDock({
   const dockBottom = Math.max(insets.bottom, 12) + 8;
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.dockWrap, { bottom: dockBottom }]}
-    >
+    <View pointerEvents="box-none" style={[styles.dockWrap, { bottom: dockBottom }]}>
       <View style={styles.dockNavPill}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="首页"
-          onPress={() => onTab('home')}
-          style={[styles.dockTab, active === 'home' && styles.dockTabActive]}
+          onPress={() => onTab("home")}
+          style={[styles.dockTab, active === "home" && styles.dockTabActive]}
         >
           <Home
             size={20}
-            color={active === 'home' ? colors.accent : colors.brandMuted}
+            color={active === "home" ? colors.accent : colors.brandMuted}
             strokeWidth={1.9}
           />
         </Pressable>
@@ -51,12 +41,12 @@ export function LibraryDock({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="所有文档"
-          onPress={() => onTab('all')}
-          style={[styles.dockTab, active === 'all' && styles.dockTabActive]}
+          onPress={() => onTab("all")}
+          style={[styles.dockTab, active === "all" && styles.dockTabActive]}
         >
           <Files
             size={20}
-            color={active === 'all' ? colors.accent : colors.brandMuted}
+            color={active === "all" ? colors.accent : colors.brandMuted}
             strokeWidth={1.9}
           />
         </Pressable>
@@ -64,12 +54,12 @@ export function LibraryDock({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="最近编辑"
-          onPress={() => onTab('recent')}
-          style={[styles.dockTab, active === 'recent' && styles.dockTabActive]}
+          onPress={() => onTab("recent")}
+          style={[styles.dockTab, active === "recent" && styles.dockTabActive]}
         >
           <Clock
             size={20}
-            color={active === 'recent' ? colors.accent : colors.brandMuted}
+            color={active === "recent" ? colors.accent : colors.brandMuted}
             strokeWidth={1.9}
           />
         </Pressable>
@@ -80,10 +70,7 @@ export function LibraryDock({
           accessibilityRole="button"
           accessibilityLabel="新建文件夹"
           onPress={onCreateFolder}
-          style={({ pressed }) => [
-            styles.dockSecondaryBtn,
-            pressed && styles.pressedSurface,
-          ]}
+          style={({ pressed }) => [styles.dockSecondaryBtn, pressed && styles.pressedSurface]}
         >
           <FolderPlus size={19} color={colors.brandMuted} strokeWidth={1.9} />
         </Pressable>
@@ -92,10 +79,7 @@ export function LibraryDock({
           accessibilityRole="button"
           accessibilityLabel="新建文档"
           onPress={onCreate}
-          style={({ pressed }) => [
-            styles.dockPrimaryBtn,
-            pressed && styles.dockPrimaryBtnPressed,
-          ]}
+          style={({ pressed }) => [styles.dockPrimaryBtn, pressed && styles.dockPrimaryBtnPressed]}
         >
           <Plus size={20} color={colors.brandForeground} strokeWidth={2.3} />
         </Pressable>
@@ -111,7 +95,7 @@ export function useCreateFolderDialog(): {
 } {
   const { createFolder } = useWorkspace();
   const [showCreateFolder, setShowCreateFolder] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderName, setNewFolderName] = useState("");
   const [creatingFolder, setCreatingFolder] = useState(false);
 
   async function handleCreateFolder() {
@@ -121,7 +105,7 @@ export function useCreateFolderDialog(): {
     const created: Folder | null = await createFolder(trimmed);
     setCreatingFolder(false);
     if (created) {
-      setNewFolderName('');
+      setNewFolderName("");
       setShowCreateFolder(false);
     }
   }
@@ -132,7 +116,7 @@ export function useCreateFolderDialog(): {
       onOpenChange={(nextOpen) => {
         if (!nextOpen && !creatingFolder) {
           setShowCreateFolder(false);
-          setNewFolderName('');
+          setNewFolderName("");
         }
       }}
     >
@@ -157,12 +141,12 @@ export function useCreateFolderDialog(): {
             disabled={creatingFolder}
             onPress={() => {
               setShowCreateFolder(false);
-              setNewFolderName('');
+              setNewFolderName("");
             }}
           />
           <Button
             variant="primary"
-            label={creatingFolder ? '创建中…' : '创建'}
+            label={creatingFolder ? "创建中…" : "创建"}
             disabled={creatingFolder || !newFolderName.trim()}
             onPress={() => void handleCreateFolder()}
           />

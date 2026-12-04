@@ -1,7 +1,7 @@
-import * as vscode from 'vscode';
-import { DocumentSessions } from '../documents/session-manager.js';
+import * as vscode from "vscode";
+import { DocumentSessions } from "../documents/session-manager.js";
 
-type StatusTone = 'default' | 'warning' | 'error';
+type StatusTone = "default" | "warning" | "error";
 
 interface StatusPresentation {
   text: string;
@@ -13,54 +13,50 @@ interface StatusPresentation {
 
 const connectionStates = (): Record<string, StatusPresentation> => ({
   connecting: {
-    text: vscode.l10n.t('$(sync~spin) Formd Connecting'),
-    description: vscode.l10n.t('Connecting to the collaboration server.'),
-    tone: 'default',
+    text: vscode.l10n.t("$(sync~spin) Formd Connecting"),
+    description: vscode.l10n.t("Connecting to the collaboration server."),
+    tone: "default",
     actions: [
       {
-        label: vscode.l10n.t('Configure Server'),
-        command: 'formd.configureServer',
+        label: vscode.l10n.t("Configure Server"),
+        command: "formd.configureServer",
       },
     ],
   },
   offline: {
-    text: vscode.l10n.t('$(cloud-offline) Formd Offline'),
-    description: vscode.l10n.t(
-      'Waiting to reconnect to the collaboration server.',
-    ),
-    tone: 'warning',
+    text: vscode.l10n.t("$(cloud-offline) Formd Offline"),
+    description: vscode.l10n.t("Waiting to reconnect to the collaboration server."),
+    tone: "warning",
     actions: [
       {
-        label: vscode.l10n.t('Configure Server'),
-        command: 'formd.configureServer',
+        label: vscode.l10n.t("Configure Server"),
+        command: "formd.configureServer",
       },
       {
-        label: vscode.l10n.t('Export Markdown'),
-        command: 'formd.exportMarkdown',
+        label: vscode.l10n.t("Export Markdown"),
+        command: "formd.exportMarkdown",
       },
     ],
   },
   deleted: {
-    text: vscode.l10n.t('$(trash) Formd Document Deleted'),
-    description: vscode.l10n.t('This collaborative document has been deleted.'),
-    tone: 'error',
+    text: vscode.l10n.t("$(trash) Formd Document Deleted"),
+    description: vscode.l10n.t("This collaborative document has been deleted."),
+    tone: "error",
     actions: [
       {
-        label: vscode.l10n.t('Export Markdown'),
-        command: 'formd.exportMarkdown',
+        label: vscode.l10n.t("Export Markdown"),
+        command: "formd.exportMarkdown",
       },
     ],
   },
   error: {
-    text: vscode.l10n.t('$(warning) Formd Sync Error'),
-    description: vscode.l10n.t(
-      'Back up the current text and reopen the document.',
-    ),
-    tone: 'error',
+    text: vscode.l10n.t("$(warning) Formd Sync Error"),
+    description: vscode.l10n.t("Back up the current text and reopen the document."),
+    tone: "error",
     actions: [
       {
-        label: vscode.l10n.t('Export Markdown'),
-        command: 'formd.exportMarkdown',
+        label: vscode.l10n.t("Export Markdown"),
+        command: "formd.exportMarkdown",
       },
     ],
   },
@@ -68,57 +64,50 @@ const connectionStates = (): Record<string, StatusPresentation> => ({
 
 const persistenceStates = (): Record<string, StatusPresentation> => ({
   saving: {
-    text: vscode.l10n.t('$(sync~spin) Formd Saving'),
-    description: vscode.l10n.t('Waiting for the server to confirm persistence.'),
-    tone: 'default',
+    text: vscode.l10n.t("$(sync~spin) Formd Saving"),
+    description: vscode.l10n.t("Waiting for the server to confirm persistence."),
+    tone: "default",
   },
   saved: {
-    text: vscode.l10n.t('$(check) Formd Synced'),
-    description: vscode.l10n.t('The server confirmed your latest changes.'),
-    tone: 'default',
+    text: vscode.l10n.t("$(check) Formd Synced"),
+    description: vscode.l10n.t("The server confirmed your latest changes."),
+    tone: "default",
     actions: [
       {
-        label: vscode.l10n.t('Open in Web'),
-        command: 'formd.openInBrowser',
+        label: vscode.l10n.t("Open in Web"),
+        command: "formd.openInBrowser",
       },
       {
-        label: vscode.l10n.t('Export Markdown'),
-        command: 'formd.exportMarkdown',
+        label: vscode.l10n.t("Export Markdown"),
+        command: "formd.exportMarkdown",
       },
     ],
   },
   failed: {
-    text: vscode.l10n.t('$(warning) Formd Save Failed'),
-    description: vscode.l10n.t(
-      'Click to retry saving your changes to the server.',
-    ),
-    tone: 'error',
-    command: 'formd.retrySync',
+    text: vscode.l10n.t("$(warning) Formd Save Failed"),
+    description: vscode.l10n.t("Click to retry saving your changes to the server."),
+    tone: "error",
+    command: "formd.retrySync",
     actions: [
-      { label: vscode.l10n.t('Retry Sync'), command: 'formd.retrySync' },
+      { label: vscode.l10n.t("Retry Sync"), command: "formd.retrySync" },
       {
-        label: vscode.l10n.t('Export Markdown'),
-        command: 'formd.exportMarkdown',
+        label: vscode.l10n.t("Export Markdown"),
+        command: "formd.exportMarkdown",
       },
     ],
   },
 });
 
-function buildTooltip(
-  state: StatusPresentation,
-  server: string,
-): vscode.MarkdownString {
+function buildTooltip(state: StatusPresentation, server: string): vscode.MarkdownString {
   const md = new vscode.MarkdownString(undefined, true);
   md.isTrusted = true;
   md.appendMarkdown(`**${state.text}**\n\n`);
   md.appendText(state.description);
   md.appendMarkdown(`\n\n$(server) \`${server}\``);
   if (state.actions?.length) {
-    md.appendMarkdown('\n\n---\n\n');
+    md.appendMarkdown("\n\n---\n\n");
     md.appendMarkdown(
-      state.actions
-        .map((action) => `[${action.label}](command:${action.command})`)
-        .join(' · '),
+      state.actions.map((action) => `[${action.label}](command:${action.command})`).join(" · "),
     );
   }
   return md;
@@ -126,40 +115,36 @@ function buildTooltip(
 
 export function createConnectionStatus(sessions: DocumentSessions) {
   const item = vscode.window.createStatusBarItem(
-    'formd.connection',
+    "formd.connection",
     vscode.StatusBarAlignment.Left,
     100,
   );
-  item.name = vscode.l10n.t('Formd Collaboration Connection');
+  item.name = vscode.l10n.t("Formd Collaboration Connection");
   function update() {
     const uri = vscode.window.activeTextEditor?.document.uri;
-    const entry = uri?.scheme === 'formd' ? sessions.getByUri(uri) : undefined;
+    const entry = uri?.scheme === "formd" ? sessions.getByUri(uri) : undefined;
     if (!entry) {
       item.hide();
       return;
     }
     const { status, persistenceStatus } = entry.session;
     let state: StatusPresentation =
-      status === 'connected'
-        ? persistenceStates()[persistenceStatus]
-        : connectionStates()[status];
-    if (status === 'offline' && entry.draft.available) {
+      status === "connected" ? persistenceStates()[persistenceStatus] : connectionStates()[status];
+    if (status === "offline" && entry.draft.available) {
       state = {
         ...state,
-        text: vscode.l10n.t('$(cloud-offline) Formd Offline Draft'),
-        description: vscode.l10n.t(
-          'A local draft is available while waiting to reconnect.',
-        ),
+        text: vscode.l10n.t("$(cloud-offline) Formd Offline Draft"),
+        description: vscode.l10n.t("A local draft is available while waiting to reconnect."),
       };
     }
     item.text = state.text;
     item.tooltip = buildTooltip(state, entry.key.server);
     item.command = state.command;
     item.backgroundColor =
-      state.tone === 'error'
-        ? new vscode.ThemeColor('statusBarItem.errorBackground')
-        : state.tone === 'warning'
-          ? new vscode.ThemeColor('statusBarItem.warningBackground')
+      state.tone === "error"
+        ? new vscode.ThemeColor("statusBarItem.errorBackground")
+        : state.tone === "warning"
+          ? new vscode.ThemeColor("statusBarItem.warningBackground")
           : undefined;
     item.show();
   }

@@ -1,10 +1,10 @@
-import { X } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BottomSheet, colors, radius } from '../../components/ui';
-import { CommentComposer } from './components/CommentComposer';
-import { QuoteBanner } from './components/QuoteBanner';
-import type { CommentDraft } from './types';
+import { X } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BottomSheet, colors, radius } from "../../components/ui";
+import { CommentComposer } from "./components/CommentComposer";
+import { QuoteBanner } from "./components/QuoteBanner";
+import type { CommentDraft } from "./types";
 
 export function NewCommentSheet({
   draft,
@@ -17,10 +17,10 @@ export function NewCommentSheet({
   onClose: () => void;
   onSubmit: (draft: CommentDraft, body: string) => void;
 }) {
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState("");
 
   const handleClose = useCallback(() => {
-    setBody('');
+    setBody("");
     onClose();
   }, [onClose]);
 
@@ -28,21 +28,18 @@ export function NewCommentSheet({
     const trimmed = body.trim();
     if (!draft || !trimmed) return;
     onSubmit(draft, trimmed);
-    setBody('');
+    setBody("");
   }
 
   const header = (
     <View style={styles.header}>
-      <Text style={styles.title}>{draft?.anchor ? '划词评论' : '全文评论'}</Text>
+      <Text style={styles.title}>{draft?.anchor ? "划词评论" : "全文评论"}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="关闭"
         hitSlop={10}
         onPress={handleClose}
-        style={({ pressed }) => [
-          styles.closeBtn,
-          pressed && styles.pressedSurface,
-        ]}
+        style={({ pressed }) => [styles.closeBtn, pressed && styles.pressedSurface]}
       >
         <X size={18} color={colors.textMuted} strokeWidth={2} />
       </Pressable>
@@ -59,7 +56,7 @@ export function NewCommentSheet({
     >
       {draft?.anchor && draft.quote.length > 0 && (
         <View style={styles.quoteContainer}>
-          <QuoteBanner excerpt={{ text: draft.quote, state: 'live' }} />
+          <QuoteBanner excerpt={{ text: draft.quote, state: "live" }} />
         </View>
       )}
 
@@ -80,23 +77,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
   title: {
     fontSize: 15.5,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.text,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressedSurface: {
     backgroundColor: colors.surfaceStrong,

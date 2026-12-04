@@ -1,5 +1,5 @@
-import type { CommentExcerpt, CommentThread } from '@formd/client';
-import type { PresenceUser } from '@formd/shared';
+import type { CommentExcerpt, CommentThread } from "@formd/client";
+import type { PresenceUser } from "@formd/shared";
 import {
   Check,
   ChevronLeft,
@@ -7,24 +7,17 @@ import {
   MessageSquarePlus,
   RotateCcw,
   X,
-} from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { BottomSheet, colors, radius } from '../../components/ui';
-import { CommentComposer } from './components/CommentComposer';
-import { QuoteBanner } from './components/QuoteBanner';
-import { ThreadMessageList } from './components/ThreadMessageList';
-import { ThreadSummaryCard } from './components/ThreadSummaryCard';
-import type { CommentMessageHandlers } from './types';
+} from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { BottomSheet, colors, radius } from "../../components/ui";
+import { CommentComposer } from "./components/CommentComposer";
+import { QuoteBanner } from "./components/QuoteBanner";
+import { ThreadMessageList } from "./components/ThreadMessageList";
+import { ThreadSummaryCard } from "./components/ThreadSummaryCard";
+import type { CommentMessageHandlers } from "./types";
 
-type TabKind = 'open' | 'resolved';
+type TabKind = "open" | "resolved";
 
 export function CommentsSheet({
   visible,
@@ -66,67 +59,52 @@ export function CommentsSheet({
     tab: TabKind;
   } | null>(null);
   const [detailThreadId, setDetailThreadId] = useState<string | null>(null);
-  const [replyDraft, setReplyDraft] = useState('');
+  const [replyDraft, setReplyDraft] = useState("");
   const detailScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const prevVisibleRef = useRef(false);
   useEffect(() => {
     if (visible && !prevVisibleRef.current) {
       setDetailThreadId(initialDetailThreadId);
-      setReplyDraft('');
+      setReplyDraft("");
     }
     prevVisibleRef.current = visible;
   }, [initialDetailThreadId, visible]);
 
-  const openThreads = useMemo(
-    () => threads.filter((t) => !t.resolved),
-    [threads],
-  );
-  const resolvedThreads = useMemo(
-    () => threads.filter((t) => t.resolved),
-    [threads],
-  );
+  const openThreads = useMemo(() => threads.filter((t) => !t.resolved), [threads]);
+  const resolvedThreads = useMemo(() => threads.filter((t) => t.resolved), [threads]);
 
   const detailThread = useMemo(
-    () =>
-      detailThreadId
-        ? (threads.find((t) => t.id === detailThreadId) ?? null)
-        : null,
+    () => (detailThreadId ? (threads.find((t) => t.id === detailThreadId) ?? null) : null),
     [detailThreadId, threads],
   );
 
   const activeThreadTab: TabKind = useMemo(() => {
-    if (!activeThreadId) return 'open';
+    if (!activeThreadId) return "open";
     const target = threads.find((t) => t.id === activeThreadId);
-    return target?.resolved ? 'resolved' : 'open';
+    return target?.resolved ? "resolved" : "open";
   }, [activeThreadId, threads]);
 
   const tab: TabKind =
-    manualTab && manualTab.forThread === activeThreadId
-      ? manualTab.tab
-      : activeThreadTab;
+    manualTab && manualTab.forThread === activeThreadId ? manualTab.tab : activeThreadTab;
 
   const visibleThreads = useMemo(() => {
-    const base = tab === 'open' ? openThreads : resolvedThreads;
+    const base = tab === "open" ? openThreads : resolvedThreads;
     if (!activeThreadId) return base;
     const activeIndex = base.findIndex((t) => t.id === activeThreadId);
     if (activeIndex <= 0) return base;
-    return [
-      base[activeIndex],
-      ...base.slice(0, activeIndex),
-      ...base.slice(activeIndex + 1),
-    ];
+    return [base[activeIndex], ...base.slice(0, activeIndex), ...base.slice(activeIndex + 1)];
   }, [activeThreadId, openThreads, resolvedThreads, tab]);
 
   function openDetail(thread: CommentThread) {
     setDetailThreadId(thread.id);
-    setReplyDraft('');
+    setReplyDraft("");
     onSelectThread(thread.id);
   }
 
   function backToList() {
     setDetailThreadId(null);
-    setReplyDraft('');
+    setReplyDraft("");
   }
 
   function submitReply(threadId: string) {
@@ -134,12 +112,12 @@ export function CommentsSheet({
     if (!trimmed) return;
     try {
       onReply(threadId, trimmed);
-      setReplyDraft('');
+      setReplyDraft("");
       requestAnimationFrame(() => {
         detailScrollRef.current?.scrollToEnd({ animated: true });
       });
     } catch (err) {
-      Alert.alert('回复失败', String(err));
+      Alert.alert("回复失败", String(err));
     }
   }
 
@@ -149,10 +127,7 @@ export function CommentsSheet({
         accessibilityRole="button"
         accessibilityLabel="返回评论列表"
         onPress={backToList}
-        style={({ pressed }) => [
-          styles.backBtn,
-          pressed && styles.pressedSurface,
-        ]}
+        style={({ pressed }) => [styles.backBtn, pressed && styles.pressedSurface]}
       >
         <ChevronLeft size={18} color={colors.brand} strokeWidth={2.2} />
         <Text style={styles.backBtnText}>全部评论</Text>
@@ -162,12 +137,8 @@ export function CommentsSheet({
         {editable && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-              detailThread.resolved ? '重新打开评论' : '标记为已解决'
-            }
-            onPress={() =>
-              onSetResolved(detailThread.id, !detailThread.resolved)
-            }
+            accessibilityLabel={detailThread.resolved ? "重新打开评论" : "标记为已解决"}
+            onPress={() => onSetResolved(detailThread.id, !detailThread.resolved)}
             style={({ pressed }) => [
               styles.resolvePill,
               detailThread.resolved && styles.reopenPill,
@@ -193,10 +164,7 @@ export function CommentsSheet({
           accessibilityLabel="关闭评论"
           hitSlop={10}
           onPress={onClose}
-          style={({ pressed }) => [
-            styles.closeBtn,
-            pressed && styles.pressedSurface,
-          ]}
+          style={({ pressed }) => [styles.closeBtn, pressed && styles.pressedSurface]}
         >
           <X size={18} color={colors.textMuted} strokeWidth={2} />
         </Pressable>
@@ -206,24 +174,18 @@ export function CommentsSheet({
     <View style={styles.header}>
       <View style={styles.tabs}>
         <Pressable
-          onPress={() =>
-            setManualTab({ forThread: activeThreadId, tab: 'open' })
-          }
-          style={[styles.tab, tab === 'open' && styles.tabActive]}
+          onPress={() => setManualTab({ forThread: activeThreadId, tab: "open" })}
+          style={[styles.tab, tab === "open" && styles.tabActive]}
         >
-          <Text style={[styles.tabText, tab === 'open' && styles.tabTextActive]}>
+          <Text style={[styles.tabText, tab === "open" && styles.tabTextActive]}>
             未解决 ({openThreads.length})
           </Text>
         </Pressable>
         <Pressable
-          onPress={() =>
-            setManualTab({ forThread: activeThreadId, tab: 'resolved' })
-          }
-          style={[styles.tab, tab === 'resolved' && styles.tabActive]}
+          onPress={() => setManualTab({ forThread: activeThreadId, tab: "resolved" })}
+          style={[styles.tab, tab === "resolved" && styles.tabActive]}
         >
-          <Text
-            style={[styles.tabText, tab === 'resolved' && styles.tabTextActive]}
-          >
+          <Text style={[styles.tabText, tab === "resolved" && styles.tabTextActive]}>
             已解决 ({resolvedThreads.length})
           </Text>
         </Pressable>
@@ -235,10 +197,7 @@ export function CommentsSheet({
             accessibilityRole="button"
             accessibilityLabel="添加全文评论"
             onPress={onNewDocumentComment}
-            style={({ pressed }) => [
-              styles.newDocBtn,
-              pressed && styles.pressedSurface,
-            ]}
+            style={({ pressed }) => [styles.newDocBtn, pressed && styles.pressedSurface]}
           >
             <MessageSquarePlus size={15} color={colors.brand} strokeWidth={2} />
             <Text style={styles.newDocBtnText}>新建</Text>
@@ -249,10 +208,7 @@ export function CommentsSheet({
           accessibilityLabel="关闭评论"
           hitSlop={10}
           onPress={onClose}
-          style={({ pressed }) => [
-            styles.closeBtn,
-            pressed && styles.pressedSurface,
-          ]}
+          style={({ pressed }) => [styles.closeBtn, pressed && styles.pressedSurface]}
         >
           <X size={18} color={colors.textMuted} strokeWidth={2} />
         </Pressable>
@@ -275,7 +231,7 @@ export function CommentsSheet({
             <QuoteBanner
               excerpt={getExcerpt(detailThread)}
               onPress={
-                getExcerpt(detailThread).state === 'live'
+                getExcerpt(detailThread).state === "live"
                   ? () => onLocateThread(detailThread)
                   : undefined
               }
@@ -331,19 +287,15 @@ export function CommentsSheet({
           {visibleThreads.length === 0 ? (
             <View style={styles.emptyWrap}>
               <View style={styles.emptyIconWrap}>
-                <MessageSquare
-                  size={22}
-                  color={colors.textFooter}
-                  strokeWidth={1.8}
-                />
+                <MessageSquare size={22} color={colors.textFooter} strokeWidth={1.8} />
               </View>
               <Text style={styles.emptyTitle}>
-                {tab === 'open' ? '暂无未解决的评论' : '暂无已解决的评论'}
+                {tab === "open" ? "暂无未解决的评论" : "暂无已解决的评论"}
               </Text>
               <Text style={styles.emptySubtitle}>
-                {tab === 'open'
-                  ? '在正文中选中文字后点击「评论」，或点击右上角「新建」发起全文讨论。'
-                  : '标记为已解决的讨论会归档在这里。'}
+                {tab === "open"
+                  ? "在正文中选中文字后点击「评论」，或点击右上角「新建」发起全文讨论。"
+                  : "标记为已解决的讨论会归档在这里。"}
               </Text>
             </View>
           ) : (
@@ -362,12 +314,8 @@ export function CommentsSheet({
                     onSelectThread(thread.id);
                     onLocateThread(thread);
                   }}
-                  onToggleResolved={() =>
-                    onSetResolved(thread.id, !thread.resolved)
-                  }
-                  onToggleRootReaction={(emoji) =>
-                    onToggleReaction(thread.id, root, emoji)
-                  }
+                  onToggleResolved={() => onSetResolved(thread.id, !thread.resolved)}
+                  onToggleRootReaction={(emoji) => onToggleReaction(thread.id, root, emoji)}
                 />
               );
             })
@@ -380,20 +328,20 @@ export function CommentsSheet({
 
 const styles = StyleSheet.create({
   sheet: {
-    height: '82%',
+    height: "82%",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
   tabs: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 3,
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
@@ -409,16 +357,16 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 12.5,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMuted,
   },
   tabTextActive: {
     color: colors.text,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 2,
     paddingHorizontal: 8,
     paddingVertical: 6,
@@ -427,17 +375,17 @@ const styles = StyleSheet.create({
   },
   backBtnText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.brand,
   },
   headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   newDocBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -446,21 +394,21 @@ const styles = StyleSheet.create({
   },
   newDocBtnText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.brand,
   },
   resolvePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: radius.pill,
-    backgroundColor: '#EAF4EE',
+    backgroundColor: "#EAF4EE",
   },
   resolvePillText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.success,
   },
   reopenPill: {
@@ -468,15 +416,15 @@ const styles = StyleSheet.create({
   },
   reopenPillText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.brand,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressedSurface: {
     backgroundColor: colors.surfaceStrong,
@@ -506,7 +454,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   emptyWrap: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 56,
     paddingHorizontal: 32,
     gap: 8,
@@ -516,25 +464,25 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 23,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 4,
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   emptySubtitle: {
     fontSize: 13,
     color: colors.textMeta,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 20,
   },
   resolvedFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: colors.bg,
@@ -546,8 +494,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   reopenFooterBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -556,7 +504,7 @@ const styles = StyleSheet.create({
   },
   reopenFooterText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.brand,
   },
 });

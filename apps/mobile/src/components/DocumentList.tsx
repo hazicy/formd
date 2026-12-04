@@ -1,18 +1,12 @@
-import { type DocumentMeta, type Folder } from '@formd/shared';
-import { FileText, Star } from 'lucide-react-native';
-import { type ReactElement } from 'react';
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { colors, radius } from './ui';
+import { type DocumentMeta, type Folder } from "@formd/shared";
+import { FileText, Star } from "lucide-react-native";
+import { type ReactElement } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, radius } from "./ui";
 
 export function formatUpdatedAt(iso: string) {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) return "";
   const now = new Date();
   const sameDay =
     date.getFullYear() === now.getFullYear() &&
@@ -20,13 +14,13 @@ export function formatUpdatedAt(iso: string) {
     date.getDate() === now.getDate();
   if (sameDay) {
     return `今天 ${date.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
+      hour: "2-digit",
+      minute: "2-digit",
     })}`;
   }
   return date.toLocaleDateString([], {
-    month: 'short',
-    day: 'numeric',
+    month: "short",
+    day: "numeric",
   });
 }
 
@@ -35,8 +29,8 @@ export function DocumentList({
   folderNameById,
   favoriteIds,
   loading,
-  emptyTitle = '还没有文档',
-  emptySubtitle = '点击右下角「+」，开始写下第一页。',
+  emptyTitle = "还没有文档",
+  emptySubtitle = "点击右下角「+」，开始写下第一页。",
   listHeader,
   onRefresh,
   onOpen,
@@ -74,9 +68,7 @@ export function DocumentList({
       }
       renderItem={({ item }) => {
         const isFav = favoriteIds?.has(item.id) ?? false;
-        const folderName = item.folderId
-          ? folderNameById?.get(item.folderId)
-          : undefined;
+        const folderName = item.folderId ? folderNameById?.get(item.folderId) : undefined;
         const updatedLabel = formatUpdatedAt(item.updatedAt);
 
         return (
@@ -89,7 +81,7 @@ export function DocumentList({
             </View>
             <View style={styles.body}>
               <Text style={styles.title} numberOfLines={1}>
-                {item.title || '无标题文档'}
+                {item.title || "无标题文档"}
               </Text>
               <Text style={styles.meta} numberOfLines={1}>
                 {folderName ? `${updatedLabel} · ${folderName}` : updatedLabel}
@@ -98,18 +90,15 @@ export function DocumentList({
             {onToggleFavorite && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={isFav ? '取消收藏' : '收藏文档'}
+                accessibilityLabel={isFav ? "取消收藏" : "收藏文档"}
                 hitSlop={10}
                 onPress={() => onToggleFavorite(item.id)}
-                style={({ pressed }) => [
-                  styles.starBtn,
-                  pressed && styles.starBtnPressed,
-                ]}
+                style={({ pressed }) => [styles.starBtn, pressed && styles.starBtnPressed]}
               >
                 <Star
                   size={16}
                   color={isFav ? colors.star : colors.textFooter}
-                  fill={isFav ? colors.star : 'transparent'}
+                  fill={isFav ? colors.star : "transparent"}
                   strokeWidth={1.8}
                 />
               </Pressable>
@@ -134,12 +123,12 @@ const styles = StyleSheet.create({
     paddingBottom: 116,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     paddingHorizontal: 20,
     paddingVertical: 13,
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
   },
   rowPressed: {
     backgroundColor: colors.surface,
@@ -155,8 +144,8 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: radius.sm,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   body: {
     flex: 1,
@@ -164,7 +153,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textCard,
   },
   meta: {
@@ -179,7 +168,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceStrong,
   },
   emptyWrap: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 56,
     paddingHorizontal: 32,
     gap: 8,
@@ -189,19 +178,19 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 4,
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   emptySubtitle: {
     fontSize: 13,
     color: colors.textMeta,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 19,
   },
 });

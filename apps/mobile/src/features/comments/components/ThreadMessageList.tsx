@@ -1,15 +1,11 @@
-import {
-  isOwnCommentMessage,
-  type CommentMessage,
-  type CommentThread,
-} from '@formd/client';
-import type { PresenceUser } from '@formd/shared';
-import { useState, type ComponentRef, type RefObject } from 'react';
-import { ScrollView, type ViewStyle } from 'react-native';
-import type { CommentMessageHandlers } from '../types';
-import { useMessageEditing } from '../useMessageEditing';
-import { CommentMessageRow } from './CommentMessageRow';
-import { MessageActionSheet } from './MessageActionSheet';
+import { isOwnCommentMessage, type CommentMessage, type CommentThread } from "@formd/client";
+import type { PresenceUser } from "@formd/shared";
+import { useState, type ComponentRef, type RefObject } from "react";
+import { ScrollView, type ViewStyle } from "react-native";
+import type { CommentMessageHandlers } from "../types";
+import { useMessageEditing } from "../useMessageEditing";
+import { CommentMessageRow } from "./CommentMessageRow";
+import { MessageActionSheet } from "./MessageActionSheet";
 
 export function ThreadMessageList({
   thread,
@@ -31,14 +27,9 @@ export function ThreadMessageList({
   contentContainerStyle?: ViewStyle;
 } & CommentMessageHandlers) {
   const [actionTarget, setActionTarget] = useState<CommentMessage | null>(null);
-  const {
-    editing,
-    startEdit,
-    updateBody,
-    cancelEdit,
-    saveEdit,
-    confirmDelete,
-  } = useMessageEditing({ onEditMessage, onDeleteMessage });
+  const { editing, startEdit, updateBody, cancelEdit, saveEdit, confirmDelete } = useMessageEditing(
+    { onEditMessage, onDeleteMessage },
+  );
 
   return (
     <>
@@ -50,8 +41,7 @@ export function ThreadMessageList({
         showsVerticalScrollIndicator={false}
       >
         {thread.messages.map((msg, idx) => {
-          const isEditingThis =
-            editing?.threadId === thread.id && editing.message === msg;
+          const isEditingThis = editing?.threadId === thread.id && editing.message === msg;
           return (
             <CommentMessageRow
               key={`${msg.createdAt}-${idx}`}
@@ -65,9 +55,7 @@ export function ThreadMessageList({
               onChangeEditBody={updateBody}
               onCancelEdit={cancelEdit}
               onSaveEdit={saveEdit}
-              onToggleReaction={(emoji) =>
-                onToggleReaction(thread.id, msg, emoji)
-              }
+              onToggleReaction={(emoji) => onToggleReaction(thread.id, msg, emoji)}
             />
           );
         })}
@@ -82,8 +70,8 @@ export function ThreadMessageList({
           Boolean(user) &&
           isOwnCommentMessage(actionTarget!, user!.id)
         }
-        authorName={actionTarget?.author ?? ''}
-        preview={actionTarget?.body ?? ''}
+        authorName={actionTarget?.author ?? ""}
+        preview={actionTarget?.body ?? ""}
         reactions={actionTarget ? getReactions(thread.id, actionTarget) : []}
         onClose={() => setActionTarget(null)}
         onToggleReaction={(emoji) => {

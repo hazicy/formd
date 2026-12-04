@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "warn"
+  },
+  "ignorePatterns": ["dist/**", ".expo/**", "test-results/**", "playwright-report/**", ".tmp/**"]
+}

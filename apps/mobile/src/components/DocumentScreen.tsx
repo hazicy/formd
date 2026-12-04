@@ -1,22 +1,15 @@
-import { type DocumentMeta } from '@formd/shared';
-import { useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { ChevronLeft } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  AppState,
-  KeyboardAvoidingView,
-  Share,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { DocumentEditor } from '../features/editor';
-import { goBack } from '../lib/navigation';
-import { useWorkspace } from '../lib/workspace';
-import { styles } from './libraryStyles';
-import { Button, colors } from './ui';
+import { type DocumentMeta } from "@formd/shared";
+import { useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { ChevronLeft } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, AppState, KeyboardAvoidingView, Share, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { DocumentEditor } from "../features/editor";
+import { goBack } from "../lib/navigation";
+import { useWorkspace } from "../lib/workspace";
+import { styles } from "./libraryStyles";
+import { Button, colors } from "./ui";
 
 export default function DocumentScreen() {
   const { id, threadId } = useLocalSearchParams<{
@@ -42,15 +35,12 @@ export default function DocumentScreen() {
   const doc = found ?? (lastDoc?.id === id ? lastDoc : null);
 
   const [title, setTitle] = useState<string | undefined>();
-  const contentGetterRef = useRef<() => string>(() => '');
+  const contentGetterRef = useRef<() => string>(() => "");
 
   // Always-fresh view of what needs saving, readable from stable listeners.
   const pendingRef = useRef<{ id: string; title: string } | null>(null);
   const deletedRef = useRef(false);
-  const pending =
-    doc && title !== undefined && title !== doc.title
-      ? { id: doc.id, title }
-      : null;
+  const pending = doc && title !== undefined && title !== doc.title ? { id: doc.id, title } : null;
   const pendingId = pending?.id;
   const pendingTitle = pending?.title;
   useEffect(() => {
@@ -77,19 +67,19 @@ export default function DocumentScreen() {
   useEffect(() => () => saveTitleRef.current(), []);
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') saveTitleRef.current();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") saveTitleRef.current();
     });
     return () => sub.remove();
   }, []);
 
   function remove() {
     if (!doc) return;
-    Alert.alert('删除文档', '删除后无法恢复，是否继续？', [
-      { text: '取消', style: 'cancel' },
+    Alert.alert("删除文档", "删除后无法恢复，是否继续？", [
+      { text: "取消", style: "cancel" },
       {
-        text: '删除',
-        style: 'destructive',
+        text: "删除",
+        style: "destructive",
         onPress: () => {
           deletedRef.current = true;
           void deleteDocument(doc.id).then((ok) => {
@@ -111,15 +101,13 @@ export default function DocumentScreen() {
             variant="subtle"
             accessibilityLabel="返回"
             hitSlop={8}
-            icon={
-              <ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />
-            }
+            icon={<ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />}
             onPress={goBack}
           />
           <Text style={styles.missingTitle}>文档</Text>
         </View>
         <Text style={styles.missingBody}>
-          {loading ? '正在加载文档…' : '文档不存在或连接失败，请返回列表重试。'}
+          {loading ? "正在加载文档…" : "文档不存在或连接失败，请返回列表重试。"}
         </Text>
       </SafeAreaView>
     );

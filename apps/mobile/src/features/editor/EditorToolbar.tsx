@@ -11,20 +11,14 @@ import {
   MessageSquarePlus,
   Strikethrough,
   Underline,
-} from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { StyleState } from 'react-native-enriched-markdown';
-import { Button, colors, radius } from '../../components/ui';
+} from "lucide-react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { StyleState } from "react-native-enriched-markdown";
+import { Button, colors, radius } from "../../components/ui";
 
 const ICON_SIZE = 17;
 
-function HeadingIcon({
-  active,
-  level,
-}: {
-  active: boolean;
-  level: number;
-}) {
+function HeadingIcon({ active, level }: { active: boolean; level: number }) {
   const color = active ? colors.brand : colors.brandMuted;
   if (!active) return <Heading size={ICON_SIZE} color={color} strokeWidth={2} />;
   if (level === 1) return <Heading1 size={ICON_SIZE} color={color} strokeWidth={2.2} />;
@@ -61,8 +55,7 @@ export function EditorToolbar({
   onToggleOrderedList: () => void;
   onToggleLink: () => void;
 }) {
-  const iconColor = (active: boolean) =>
-    active ? colors.brand : colors.brandMuted;
+  const iconColor = (active: boolean) => (active ? colors.brand : colors.brandMuted);
 
   return (
     <View style={styles.bar}>
@@ -85,11 +78,7 @@ export function EditorToolbar({
                 pressed && styles.commentPillPressed,
               ]}
             >
-              <MessageSquarePlus
-                size={15}
-                color={colors.warning}
-                strokeWidth={2.2}
-              />
+              <MessageSquarePlus size={15} color={colors.warning} strokeWidth={2.2} />
               <Text style={styles.commentPillText}>评论</Text>
             </Pressable>
           ) : (
@@ -98,32 +87,25 @@ export function EditorToolbar({
               disabled={disabled}
               accessibilityLabel="添加评论"
               icon={
-                <MessageSquarePlus
-                  size={ICON_SIZE}
-                  color={colors.brandMuted}
-                  strokeWidth={2}
-                />
+                <MessageSquarePlus size={ICON_SIZE} color={colors.brandMuted} strokeWidth={2} />
               }
               onPress={onComment}
             />
           ))}
         <Button
           size="sm"
-          variant={styleState.heading.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.heading.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="标题"
           accessibilityState={{ selected: styleState.heading.isActive }}
           icon={
-            <HeadingIcon
-              active={styleState.heading.isActive}
-              level={styleState.heading.level}
-            />
+            <HeadingIcon active={styleState.heading.isActive} level={styleState.heading.level} />
           }
           onPress={onToggleHeading}
         />
         <Button
           size="sm"
-          variant={styleState.bold.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.bold.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="粗体"
           accessibilityState={{ selected: styleState.bold.isActive }}
@@ -138,7 +120,7 @@ export function EditorToolbar({
         />
         <Button
           size="sm"
-          variant={styleState.italic.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.italic.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="斜体"
           accessibilityState={{ selected: styleState.italic.isActive }}
@@ -153,7 +135,7 @@ export function EditorToolbar({
         />
         <Button
           size="sm"
-          variant={styleState.underline.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.underline.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="下划线"
           accessibilityState={{ selected: styleState.underline.isActive }}
@@ -168,7 +150,7 @@ export function EditorToolbar({
         />
         <Button
           size="sm"
-          variant={styleState.strikethrough.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.strikethrough.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="删除线"
           accessibilityState={{ selected: styleState.strikethrough.isActive }}
@@ -183,7 +165,7 @@ export function EditorToolbar({
         />
         <Button
           size="sm"
-          variant={styleState.unorderedList.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.unorderedList.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="无序列表"
           accessibilityState={{ selected: styleState.unorderedList.isActive }}
@@ -198,7 +180,7 @@ export function EditorToolbar({
         />
         <Button
           size="sm"
-          variant={styleState.orderedList.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.orderedList.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="有序列表"
           accessibilityState={{ selected: styleState.orderedList.isActive }}
@@ -213,7 +195,7 @@ export function EditorToolbar({
         />
         <Button
           size="sm"
-          variant={styleState.link.isActive ? 'subtle' : 'ghost'}
+          variant={styleState.link.isActive ? "subtle" : "ghost"}
           disabled={disabled}
           accessibilityLabel="链接"
           accessibilityState={{ selected: styleState.link.isActive }}
@@ -236,16 +218,16 @@ export function EditorToolbar({
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     backgroundColor: colors.bg,
     paddingRight: 12,
   },
   content: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 10,
     paddingVertical: 7,
     gap: 4,
@@ -259,19 +241,19 @@ const styles = StyleSheet.create({
   },
   counterText: {
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMeta,
   },
   commentPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.warningBg,
     borderWidth: 1,
-    borderColor: '#EBD7B2',
+    borderColor: "#EBD7B2",
     marginRight: 4,
   },
   commentPillDisabled: {
@@ -282,7 +264,7 @@ const styles = StyleSheet.create({
   },
   commentPillText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.warning,
   },
 });

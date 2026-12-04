@@ -1,7 +1,7 @@
-import { PRESENCE_COLORS } from '@formd/shared';
-import { StyleSheet, Text, View } from 'react-native';
-import { getAvatarInitial } from '../../lib/profile';
-import { colors } from './tokens';
+import { PRESENCE_COLORS } from "@formd/shared";
+import { StyleSheet, Text, View } from "react-native";
+import { getAvatarInitial } from "../../lib/profile";
+import { colors } from "./tokens";
 
 export function colorForName(name: string): string {
   let hash = 0;
@@ -80,20 +80,20 @@ export function AvatarStack({
 
 const styles = StyleSheet.create({
   avatar: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatarText: {
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
   stack: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   stackItem: {
     backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

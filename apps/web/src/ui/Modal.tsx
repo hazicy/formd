@@ -1,6 +1,6 @@
-import { Dialog } from '@base-ui/react/dialog';
-import type { ReactNode } from 'react';
-import styles from './controls.module.css';
+import { Dialog } from "@base-ui/react/dialog";
+import type { ReactNode } from "react";
+import styles from "./controls.module.css";
 
 export const ModalClose = Dialog.Close;
 
@@ -24,11 +24,9 @@ export function Modal({
     >
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.backdrop} />
-        <Dialog.Popup className={styles['dialog-popup']}>
+        <Dialog.Popup className={styles["dialog-popup"]}>
           <Dialog.Title>{title}</Dialog.Title>
-          {description && (
-            <Dialog.Description>{description}</Dialog.Description>
-          )}
+          {description && <Dialog.Description>{description}</Dialog.Description>}
           {children}
         </Dialog.Popup>
       </Dialog.Portal>
@@ -37,5 +35,5 @@ export function Modal({
 }
 
 export function ModalActions({ children }: { children: ReactNode }) {
-  return <div className={styles['dialog-actions']}>{children}</div>;
+  return <div className={styles["dialog-actions"]}>{children}</div>;
 }

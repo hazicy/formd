@@ -1,12 +1,12 @@
-import * as vscode from 'vscode';
+import * as vscode from "vscode";
 import {
   COMMENT_REACTIONS,
   captureCommentAnchor,
   resolveSelection,
   type CommentMessage,
   type DocumentSession,
-} from '@formd/client';
-import type { VscodeBinding } from '@formd/yjs-vscode';
+} from "@formd/client";
+import type { VscodeBinding } from "@formd/yjs-vscode";
 
 interface Entry {
   uri: vscode.Uri;
@@ -24,18 +24,13 @@ const reactionIcons = new Map(
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="19">${emoji}</text></svg>`;
     return [
       emoji,
-      vscode.Uri.parse(
-        `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
-      ),
+      vscode.Uri.parse(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`),
     ] as const;
   }),
 );
 
 export class DocumentComments implements vscode.Disposable {
-  private readonly controller = vscode.comments.createCommentController(
-    'formd',
-    'Formd',
-  );
+  private readonly controller = vscode.comments.createCommentController("formd", "Formd");
   private readonly documents = new Map<
     string,
     {
@@ -52,19 +47,16 @@ export class DocumentComments implements vscode.Disposable {
   >();
   private readonly mentionProvider: vscode.Disposable;
   private readonly activeEditorListener: vscode.Disposable;
-  private activeDocument =
-    vscode.window.activeTextEditor?.document.uri.toString();
+  private activeDocument = vscode.window.activeTextEditor?.document.uri.toString();
   private disposed = false;
 
   constructor(private readonly reactionActor: string) {
-    this.activeEditorListener = vscode.window.onDidChangeActiveTextEditor(
-      (editor) => {
-        if (editor && editor.document.uri.scheme !== 'comment')
-          this.activeDocument = editor.document.uri.toString();
-      },
-    );
+    this.activeEditorListener = vscode.window.onDidChangeActiveTextEditor((editor) => {
+      if (editor && editor.document.uri.scheme !== "comment")
+        this.activeDocument = editor.document.uri.toString();
+    });
     this.mentionProvider = vscode.languages.registerCompletionItemProvider(
-      { scheme: 'comment' },
+      { scheme: "comment" },
       {
         provideCompletionItems: (draft, position) => {
           if (draft.uri.authority !== this.controller.id) return;
@@ -72,12 +64,10 @@ export class DocumentComments implements vscode.Disposable {
             ? this.documents.get(this.activeDocument)?.entry.session
             : undefined;
           if (!session) return;
-          const prefix = draft
-            .lineAt(position.line)
-            .text.slice(0, position.character);
+          const prefix = draft.lineAt(position.line).text.slice(0, position.character);
           const mention = /(?:^|\s)@[^\s@]*$/.exec(prefix);
           if (!mention) return;
-          const start = prefix.lastIndexOf('@');
+          const start = prefix.lastIndexOf("@");
           const names = new Set(
             session.members
               .filter((member) => member.id !== session.connectionId)
@@ -85,25 +75,17 @@ export class DocumentComments implements vscode.Disposable {
               .filter(Boolean),
           );
           return [...names].map((name) => {
-            const item = new vscode.CompletionItem(
-              `@${name}`,
-              vscode.CompletionItemKind.User,
-            );
-            item.range = new vscode.Range(
-              position.line,
-              start,
-              position.line,
-              position.character,
-            );
+            const item = new vscode.CompletionItem(`@${name}`, vscode.CompletionItemKind.User);
+            item.range = new vscode.Range(position.line, start, position.line, position.character);
             item.insertText = `@${name} `;
             return item;
           });
         },
       },
-      '@',
+      "@",
     );
     this.controller.options = {
-      placeHolder: vscode.l10n.t('Write a Formd comment'),
+      placeHolder: vscode.l10n.t("Write a Formd comment"),
     };
     // Register reactions after options: VS Code replaces the controller's feature snapshot.
     this.controller.reactionHandler = async (comment, reaction) => {
@@ -112,8 +94,8 @@ export class DocumentComments implements vscode.Disposable {
       if (
         !target ||
         !entry ||
-        entry.session.status === 'error' ||
-        entry.session.status === 'deleted'
+        entry.session.status === "error" ||
+        entry.session.status === "deleted"
       )
         return;
       entry.session.comments.toggleReaction(
@@ -155,14 +137,13 @@ export class DocumentComments implements vscode.Disposable {
             (document) => document.uri.toString() === uri,
           );
           const binding = entry.binding;
-          if (entry.session.status === 'deleted') {
+          if (entry.session.status === "deleted") {
             this.detach(entry);
             return;
           }
           if (!document || !binding || binding.isFailed) return;
           await binding.flush();
-          if (this.documents.get(uri)?.entry !== entry || document.isClosed)
-            return;
+          if (this.documents.get(uri)?.entry !== entry || document.isClosed) return;
           const records = entry.session.comments.list();
           const visibleIds = new Set(records.map((record) => record.id));
           for (const [id, native] of threads) {
@@ -203,7 +184,7 @@ export class DocumentComments implements vscode.Disposable {
                   mode: vscode.CommentMode.Preview,
                   author: { name: message.author },
                   timestamp: new Date(message.createdAt),
-                  contextValue: 'formd-comment',
+                  contextValue: "formd-comment",
                 };
                 this.commentIds.set(comment, { uri, id: record.id, message });
               }
@@ -217,8 +198,7 @@ export class DocumentComments implements vscode.Disposable {
                 reactions.some(
                   (reaction, i) =>
                     reaction.count !== comment.reactions?.[i]?.count ||
-                    reaction.authorHasReacted !==
-                      comment.reactions?.[i]?.authorHasReacted,
+                    reaction.authorHasReacted !== comment.reactions?.[i]?.authorHasReacted,
                 )
               ) {
                 comment.reactions = reactions.map((reaction) => ({
@@ -236,10 +216,9 @@ export class DocumentComments implements vscode.Disposable {
               ? vscode.CommentThreadState.Resolved
               : vscode.CommentThreadState.Unresolved;
             if (thread.state !== state) thread.state = state;
-            const context = record.resolved ? 'formd-resolved' : 'formd-open';
+            const context = record.resolved ? "formd-resolved" : "formd-open";
             if (thread.contextValue !== context) thread.contextValue = context;
-            if (thread.canReply !== !record.resolved)
-              thread.canReply = !record.resolved;
+            if (thread.canReply !== !record.resolved) thread.canReply = !record.resolved;
           }
         }
       } catch {
@@ -264,8 +243,7 @@ export class DocumentComments implements vscode.Disposable {
     );
     if (!document || !editor) return;
     const { entry, threads } = document;
-    if (entry.session.status === 'deleted' || entry.session.status === 'error')
-      return;
+    if (entry.session.status === "deleted" || entry.session.status === "error") return;
     const id = this.ids.get(thread);
     if (id) {
       entry.session.comments.reply(id, text);
@@ -274,11 +252,7 @@ export class DocumentComments implements vscode.Disposable {
     const binding = entry.binding;
     if (!binding) return;
     await binding.flush();
-    if (
-      editor.isClosed ||
-      this.documents.get(thread.uri.toString()) !== document
-    )
-      return;
+    if (editor.isClosed || this.documents.get(thread.uri.toString()) !== document) return;
     const range = thread.range;
     if (!range) return;
     const anchor = captureCommentAnchor(
@@ -295,49 +269,31 @@ export class DocumentComments implements vscode.Disposable {
   resolve(thread: vscode.CommentThread, resolved: boolean) {
     const id = this.ids.get(thread);
     const entry = this.documents.get(thread.uri.toString())?.entry;
-    if (
-      id &&
-      entry &&
-      entry.session.status !== 'error' &&
-      entry.session.status !== 'deleted'
-    )
+    if (id && entry && entry.session.status !== "error" && entry.session.status !== "deleted")
       entry.session.comments.setResolved(id, resolved);
   }
 
   delete(comment: vscode.Comment) {
     const target = this.commentIds.get(comment);
     const entry = target && this.documents.get(target.uri)?.entry;
-    if (
-      target &&
-      entry &&
-      entry.session.status !== 'error' &&
-      entry.session.status !== 'deleted'
-    )
+    if (target && entry && entry.session.status !== "error" && entry.session.status !== "deleted")
       entry.session.comments.deleteMessage(target.id, target.message);
   }
 
-  edit(comment: vscode.Comment, action: 'start' | 'save' | 'cancel') {
+  edit(comment: vscode.Comment, action: "start" | "save" | "cancel") {
     const target = this.commentIds.get(comment);
     const document = target && this.documents.get(target.uri);
     const thread = target && document?.threads.get(target.id)?.thread;
     if (!target || !document || !thread?.comments.includes(comment)) return;
     const session = document.entry.session;
     try {
-      if (
-        action === 'save' &&
-        session.status !== 'error' &&
-        session.status !== 'deleted'
-      ) {
-        const body =
-          typeof comment.body === 'string' ? comment.body : comment.body.value;
+      if (action === "save" && session.status !== "error" && session.status !== "deleted") {
+        const body = typeof comment.body === "string" ? comment.body : comment.body.value;
         session.comments.editMessage(target.id, target.message, body);
       }
     } finally {
       comment.body = target.message.body;
-      comment.mode =
-        action === 'start'
-          ? vscode.CommentMode.Editing
-          : vscode.CommentMode.Preview;
+      comment.mode = action === "start" ? vscode.CommentMode.Editing : vscode.CommentMode.Preview;
       thread.comments = [...thread.comments];
     }
   }

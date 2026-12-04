@@ -1,11 +1,7 @@
-import * as vscode from 'vscode';
-import type { VscodeBinding } from '@formd/yjs-vscode';
-import {
-  captureSelection,
-  resolveSelection,
-  type DocumentSession,
-} from '@formd/client';
-import { type PresenceMember } from '@formd/shared';
+import * as vscode from "vscode";
+import type { VscodeBinding } from "@formd/yjs-vscode";
+import { captureSelection, resolveSelection, type DocumentSession } from "@formd/client";
+import { type PresenceMember } from "@formd/shared";
 interface Entry {
   uri: vscode.Uri;
   session: DocumentSession;
@@ -18,7 +14,7 @@ interface Decorations {
 }
 export class PresenceController implements vscode.Disposable {
   private readonly status = vscode.window.createStatusBarItem(
-    'formd.members',
+    "formd.members",
     vscode.StatusBarAlignment.Left,
     99,
   );
@@ -31,14 +27,14 @@ export class PresenceController implements vscode.Disposable {
   private renderPending = false;
   private selectionTimer?: ReturnType<typeof setTimeout>;
   constructor(private readonly entries: () => Iterable<Entry>) {
-    this.status.name = vscode.l10n.t('Formd Online Members');
-    this.status.command = 'formd.showMembers';
+    this.status.name = vscode.l10n.t("Formd Online Members");
+    this.status.command = "formd.showMembers";
     this.subscriptions.push(
       this.status,
       vscode.window.onDidChangeActiveTextEditor(() => this.activateEditor()),
       vscode.window.onDidChangeVisibleTextEditors(() => this.schedule()),
       vscode.window.onDidChangeTextEditorSelection((event) => {
-        if (event.textEditor.document.uri.scheme !== 'formd') return;
+        if (event.textEditor.document.uri.scheme !== "formd") return;
         if (
           event.kind === vscode.TextEditorSelectionChangeKind.Keyboard ||
           event.kind === vscode.TextEditorSelectionChangeKind.Mouse
@@ -77,9 +73,7 @@ export class PresenceController implements vscode.Disposable {
     const editor = vscode.window.activeTextEditor;
     const selected =
       editor &&
-      [...this.entries()].find(
-        (entry) => entry.uri.toString() === editor.document.uri.toString(),
-      );
+      [...this.entries()].find((entry) => entry.uri.toString() === editor.document.uri.toString());
     if (this.selected !== selected) {
       this.selected?.session.setSelection(null);
       this.following = undefined;
@@ -92,14 +86,10 @@ export class PresenceController implements vscode.Disposable {
     const entry = [...this.entries()].find(
       (entry) => entry.uri.toString() === editor.document.uri.toString(),
     );
-    if (!entry?.binding || entry.session.status === 'deleted') return;
+    if (!entry?.binding || entry.session.status === "deleted") return;
     try {
       await entry.binding.flush();
-      if (
-        this.disposed ||
-        editor.document.isClosed ||
-        vscode.window.activeTextEditor !== editor
-      )
+      if (this.disposed || editor.document.isClosed || vscode.window.activeTextEditor !== editor)
         return;
       const selection = editor.selection;
       entry.session.setSelection(
@@ -119,44 +109,41 @@ export class PresenceController implements vscode.Disposable {
   async showMembers() {
     const entry = this.selected;
     if (!entry) return;
-    const items: (vscode.QuickPickItem & { member?: PresenceMember })[] =
-      this.getChildren().map((member) => {
+    const items: (vscode.QuickPickItem & { member?: PresenceMember })[] = this.getChildren().map(
+      (member) => {
         const self = member.id === entry.session.connectionId;
         const location = this.location(member.id);
         return {
-          label: `$(account) ${member.user.name}${self ? vscode.l10n.t(' (you)') : ''}`,
-          description: `${member.user.client === 'vscode' ? 'VS Code' : member.user.client === 'web' ? 'Web' : member.user.client === 'agent' ? 'Agent' : vscode.l10n.t('Other client')}${this.following === member.id ? vscode.l10n.t(' · Following') : ''}`,
+          label: `$(account) ${member.user.name}${self ? vscode.l10n.t(" (you)") : ""}`,
+          description: `${member.user.client === "vscode" ? "VS Code" : member.user.client === "web" ? "Web" : member.user.client === "agent" ? "Agent" : vscode.l10n.t("Other client")}${this.following === member.id ? vscode.l10n.t(" · Following") : ""}`,
           detail: location
             ? vscode.l10n.t(
-                'Line {0}, column {1}',
+                "Line {0}, column {1}",
                 location.head.line + 1,
                 location.head.character + 1,
               )
-            : vscode.l10n.t('Reading'),
+            : vscode.l10n.t("Reading"),
           member,
         };
-      });
-    const stopItems: (vscode.QuickPickItem & { member?: PresenceMember })[] =
-      this.following
-        ? [
-            {
-              label: vscode.l10n.t('$(debug-stop) Stop Following'),
-              description: '',
-              detail: '',
-              member: undefined,
-            },
-            {
-              label: vscode.l10n.t('Online Members'),
-              kind: vscode.QuickPickItemKind.Separator,
-            },
-          ]
-        : [];
+      },
+    );
+    const stopItems: (vscode.QuickPickItem & { member?: PresenceMember })[] = this.following
+      ? [
+          {
+            label: vscode.l10n.t("$(debug-stop) Stop Following"),
+            description: "",
+            detail: "",
+            member: undefined,
+          },
+          {
+            label: vscode.l10n.t("Online Members"),
+            kind: vscode.QuickPickItemKind.Separator,
+          },
+        ]
+      : [];
     const picked = await vscode.window.showQuickPick([...stopItems, ...items], {
-      title: vscode.l10n.t(
-        'Online members · {0} (including you)',
-        items.length,
-      ),
-      placeHolder: vscode.l10n.t('Select a member to jump to or follow'),
+      title: vscode.l10n.t("Online members · {0} (including you)", items.length),
+      placeHolder: vscode.l10n.t("Select a member to jump to or follow"),
       matchOnDescription: true,
     });
     if (!picked || this.selected !== entry) return;
@@ -168,17 +155,17 @@ export class PresenceController implements vscode.Disposable {
     const action = await vscode.window.showQuickPick(
       [
         {
-          label: `$(go-to-file) ${vscode.l10n.t('Jump to Cursor')}`,
+          label: `$(go-to-file) ${vscode.l10n.t("Jump to Cursor")}`,
           follow: false,
         },
         {
-          label: `$(pin) ${vscode.l10n.t('Follow Member')}`,
+          label: `$(pin) ${vscode.l10n.t("Follow Member")}`,
           follow: true,
         },
       ],
       {
         title: picked.member.user.name,
-        placeHolder: vscode.l10n.t('Choose an action'),
+        placeHolder: vscode.l10n.t("Choose an action"),
       },
     );
     if (!action || this.selected !== entry) return;
@@ -225,7 +212,7 @@ export class PresenceController implements vscode.Disposable {
     this.renderPending = true;
     void Promise.resolve()
       .then(() => this.render())
-      .catch((error) => console.error('Formd presence:', error))
+      .catch((error) => console.error("Formd presence:", error))
       .finally(() => {
         this.renderPending = false;
       });
@@ -256,29 +243,24 @@ export class PresenceController implements vscode.Disposable {
           style = {
             color: member.user.color,
             cursor: vscode.window.createTextEditorDecorationType({
-              borderStyle: 'solid',
-              borderWidth: '0 0 0 2px',
+              borderStyle: "solid",
+              borderWidth: "0 0 0 2px",
               borderColor: member.user.color,
               rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
               overviewRulerColor: member.user.color,
               overviewRulerLane: vscode.OverviewRulerLane.Right,
             }),
             range: vscode.window.createTextEditorDecorationType({
-              backgroundColor: member.user.color + '30',
+              backgroundColor: member.user.color + "30",
               rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
             }),
           };
           this.decorations.set(key, style);
         }
-        const selection = resolveSelection(
-          entry.binding.viewText,
-          member.selection,
-        );
-        const position = selection
-          ? editor.document.positionAt(selection.head)
-          : null;
+        const selection = resolveSelection(entry.binding.viewText, member.selection);
+        const position = selection ? editor.document.positionAt(selection.head) : null;
         const hover = new vscode.MarkdownString().appendText(
-          member.user.name + ' · ' + member.user.client,
+          member.user.name + " · " + member.user.client,
         );
         editor.setDecorations(
           style.cursor,
@@ -290,9 +272,9 @@ export class PresenceController implements vscode.Disposable {
                   renderOptions: {
                     after: {
                       contentText: ` ${member.user.name} `,
-                      color: '#ffffff',
+                      color: "#ffffff",
                       backgroundColor: member.user.color,
-                      margin: '0 0 0 2px',
+                      margin: "0 0 0 2px",
                     },
                   },
                 },
@@ -331,48 +313,37 @@ export class PresenceController implements vscode.Disposable {
           new vscode.Range(location.head, location.head),
           vscode.TextEditorRevealType.InCenterIfOutsideViewport,
         );
-      } else if (
-        !this.selected?.session.members.some(
-          (member) => member.id === this.following,
-        )
-      )
+      } else if (!this.selected?.session.members.some((member) => member.id === this.following))
         this.following = undefined;
     }
     if (this.selected) {
       const members = this.getChildren();
       const followed = members.find((member) => member.id === this.following);
       this.status.text = followed
-        ? vscode.l10n.t(
-            '$(pin) {0} online · Following {1}',
-            members.length,
-            followed.user.name,
-          )
-        : vscode.l10n.t('$(organization) {0} online', members.length);
+        ? vscode.l10n.t("$(pin) {0} online · Following {1}", members.length, followed.user.name)
+        : vscode.l10n.t("$(organization) {0} online", members.length);
       this.status.backgroundColor = followed
-        ? new vscode.ThemeColor('statusBarItem.prominentBackground')
+        ? new vscode.ThemeColor("statusBarItem.prominentBackground")
         : undefined;
       const tooltip = new vscode.MarkdownString(undefined, true);
       tooltip.isTrusted = true;
       tooltip.appendMarkdown(
-        `**${vscode.l10n.t('Online members · {0} (including you)', members.length)}**\n\n`,
+        `**${vscode.l10n.t("Online members · {0} (including you)", members.length)}**\n\n`,
       );
       if (members.length) {
         tooltip.appendMarkdown(
           members
-            .map(
-              (member) =>
-                `- $(account) **${member.user.name}** (${member.user.client})`,
-            )
-            .join('\n'),
+            .map((member) => `- $(account) **${member.user.name}** (${member.user.client})`)
+            .join("\n"),
         );
       } else {
-        tooltip.appendText(vscode.l10n.t('None'));
+        tooltip.appendText(vscode.l10n.t("None"));
       }
-      tooltip.appendMarkdown('\n\n---\n\n');
+      tooltip.appendMarkdown("\n\n---\n\n");
       tooltip.appendMarkdown(
         followed
-          ? `[${vscode.l10n.t('Stop Following')}](command:formd.stopFollowing) · [${vscode.l10n.t('Show Online Members')}](command:formd.showMembers)`
-          : `[${vscode.l10n.t('Show Online Members')}](command:formd.showMembers)`,
+          ? `[${vscode.l10n.t("Stop Following")}](command:formd.stopFollowing) · [${vscode.l10n.t("Show Online Members")}](command:formd.showMembers)`
+          : `[${vscode.l10n.t("Show Online Members")}](command:formd.showMembers)`,
       );
       this.status.tooltip = tooltip;
       this.status.show();

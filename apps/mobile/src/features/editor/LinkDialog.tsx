@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import {
   Button,
   Dialog,
@@ -8,7 +8,7 @@ import {
   DialogTitle,
   colors,
   radius,
-} from '../../components/ui';
+} from "../../components/ui";
 
 function LinkDialogBody({
   initialUrl,
@@ -44,13 +44,13 @@ function LinkDialogBody({
 
   return (
     <DialogContent>
-      <DialogTitle>{hasActiveLink ? '编辑链接' : '插入链接'}</DialogTitle>
+      <DialogTitle>{hasActiveLink ? "编辑链接" : "插入链接"}</DialogTitle>
       <DialogDescription>
         {hasActiveLink
-          ? '更新当前链接地址，或移除链接格式。'
+          ? "更新当前链接地址，或移除链接格式。"
           : hasSelection
-            ? '为已选中的文字添加链接地址。'
-            : '输入链接文字和目标地址。'}
+            ? "为已选中的文字添加链接地址。"
+            : "输入链接文字和目标地址。"}
       </DialogDescription>
 
       {showLabelInput && (
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textMuted,
   },
   input: {
@@ -168,14 +168,14 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: 4,
   },
   rightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
 });

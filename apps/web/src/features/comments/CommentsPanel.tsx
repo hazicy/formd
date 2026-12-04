@@ -1,11 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import {
-  MAX_COMMENT_LENGTH,
-  resolveSelection,
-  type DocumentSession,
-} from '@formd/client';
-import { type RelativeSelection } from '@formd/shared';
-import styles from './CommentsPanel.module.css';
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { MAX_COMMENT_LENGTH, resolveSelection, type DocumentSession } from "@formd/client";
+import { type RelativeSelection } from "@formd/shared";
+import styles from "./CommentsPanel.module.css";
 
 export function CommentsPanel({
   session,
@@ -25,9 +21,9 @@ export function CommentsPanel({
   onLocate: (anchor: RelativeSelection) => void;
 }) {
   const [threads, setThreads] = useState(() => session.comments.list());
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const scrollToThread = useCallback((element: HTMLElement | null) => {
-    element?.scrollIntoView({ block: 'nearest' });
+    element?.scrollIntoView({ block: "nearest" });
   }, []);
   useEffect(() => {
     const update = () => setThreads(session.comments.list());
@@ -37,33 +33,26 @@ export function CommentsPanel({
   }, [session]);
 
   function excerpt(anchor: RelativeSelection | null, quote?: string) {
-    if (!anchor) return '全文评论';
+    if (!anchor) return "全文评论";
     const selection = resolveSelection(session.text, anchor);
-    if (!selection || selection.anchor === selection.head)
-      return quote || '原文已移除或为空';
+    if (!selection || selection.anchor === selection.head) return quote || "原文已移除或为空";
     const from = Math.min(selection.anchor, selection.head);
     return session.text
       .toString()
-      .slice(
-        from,
-        Math.min(from + 180, Math.max(selection.anchor, selection.head)),
-      );
+      .slice(from, Math.min(from + 180, Math.max(selection.anchor, selection.head)));
   }
 
-  function submit(
-    event: FormEvent<HTMLFormElement>,
-    send: (body: string) => void,
-  ) {
+  function submit(event: FormEvent<HTMLFormElement>, send: (body: string) => void) {
     event.preventDefault();
     const form = event.currentTarget;
-    const body = String(new FormData(form).get('body') ?? '');
+    const body = String(new FormData(form).get("body") ?? "");
     if (!editable || !body.trim()) return;
     try {
       send(body);
       form.reset();
-      setError('');
+      setError("");
     } catch {
-      setError('无法提交评论，请检查线程状态后重试。');
+      setError("无法提交评论，请检查线程状态后重试。");
     }
   }
 
@@ -107,7 +96,7 @@ export function CommentsPanel({
         <article
           className={styles.thread}
           key={thread.id}
-          aria-current={activeThreadId === thread.id ? 'true' : undefined}
+          aria-current={activeThreadId === thread.id ? "true" : undefined}
           ref={activeThreadId === thread.id ? scrollToThread : undefined}
         >
           <button
@@ -128,16 +117,9 @@ export function CommentsPanel({
           ))}
           {editable && !thread.resolved && (
             <form
-              onSubmit={(event) =>
-                submit(event, (body) => session.comments.reply(thread.id, body))
-              }
+              onSubmit={(event) => submit(event, (body) => session.comments.reply(thread.id, body))}
             >
-              <textarea
-                name="body"
-                aria-label="回复内容"
-                maxLength={MAX_COMMENT_LENGTH}
-                required
-              />
+              <textarea name="body" aria-label="回复内容" maxLength={MAX_COMMENT_LENGTH} required />
               <button type="submit">回复</button>
             </form>
           )}
@@ -145,11 +127,9 @@ export function CommentsPanel({
           {editable && (
             <button
               type="button"
-              onClick={() =>
-                session.comments.setResolved(thread.id, !thread.resolved)
-              }
+              onClick={() => session.comments.setResolved(thread.id, !thread.resolved)}
             >
-              {thread.resolved ? '重新打开' : '标记为已解决'}
+              {thread.resolved ? "重新打开" : "标记为已解决"}
             </button>
           )}
         </article>

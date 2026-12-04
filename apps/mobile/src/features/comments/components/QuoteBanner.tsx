@@ -1,7 +1,7 @@
-import type { CommentExcerpt } from '@formd/client';
-import { LocateFixed } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../../../components/ui';
+import type { CommentExcerpt } from "@formd/client";
+import { LocateFixed } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, radius } from "../../../components/ui";
 
 export function QuoteBanner({
   excerpt,
@@ -12,23 +12,23 @@ export function QuoteBanner({
   compact?: boolean;
   onPress?: () => void;
 }) {
-  const interactive = excerpt.state === 'live' && Boolean(onPress);
+  const interactive = excerpt.state === "live" && Boolean(onPress);
 
   const content = (
     <>
       <View
         style={[
           styles.bar,
-          excerpt.state === 'document' && styles.barDocument,
-          excerpt.state === 'deleted' && styles.barDeleted,
+          excerpt.state === "document" && styles.barDocument,
+          excerpt.state === "deleted" && styles.barDeleted,
         ]}
       />
       <Text
         style={[
           styles.text,
           compact && styles.textCompact,
-          excerpt.state === 'deleted' && styles.textDeleted,
-          excerpt.state === 'document' && styles.textDocument,
+          excerpt.state === "deleted" && styles.textDeleted,
+          excerpt.state === "document" && styles.textDocument,
         ]}
         numberOfLines={compact ? 1 : 2}
       >
@@ -60,15 +60,13 @@ export function QuoteBanner({
     );
   }
 
-  return (
-    <View style={[styles.wrap, compact && styles.wrapCompact]}>{content}</View>
-  );
+  return <View style={[styles.wrap, compact && styles.wrapCompact]}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     backgroundColor: colors.canvas,
     borderRadius: radius.sm,
@@ -89,7 +87,7 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: 3,
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     minHeight: 14,
     borderRadius: 2,
     backgroundColor: colors.star,
@@ -111,16 +109,16 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   textDeleted: {
-    textDecorationLine: 'line-through',
+    textDecorationLine: "line-through",
     color: colors.textFooter,
   },
   textDocument: {
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.brand,
   },
   locateBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 3,
     paddingHorizontal: 6,
     paddingVertical: 3,
@@ -129,7 +127,7 @@ const styles = StyleSheet.create({
   },
   locateText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.warning,
   },
 });

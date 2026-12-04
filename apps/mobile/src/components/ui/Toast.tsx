@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from './tokens';
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, radius } from "./tokens";
 
 export function Toast({
   message,
@@ -19,10 +19,7 @@ export function Toast({
           accessibilityLabel={actionLabel}
           hitSlop={8}
           onPress={onAction}
-          style={({ pressed }) => [
-            styles.actionBtn,
-            pressed && styles.actionBtnPressed,
-          ]}
+          style={({ pressed }) => [styles.actionBtn, pressed && styles.actionBtnPressed]}
         >
           <Text style={styles.actionText}>{actionLabel}</Text>
         </Pressable>
@@ -33,9 +30,9 @@ export function Toast({
 
 const styles = StyleSheet.create({
   toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginHorizontal: 14,
     marginBottom: 8,
     paddingHorizontal: 14,
@@ -50,21 +47,21 @@ const styles = StyleSheet.create({
   },
   message: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#FFFFFF',
+    fontWeight: "500",
+    color: "#FFFFFF",
   },
   actionBtn: {
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
   },
   actionBtnPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: "rgba(255, 255, 255, 0.28)",
   },
   actionText: {
     fontSize: 12.5,
-    fontWeight: '700',
-    color: '#FCECC9',
+    fontWeight: "700",
+    color: "#FCECC9",
   },
 });

@@ -1,5 +1,5 @@
-import { useMemo, type RefObject } from 'react';
-import { StyleSheet } from 'react-native';
+import { useMemo, type RefObject } from "react";
+import { StyleSheet } from "react-native";
 import {
   EnrichedMarkdownTextInput,
   type ContextMenuItem,
@@ -8,23 +8,23 @@ import {
   type HighlightRange,
   type InputSelectionMenuConfig,
   type StyleState,
-} from 'react-native-enriched-markdown';
-import { colors } from '../../components/ui';
-import type { TextRange } from './markdownOffsetMap';
-import { enrichedMarkdownTheme } from './markdownTheme';
+} from "react-native-enriched-markdown";
+import { colors } from "../../components/ui";
+import type { TextRange } from "./markdownOffsetMap";
+import { enrichedMarkdownTheme } from "./markdownTheme";
 
 const SELECTION_MENU_CONFIG: InputSelectionMenuConfig = {
-  format: { enabled: true, label: '格式' },
-  copyAsMarkdown: { enabled: true, label: '复制为 Markdown' },
+  format: { enabled: true, label: "格式" },
+  copyAsMarkdown: { enabled: true, label: "复制为 Markdown" },
 };
 
 const FORMAT_MENU_CONFIG: FormatMenuConfig = {
-  bold: { enabled: true, label: '粗体' },
-  italic: { enabled: true, label: '斜体' },
-  underline: { enabled: true, label: '下划线' },
-  strikethrough: { enabled: true, label: '删除线' },
-  spoiler: { enabled: true, label: '剧透' },
-  link: { enabled: true, label: '链接' },
+  bold: { enabled: true, label: "粗体" },
+  italic: { enabled: true, label: "斜体" },
+  underline: { enabled: true, label: "下划线" },
+  strikethrough: { enabled: true, label: "删除线" },
+  spoiler: { enabled: true, label: "剧透" },
+  link: { enabled: true, label: "链接" },
 };
 
 export function EnrichedMarkdownEditor({
@@ -52,7 +52,7 @@ export function EnrichedMarkdownEditor({
     if (!editable || !onCommentSelection) return undefined;
     return [
       {
-        text: '评论',
+        text: "评论",
         onPress: ({ text, selection }) => {
           onCommentSelection(selection, text);
         },

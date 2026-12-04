@@ -1,27 +1,16 @@
-import { Button, Input } from '../../ui';
-import { type DocumentMeta } from '@formd/shared';
-import {
-  Clock,
-  FileText,
-  FolderPlus,
-  PanelLeft,
-  Plus,
-  Search,
-  Star,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
-import { EntryMenu, type EntryCommand } from './LibraryControls';
-import type { DocumentView, useDocumentLibrary } from './useDocumentLibrary';
-import styles from '../workspace/workspace.module.css';
+import { Button, Input } from "../../ui";
+import { type DocumentMeta } from "@formd/shared";
+import { Clock, FileText, FolderPlus, PanelLeft, Plus, Search, Star } from "lucide-react";
+import type { ReactNode } from "react";
+import { EntryMenu, type EntryCommand } from "./LibraryControls";
+import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
+import styles from "../workspace/workspace.module.css";
 
 const documentViews = {
-  all: { label: '全部文档', empty: '暂无文档', icon: FileText },
-  recent: { label: '最近访问', empty: '暂无访问记录', icon: Clock },
-  favorites: { label: '收藏', empty: '暂无收藏文档', icon: Star },
-} satisfies Record<
-  DocumentView,
-  { label: string; empty: string; icon: typeof FileText }
->;
+  all: { label: "全部文档", empty: "暂无文档", icon: FileText },
+  recent: { label: "最近访问", empty: "暂无访问记录", icon: Clock },
+  favorites: { label: "收藏", empty: "暂无收藏文档", icon: Star },
+} satisfies Record<DocumentView, { label: string; empty: string; icon: typeof FileText }>;
 
 export function LibraryHeader({
   title,
@@ -35,13 +24,9 @@ export function LibraryHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className={styles['list-header']}>
-      <div className={styles['list-title']}>
-        <Button
-          className={styles['mobile-menu']}
-          aria-label="打开侧栏"
-          onClick={onOpenSidebar}
-        >
+    <header className={styles["list-header"]}>
+      <div className={styles["list-title"]}>
+        <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
           <PanelLeft size={16} />
         </Button>
         <h1>{title}</h1>
@@ -60,15 +45,11 @@ function DocumentFilters({
   onChange: (view: DocumentView) => void;
 }) {
   return (
-    <div className={styles['view-filters']} role="group" aria-label="文档筛选">
+    <div className={styles["view-filters"]} role="group" aria-label="文档筛选">
       {(Object.keys(documentViews) as DocumentView[]).map((key) => {
         const { icon: Icon, label } = documentViews[key];
         return (
-          <Button
-            key={key}
-            aria-pressed={view === key}
-            onClick={() => onChange(key)}
-          >
+          <Button key={key} aria-pressed={view === key} onClick={() => onChange(key)}>
             <Icon size={14} />
             {label}
           </Button>
@@ -100,18 +81,14 @@ function LibraryToolbar({
   onQueryChange: (query: string) => void;
 }) {
   return (
-    <header className={styles['library-header']}>
-      <div className={styles['library-top']}>
-        <Button
-          className={styles['mobile-menu']}
-          aria-label="打开侧栏"
-          onClick={onOpenSidebar}
-        >
+    <header className={styles["library-header"]}>
+      <div className={styles["library-top"]}>
+        <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
           <PanelLeft size={16} />
         </Button>
         <DocumentFilters view={view} onChange={onViewChange} />
         <Button
-          className={styles['icon-action']}
+          className={styles["icon-action"]}
           aria-label="新建文件夹"
           title="新建文件夹"
           disabled={busy}
@@ -120,13 +97,9 @@ function LibraryToolbar({
           <FolderPlus size={16} />
         </Button>
       </div>
-      <div className={styles['library-hero']}>
+      <div className={styles["library-hero"]}>
         <h1>{title}</h1>
-        <div
-          className={styles['library-search']}
-          role="search"
-          aria-label="当前文档视图"
-        >
+        <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
           <Search size={17} aria-hidden="true" />
           <Input
             aria-label="搜索文档"
@@ -185,17 +158,15 @@ function DocumentTable({
     (entry) =>
       entry.title.toLowerCase().includes(normalizedQuery) &&
       (!folderId || entry.folderId === folderId) &&
-      (view !== 'favorites' || favoriteIds.has(entry.id)) &&
-      (view !== 'recent' || recentOrder.has(entry.id)),
+      (view !== "favorites" || favoriteIds.has(entry.id)) &&
+      (view !== "recent" || recentOrder.has(entry.id)),
   );
-  if (view === 'recent')
-    visibleDocuments.sort(
-      (a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!,
-    );
+  if (view === "recent")
+    visibleDocuments.sort((a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!);
 
   return (
-    <section className={styles['library-results']} aria-label="工作空间文档">
-      <table className={styles['documents-table']}>
+    <section className={styles["library-results"]} aria-label="工作空间文档">
+      <table className={styles["documents-table"]}>
         <thead>
           <tr>
             <th scope="col">标题</th>
@@ -209,35 +180,32 @@ function DocumentTable({
           {visibleDocuments.map((entry) => (
             <tr key={entry.id}>
               <td>
-                <Button
-                  className={styles['document-link']}
-                  onClick={() => onOpen(entry.id)}
-                >
+                <Button className={styles["document-link"]} onClick={() => onOpen(entry.id)}>
                   <FileText size={15} />
                   <span>{entry.title}</span>
                 </Button>
               </td>
-              <td>{entry.folderId ? folderPath(entry.folderId) : '根目录'}</td>
+              <td>{entry.folderId ? folderPath(entry.folderId) : "根目录"}</td>
               <td>
                 <time dateTime={entry.createdAt}>
-                  {new Date(entry.createdAt).toLocaleDateString('zh-CN')}
+                  {new Date(entry.createdAt).toLocaleDateString("zh-CN")}
                 </time>
               </td>
               <td>
                 <time dateTime={entry.updatedAt}>
-                  {new Date(entry.updatedAt).toLocaleString('zh-CN', {
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
+                  {new Date(entry.updatedAt).toLocaleString("zh-CN", {
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
                   })}
                 </time>
               </td>
               <td>
-                <div className={styles['row-actions']}>
+                <div className={styles["row-actions"]}>
                   <Button
-                    className={styles['favorite-action']}
-                    aria-label={`${favoriteIds.has(entry.id) ? '取消收藏' : '收藏'} ${entry.title}`}
+                    className={styles["favorite-action"]}
+                    aria-label={`${favoriteIds.has(entry.id) ? "取消收藏" : "收藏"} ${entry.title}`}
                     aria-pressed={favoriteIds.has(entry.id)}
                     onClick={() => onFavorite(entry.id)}
                   >
@@ -259,11 +227,11 @@ function DocumentTable({
           ))}
           {!visibleDocuments.length && (
             <tr>
-              <td className={styles['list-empty']} colSpan={5}>
+              <td className={styles["list-empty"]} colSpan={5}>
                 {loading
-                  ? '正在加载文档…'
+                  ? "正在加载文档…"
                   : normalizedQuery
-                    ? '没有匹配的文档'
+                    ? "没有匹配的文档"
                     : documentViews[view].empty}
               </td>
             </tr>
@@ -294,7 +262,7 @@ export function DocumentLibrary({
   return (
     <>
       <LibraryToolbar
-        title={library.currentFolder?.name ?? '文档库'}
+        title={library.currentFolder?.name ?? "文档库"}
         onOpenSidebar={onOpenSidebar}
         view={library.view}
         onViewChange={library.setView}

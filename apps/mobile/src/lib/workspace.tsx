@@ -1,9 +1,5 @@
-import { FormdApi, type CommentInboxItem } from '@formd/client';
-import {
-  type DocumentMeta,
-  type Folder,
-  type PresenceUser,
-} from '@formd/shared';
+import { FormdApi, type CommentInboxItem } from "@formd/client";
+import { type DocumentMeta, type Folder, type PresenceUser } from "@formd/shared";
 import {
   createContext,
   useCallback,
@@ -14,14 +10,10 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from 'react';
-import { Alert } from 'react-native';
-import { loadFavoriteIds, saveFavoriteIds } from './favorites';
-import {
-  createDefaultMobileProfile,
-  loadProfile,
-  saveProfile,
-} from './profile';
+} from "react";
+import { Alert } from "react-native";
+import { loadFavoriteIds, saveFavoriteIds } from "./favorites";
+import { createDefaultMobileProfile, loadProfile, saveProfile } from "./profile";
 
 interface WorkspaceValue {
   apiUrl: string;
@@ -48,8 +40,7 @@ const WorkspaceContext = createContext<WorkspaceValue | null>(null);
 
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
-  if (!value)
-    throw new Error('useWorkspace must be used inside WorkspaceProvider');
+  if (!value) throw new Error("useWorkspace must be used inside WorkspaceProvider");
   return value;
 }
 
@@ -58,17 +49,9 @@ export function useWorkspace() {
  * reads one shared copy of documents/folders instead of each route owning its
  * own state and re-fetching on mount.
  */
-export function WorkspaceProvider({
-  apiUrl,
-  children,
-}: {
-  apiUrl: string;
-  children: ReactNode;
-}) {
+export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; children: ReactNode }) {
   const client = useMemo(() => new FormdApi(apiUrl), [apiUrl]);
-  const [profile, setProfile] = useState<PresenceUser>(() =>
-    createDefaultMobileProfile(),
-  );
+  const [profile, setProfile] = useState<PresenceUser>(() => createDefaultMobileProfile());
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,15 +92,11 @@ export function WorkspaceProvider({
       if (!target) return;
       const next = !target.isFavorited;
       setDocuments((prev) =>
-        prev.map((doc) =>
-          doc.id === docId ? { ...doc, isFavorited: next } : doc,
-        ),
+        prev.map((doc) => (doc.id === docId ? { ...doc, isFavorited: next } : doc)),
       );
       void client.documents.favorite(docId, next).then((updated) => {
         if (mounted.current) {
-          setDocuments((prev) =>
-            prev.map((doc) => (doc.id === docId ? updated : doc)),
-          );
+          setDocuments((prev) => prev.map((doc) => (doc.id === docId ? updated : doc)));
         }
       });
     },
@@ -125,10 +104,7 @@ export function WorkspaceProvider({
   );
 
   const fetchAll = useCallback(() => {
-    return Promise.all([
-      client.documents.list(),
-      client.folders.list().catch(() => [] as Folder[]),
-    ])
+    return Promise.all([client.documents.list(), client.folders.list().catch(() => [] as Folder[])])
       .then(([docList, folderList]) => {
         if (!mounted.current) return;
         setDocuments(docList);
@@ -137,7 +113,7 @@ export function WorkspaceProvider({
       .catch((error) => {
         if (mounted.current)
           Alert.alert(
-            '连接失败',
+            "连接失败",
             `${String(error)}
 API: ${apiUrl}`,
           );
@@ -197,15 +173,11 @@ API: ${apiUrl}`,
   const createDocument = useCallback(
     async (folderId: string | null) => {
       try {
-        const created = await client.documents.create(
-          '未命名文档',
-          '',
-          folderId,
-        );
+        const created = await client.documents.create("未命名文档", "", folderId);
         if (mounted.current) setDocuments((prev) => [created, ...prev]);
         return created;
       } catch (error) {
-        Alert.alert('创建失败', String(error));
+        Alert.alert("创建失败", String(error));
         return null;
       }
     },
@@ -219,7 +191,7 @@ API: ${apiUrl}`,
         if (mounted.current) setFolders((prev) => [...prev, created]);
         return created;
       } catch (error) {
-        Alert.alert('创建文件夹失败', String(error));
+        Alert.alert("创建文件夹失败", String(error));
         return null;
       }
     },
@@ -233,7 +205,7 @@ API: ${apiUrl}`,
         void refresh();
         return true;
       } catch (error) {
-        Alert.alert('删除失败', String(error));
+        Alert.alert("删除失败", String(error));
         return false;
       }
     },
@@ -245,11 +217,9 @@ API: ${apiUrl}`,
       try {
         const updated = await client.documents.rename(id, title);
         if (mounted.current)
-          setDocuments((prev) =>
-            prev.map((entry) => (entry.id === updated.id ? updated : entry)),
-          );
+          setDocuments((prev) => prev.map((entry) => (entry.id === updated.id ? updated : entry)));
       } catch (error) {
-        Alert.alert('保存失败', String(error));
+        Alert.alert("保存失败", String(error));
       }
     },
     [client],
@@ -259,11 +229,10 @@ API: ${apiUrl}`,
     async (id: string) => {
       try {
         await client.documents.delete(id);
-        if (mounted.current)
-          setDocuments((prev) => prev.filter((entry) => entry.id !== id));
+        if (mounted.current) setDocuments((prev) => prev.filter((entry) => entry.id !== id));
         return true;
       } catch (error) {
-        Alert.alert('删除失败', String(error));
+        Alert.alert("删除失败", String(error));
         return false;
       }
     },
@@ -313,9 +282,5 @@ API: ${apiUrl}`,
     ],
   );
 
-  return (
-    <WorkspaceContext.Provider value={value}>
-      {children}
-    </WorkspaceContext.Provider>
-  );
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

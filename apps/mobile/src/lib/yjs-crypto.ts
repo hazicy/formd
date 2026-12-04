@@ -1,1 +1,1 @@
-export { getRandomValues } from 'expo-crypto';
+export { getRandomValues } from "expo-crypto";

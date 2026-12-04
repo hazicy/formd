@@ -1,7 +1,7 @@
-import { SmilePlus } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../../../components/ui';
-import type { ReactionSummary } from '../types';
+import { SmilePlus } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, radius } from "../../../components/ui";
+import type { ReactionSummary } from "../types";
 
 export function ReactionPills({
   editable,
@@ -31,11 +31,7 @@ export function ReactionPills({
           ]}
         >
           <Text style={styles.emoji}>{r.label}</Text>
-          <Text
-            style={[styles.count, r.authorHasReacted && styles.countActive]}
-          >
-            {r.count}
-          </Text>
+          <Text style={[styles.count, r.authorHasReacted && styles.countActive]}>{r.count}</Text>
         </Pressable>
       ))}
 
@@ -45,10 +41,7 @@ export function ReactionPills({
           accessibilityLabel="添加表情回应"
           hitSlop={6}
           onPress={onAdd}
-          style={({ pressed }) => [
-            styles.addBtn,
-            pressed && styles.pressedSurface,
-          ]}
+          style={({ pressed }) => [styles.addBtn, pressed && styles.pressedSurface]}
         >
           <SmilePlus size={13} color={colors.textFooter} strokeWidth={2} />
         </Pressable>
@@ -59,15 +52,15 @@ export function ReactionPills({
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     gap: 6,
     marginTop: 4,
   },
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -78,14 +71,14 @@ const styles = StyleSheet.create({
   },
   pillActive: {
     backgroundColor: colors.warningBg,
-    borderColor: '#E5C486',
+    borderColor: "#E5C486",
   },
   emoji: {
     fontSize: 12.5,
   },
   count: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textMuted,
   },
   countActive: {
@@ -96,8 +89,8 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressedFade: {
     opacity: 0.72,

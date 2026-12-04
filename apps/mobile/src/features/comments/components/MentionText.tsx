@@ -1,14 +1,8 @@
-import { StyleSheet, Text } from 'react-native';
-import { colors } from '../../../components/ui';
-import { tokenizeMentions } from '../mentions';
+import { StyleSheet, Text } from "react-native";
+import { colors } from "../../../components/ui";
+import { tokenizeMentions } from "../mentions";
 
-export function MentionText({
-  text,
-  numberOfLines,
-}: {
-  text: string;
-  numberOfLines?: number;
-}) {
+export function MentionText({ text, numberOfLines }: { text: string; numberOfLines?: number }) {
   const tokens = tokenizeMentions(text);
   return (
     <Text style={styles.body} numberOfLines={numberOfLines}>
@@ -33,6 +27,6 @@ const styles = StyleSheet.create({
   },
   mention: {
     color: colors.warning,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

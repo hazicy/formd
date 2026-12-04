@@ -1,5 +1,5 @@
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import {
   Annotation,
   Transaction,
@@ -10,7 +10,7 @@ import {
   Text,
   type ChangeSpec,
   type Range,
-} from '@codemirror/state';
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -18,26 +18,17 @@ import {
   keymap,
   showTooltip,
   type DecorationSet,
-} from '@codemirror/view';
+} from "@codemirror/view";
 import {
   captureSelection,
   captureCommentAnchor,
   resolveSelection,
   type DocumentSession,
-} from '@formd/client';
-import {
-  type ExcerptReplaced,
-  type PresenceMember,
-  type RelativeSelection,
-} from '@formd/shared';
-import {
-  forwardRef,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-} from 'react';
-import { markdownLive } from './markdownLive';
-import styles from './MarkdownEditor.module.css';
+} from "@formd/client";
+import { type ExcerptReplaced, type PresenceMember, type RelativeSelection } from "@formd/shared";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { markdownLive } from "./markdownLive";
+import styles from "./MarkdownEditor.module.css";
 
 export interface MarkdownEditorHandle {
   locateComment(anchor: RelativeSelection): void;
@@ -76,17 +67,12 @@ class RemoteCaret extends WidgetType {
   }
 
   toDOM(view: EditorView) {
-    const caret = view.dom.ownerDocument.createElement('span');
+    const caret = view.dom.ownerDocument.createElement("span");
     caret.className = styles.caret;
-    caret.setAttribute('role', 'img');
-    caret.setAttribute(
-      'aria-label',
-      `${this.member.user.name} 的光标，第 ${this.line} 行`,
-    );
+    caret.setAttribute("role", "img");
+    caret.setAttribute("aria-label", `${this.member.user.name} 的光标，第 ${this.line} 行`);
     caret.style.color = this.member.user.color;
-    const label = caret.appendChild(
-      view.dom.ownerDocument.createElement('span'),
-    );
+    const label = caret.appendChild(view.dom.ownerDocument.createElement("span"));
     label.className = styles.label;
     label.style.backgroundColor = this.member.user.color;
     label.textContent = this.member.user.name;
@@ -97,7 +83,7 @@ class RemoteCaret extends WidgetType {
 function insert(view: EditorView, before: string, after: string) {
   if (view.state.readOnly) return false;
   const { from, to } = view.state.selection.main;
-  const selected = view.state.sliceDoc(from, to) || '文字';
+  const selected = view.state.sliceDoc(from, to) || "文字";
   view.dispatch({
     changes: { from, to, insert: before + selected + after },
     selection: {
@@ -105,7 +91,7 @@ function insert(view: EditorView, before: string, after: string) {
       head: from + before.length + selected.length,
     },
     scrollIntoView: true,
-    userEvent: 'input',
+    userEvent: "input",
   });
   view.focus();
   return true;
@@ -113,42 +99,40 @@ function insert(view: EditorView, before: string, after: string) {
 
 const readOnlyConfig = new Compartment();
 const selectionActions = [
-  ['H', '标题', '# ', ''],
-  ['B', '粗体', '**', '**'],
-  ['I', '斜体', '*', '*'],
-  ['链接', '链接', '[', '](https://example.com)'],
-  ['代码', '代码', '`', '`'],
-  ['列表', '列表', '- ', ''],
+  ["H", "标题", "# ", ""],
+  ["B", "粗体", "**", "**"],
+  ["I", "斜体", "*", "*"],
+  ["链接", "链接", "[", "](https://example.com)"],
+  ["代码", "代码", "`", "`"],
+  ["列表", "列表", "- ", ""],
 ] as const;
 
 function selectionToolbar(onComment: (view: EditorView) => boolean) {
   function create(view: EditorView) {
     const document = view.dom.ownerDocument;
-    const dom = document.createElement('div');
-    dom.className = styles['selection-toolbar'];
-    dom.setAttribute('role', 'group');
-    dom.setAttribute('aria-label', '选区操作');
-    dom.addEventListener('mousedown', (event) => event.preventDefault());
+    const dom = document.createElement("div");
+    dom.className = styles["selection-toolbar"];
+    dom.setAttribute("role", "group");
+    dom.setAttribute("aria-label", "选区操作");
+    dom.addEventListener("mousedown", (event) => event.preventDefault());
     const addButton = (text: string, label: string, run: () => void) => {
-      const button = document.createElement('button');
-      button.type = 'button';
+      const button = document.createElement("button");
+      button.type = "button";
       button.textContent = text;
       button.title = label;
-      button.setAttribute('aria-label', label);
-      button.addEventListener('click', run);
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", run);
       dom.append(button);
     };
     for (const [text, label, before, after] of selectionActions) {
       addButton(text, label, () => insert(view, before, after));
     }
-    addButton('评论', '添加评论', () => onComment(view));
+    addButton("评论", "添加评论", () => onComment(view));
     return { dom };
   }
-  return showTooltip.compute(['selection', EditorState.readOnly], (state) => {
+  return showTooltip.compute(["selection", EditorState.readOnly], (state) => {
     const { from, to, empty } = state.selection.main;
-    return state.readOnly || empty
-      ? null
-      : { pos: from, end: to, above: true, create };
+    return state.readOnly || empty ? null : { pos: from, end: to, above: true, create };
   });
 }
 
@@ -156,12 +140,12 @@ const editing = (readOnly: boolean) => [
   EditorState.readOnly.of(readOnly),
   EditorView.editable.of(!readOnly),
   EditorView.contentAttributes.of({
-    role: 'textbox',
-    'aria-label': 'Markdown 编辑器',
-    'aria-multiline': 'true',
-    'aria-readonly': String(readOnly),
-    spellcheck: 'false',
-    tabindex: '0',
+    role: "textbox",
+    "aria-label": "Markdown 编辑器",
+    "aria-multiline": "true",
+    "aria-readonly": String(readOnly),
+    spellcheck: "false",
+    tabindex: "0",
   }),
 ];
 
@@ -173,10 +157,7 @@ export const MarkdownEditor = forwardRef<
     onDocumentSizeChange: (size: { length: number; lines: number }) => void;
     onComment: (anchor: RelativeSelection) => void;
   }
->(function MarkdownEditor(
-  { session, readOnly, onDocumentSizeChange, onComment },
-  ref,
-) {
+>(function MarkdownEditor({ session, readOnly, onDocumentSizeChange, onComment }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   useImperativeHandle(
@@ -197,7 +178,7 @@ export const MarkdownEditor = forwardRef<
     const origin = {};
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const flashes = new Map<string, ExcerptReplaced>();
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const refreshPresence = () => {
       if (frame) return;
@@ -209,8 +190,7 @@ export const MarkdownEditor = forwardRef<
           const selection = resolveSelection(session.text, member.selection);
           if (!selection) continue;
           const flash = flashes.get(member.id);
-          const highlight =
-            (flash && resolveSelection(session.text, flash.range)) || selection;
+          const highlight = (flash && resolveSelection(session.text, flash.range)) || selection;
           const from = Math.min(highlight.anchor, highlight.head);
           const to = Math.max(highlight.anchor, highlight.head);
           if (from < to) {
@@ -225,10 +205,7 @@ export const MarkdownEditor = forwardRef<
           }
           ranges.push(
             Decoration.widget({
-              widget: new RemoteCaret(
-                member,
-                view.state.doc.lineAt(selection.head).number,
-              ),
+              widget: new RemoteCaret(member, view.state.doc.lineAt(selection.head).number),
               side: 1,
             }).range(selection.head),
           );
@@ -254,7 +231,7 @@ export const MarkdownEditor = forwardRef<
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
-        doc: Text.of(session.text.toString().split('\n')),
+        doc: Text.of(session.text.toString().split("\n")),
         extensions: [
           readOnlyConfig.of(editing(true)),
           markdown({ base: markdownLanguage }),
@@ -263,8 +240,8 @@ export const MarkdownEditor = forwardRef<
           history(),
           selectionToolbar(addComment),
           keymap.of([
-            { key: 'Mod-b', run: (view) => insert(view, '**', '**') },
-            { key: 'Mod-Alt-m', run: addComment },
+            { key: "Mod-b", run: (view) => insert(view, "**", "**") },
+            { key: "Mod-Alt-m", run: addComment },
             ...defaultKeymap,
             ...historyKeymap,
           ]),
@@ -272,30 +249,19 @@ export const MarkdownEditor = forwardRef<
           EditorView.updateListener.of((update) => {
             if (
               update.docChanged &&
-              !update.transactions.some((transaction) =>
-                transaction.annotation(fromSession),
-              )
+              !update.transactions.some((transaction) => transaction.annotation(fromSession))
             ) {
               session.doc.transact(() => {
-                update.changes.iterChanges(
-                  (from, to, newFrom, _newTo, inserted) => {
-                    if (to > from) session.text.delete(newFrom, to - from);
-                    if (inserted.length)
-                      session.text.insert(newFrom, inserted.toString());
-                  },
-                );
+                update.changes.iterChanges((from, to, newFrom, _newTo, inserted) => {
+                  if (to > from) session.text.delete(newFrom, to - from);
+                  if (inserted.length) session.text.insert(newFrom, inserted.toString());
+                });
               }, origin);
             }
-            if (
-              update.docChanged ||
-              update.selectionSet ||
-              update.focusChanged
-            ) {
+            if (update.docChanged || update.selectionSet || update.focusChanged) {
               const { anchor, head } = update.state.selection.main;
               session.setSelection(
-                update.view.hasFocus
-                  ? captureSelection(session.text, anchor, head)
-                  : null,
+                update.view.hasFocus ? captureSelection(session.text, anchor, head) : null,
               );
             }
             if (update.docChanged) {
@@ -310,10 +276,7 @@ export const MarkdownEditor = forwardRef<
     editor.current = view;
     const { length, lines } = view.state.doc;
     onDocumentSizeChange({ length, lines });
-    const sync: Parameters<typeof session.text.observe>[0] = (
-      event,
-      transaction,
-    ) => {
+    const sync: Parameters<typeof session.text.observe>[0] = (event, transaction) => {
       if (transaction.origin === origin) return;
       const changes: ChangeSpec[] = [];
       let offset = 0;
@@ -323,10 +286,10 @@ export const MarkdownEditor = forwardRef<
           changes.push({ from: offset, to: offset + part.delete });
           offset += part.delete;
         }
-        if (typeof part.insert === 'string') {
+        if (typeof part.insert === "string") {
           changes.push({
             from: offset,
-            insert: Text.of(part.insert.split('\n')),
+            insert: Text.of(part.insert.split("\n")),
           });
         }
       }
@@ -338,8 +301,7 @@ export const MarkdownEditor = forwardRef<
     session.text.observe(sync);
     const unsubscribe = session.subscribePresence(refreshPresence);
     const unsubscribeExcerpts = session.subscribeExcerptReplaced((event) => {
-      if (reduceMotion.matches || event.memberId === session.connectionId)
-        return;
+      if (reduceMotion.matches || event.memberId === session.connectionId) return;
       clearTimeout(timers.get(event.memberId));
       flashes.set(event.memberId, event);
       timers.set(

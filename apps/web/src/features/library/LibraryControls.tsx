@@ -8,19 +8,13 @@ import {
   Modal,
   SelectField,
   type SelectOption,
-} from '../../ui';
-import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
-import { useTree } from '@headless-tree/react';
-import { type Folder, type DocumentMeta } from '@formd/shared';
-import {
-  ChevronDown,
-  ChevronRight,
-  FileText,
-  FolderClosed,
-  Ellipsis,
-} from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import styles from '../workspace/workspace.module.css';
+} from "../../ui";
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { type Folder, type DocumentMeta } from "@formd/shared";
+import { ChevronDown, ChevronRight, FileText, FolderClosed, Ellipsis } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import styles from "../workspace/workspace.module.css";
 
 export type LibraryAction = {
   title: string;
@@ -30,24 +24,12 @@ export type LibraryAction = {
   run: (name: string) => void;
 };
 
-export function ActionDialog({
-  action,
-  close,
-}: {
-  action: LibraryAction;
-  close: () => void;
-}) {
-  const [name, setName] = useState(action.initialName ?? '');
-  const [destination, setDestination] = useState(
-    action.destination?.initialValue ?? '',
-  );
+export function ActionDialog({ action, close }: { action: LibraryAction; close: () => void }) {
+  const [name, setName] = useState(action.initialName ?? "");
+  const [destination, setDestination] = useState(action.destination?.initialValue ?? "");
   const naming = action.initialName !== undefined;
   return (
-    <Modal
-      title={action.title}
-      description={action.description}
-      onClose={close}
-    >
+    <Modal title={action.title} description={action.description} onClose={close}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -68,17 +50,13 @@ export function ActionDialog({
             label="移动文件夹到"
             value={destination}
             options={action.destination.options}
-            onChange={(id) => setDestination(id ?? '')}
+            onChange={(id) => setDestination(id ?? "")}
           />
         )}
         <ModalActions>
           <ModalClose render={<Button />}>取消</ModalClose>
-          <Button
-            type="submit"
-            className={styles.primary}
-            disabled={naming && !name.trim()}
-          >
-            {action.destination ? '移动' : naming ? '保存' : '删除'}
+          <Button type="submit" className={styles.primary} disabled={naming && !name.trim()}>
+            {action.destination ? "移动" : naming ? "保存" : "删除"}
           </Button>
         </ModalActions>
       </form>
@@ -86,17 +64,17 @@ export function ActionDialog({
   );
 }
 
-const ROOT = 'workspace-root';
+const ROOT = "workspace-root";
 const ROOT_FOLDER: Folder = {
   id: ROOT,
-  ownerId: '',
-  name: '文档库',
+  ownerId: "",
+  name: "文档库",
   parentId: null,
-  createdAt: '',
-  updatedAt: '',
+  createdAt: "",
+  updatedAt: "",
 };
 
-export type EntryCommand = 'rename' | 'move' | 'delete';
+export type EntryCommand = "rename" | "move" | "delete";
 
 export function EntryMenu({
   name,
@@ -115,26 +93,18 @@ export function EntryMenu({
     <DropdownMenu
       label={`「${name}」的更多操作`}
       disabled={busy}
-      triggerClassName={styles['tree-more']}
+      triggerClassName={styles["tree-more"]}
       trigger={<Ellipsis size={15} />}
     >
       {favorite && (
         <DropdownMenuItem onClick={favorite.toggle}>
-          {favorite.active ? '取消收藏' : '收藏'}
+          {favorite.active ? "取消收藏" : "收藏"}
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onClick={() => onManage('rename')}>
-        重命名
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => onManage('move')}>
-        移动到…
-      </DropdownMenuItem>
-      {onDownload && (
-        <DropdownMenuItem onClick={onDownload}>下载 Markdown</DropdownMenuItem>
-      )}
-      <DropdownMenuItem onClick={() => onManage('delete')}>
-        删除
-      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => onManage("rename")}>重命名</DropdownMenuItem>
+      <DropdownMenuItem onClick={() => onManage("move")}>移动到…</DropdownMenuItem>
+      {onDownload && <DropdownMenuItem onClick={onDownload}>下载 Markdown</DropdownMenuItem>}
+      <DropdownMenuItem onClick={() => onManage("delete")}>删除</DropdownMenuItem>
     </DropdownMenu>
   );
 }
@@ -167,8 +137,7 @@ export function FolderTree({
     const children = new Map<string, string[]>();
     for (const entry of [...folders, ...docs]) {
       items.set(entry.id, entry);
-      const parent =
-        ('parentId' in entry ? entry.parentId : entry.folderId) ?? ROOT;
+      const parent = ("parentId" in entry ? entry.parentId : entry.folderId) ?? ROOT;
       const siblings = children.get(parent) ?? [];
       siblings.push(entry.id);
       children.set(parent, siblings);
@@ -180,11 +149,11 @@ export function FolderTree({
     rootItemId: ROOT,
     getItemName: (item) => {
       const entry = item.getItemData();
-      return 'name' in entry ? entry.name : entry.title;
+      return "name" in entry ? entry.name : entry.title;
     },
     isItemFolder: (item) => data.children.has(item.getId()),
     onPrimaryAction: (item) => {
-      if ('parentId' in item.getItemData()) onChoose(item.getId());
+      if ("parentId" in item.getItemData()) onChoose(item.getId());
       else onOpen(item.getId());
     },
     dataLoader: {
@@ -199,8 +168,8 @@ export function FolderTree({
 
   return (
     <div
-      {...tree.getContainerProps('文档库文件树')}
-      className={styles['folder-tree']}
+      {...tree.getContainerProps("文档库文件树")}
+      className={styles["folder-tree"]}
       hidden={hidden}
     >
       {tree.getItems().map((item) => {
@@ -212,12 +181,12 @@ export function FolderTree({
             key={item.getId()}
             aria-current={
               activeDocument === item.getId()
-                ? 'page'
+                ? "page"
                 : !activeDocument && selected === item.getId()
-                  ? 'location'
+                  ? "location"
                   : undefined
             }
-            className={styles['tree-item']}
+            className={styles["tree-item"]}
             style={{
               paddingInlineStart: `calc(var(--space-2) + ${item.getItemMeta().level} * var(--space-4))`,
             }}
@@ -229,30 +198,20 @@ export function FolderTree({
                 <ChevronRight size={13} />
               )
             ) : (
-              <span className={styles['tree-indent']} />
+              <span className={styles["tree-indent"]} />
             )}
-            {'parentId' in entry ? (
-              <FolderClosed size={15} />
-            ) : (
-              <FileText size={15} />
-            )}
+            {"parentId" in entry ? <FolderClosed size={15} /> : <FileText size={15} />}
             <span>{item.getItemName()}</span>
           </Button>
         );
         return (
-          <div
-            key={item.getId()}
-            className={styles['tree-entry-row']}
-            role="presentation"
-          >
+          <div key={item.getId()} className={styles["tree-entry-row"]} role="presentation">
             {row}
             <EntryMenu
               name={item.getItemName()}
               busy={busy}
               onManage={(command) => onManage(entry, command)}
-              onDownload={
-                'parentId' in entry ? undefined : () => onDownload(entry)
-              }
+              onDownload={"parentId" in entry ? undefined : () => onDownload(entry)}
             />
           </div>
         );

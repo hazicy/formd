@@ -1,9 +1,9 @@
-import { Button, Input, Popover } from '../../ui';
-import styles from './PresencePanel.module.css';
-import { useCallback, useState, useSyncExternalStore } from 'react';
-import { Users, Check, X } from 'lucide-react';
-import { type DocumentSession } from '@formd/client';
-import { PRESENCE_COLORS, type PresenceUser } from '@formd/shared';
+import { Button, Input, Popover } from "../../ui";
+import styles from "./PresencePanel.module.css";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { Users, Check, X } from "lucide-react";
+import { type DocumentSession } from "@formd/client";
+import { PRESENCE_COLORS, type PresenceUser } from "@formd/shared";
 export function PresencePanel({
   session,
   user,
@@ -28,10 +28,10 @@ export function PresencePanel({
   return (
     <Popover.Root>
       <Popover.Trigger
-        className={styles['presence-trigger']}
+        className={styles["presence-trigger"]}
         aria-label={`在线成员 ${members.length} 人`}
       >
-        <span className={styles['member-avatars']}>
+        <span className={styles["member-avatars"]}>
           {members.slice(0, 3).map((member) => (
             <span
               key={member.id}
@@ -46,15 +46,8 @@ export function PresencePanel({
         <span>{members.length} 在线</span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner
-          className={styles.positioner}
-          align="end"
-          sideOffset={8}
-        >
-          <Popover.Popup
-            className={styles['presence-popover']}
-            aria-label="在线成员"
-          >
+        <Popover.Positioner className={styles.positioner} align="end" sideOffset={8}>
+          <Popover.Popup className={styles["presence-popover"]} aria-label="在线成员">
             <section aria-label="在线成员列表">
               <div className={styles.heading}>
                 <strong>在线成员 · {members.length}</strong>
@@ -66,21 +59,21 @@ export function PresencePanel({
                 {members.map((member) => (
                   <li key={member.id}>
                     <span
-                      className={styles['member-dot']}
+                      className={styles["member-dot"]}
                       style={{ background: member.user.color }}
                     />
                     <span>
                       {member.user.name}
-                      {member.id === session.connectionId ? '（你）' : ''}
+                      {member.id === session.connectionId ? "（你）" : ""}
                     </span>
                     <small>
-                      {member.user.client === 'vscode'
-                        ? 'VS Code'
-                        : member.user.client === 'web'
-                          ? 'Web'
-                          : member.user.client === 'agent'
-                            ? 'Agent'
-                            : '其他端'}
+                      {member.user.client === "vscode"
+                        ? "VS Code"
+                        : member.user.client === "web"
+                          ? "Web"
+                          : member.user.client === "agent"
+                            ? "Agent"
+                            : "其他端"}
                     </small>
                   </li>
                 ))}
@@ -94,11 +87,11 @@ export function PresencePanel({
                   onChange={(e) => setName(e.target.value)}
                   onBlur={rename}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key === "Enter") e.currentTarget.blur();
                   }}
                 />
               </label>
-              <div className={styles['profile-colors']}>
+              <div className={styles["profile-colors"]}>
                 {PRESENCE_COLORS.map((color) => (
                   <Button
                     key={color}

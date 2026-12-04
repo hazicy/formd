@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode } from "react";
 import {
   Pressable,
   type PressableProps,
@@ -6,13 +6,13 @@ import {
   Text,
   type TextStyle,
   type ViewStyle,
-} from 'react-native';
-import { colors, radius } from './tokens';
+} from "react-native";
+import { colors, radius } from "./tokens";
 
-export type ButtonVariant = 'ghost' | 'subtle' | 'primary' | 'danger';
-export type ButtonSize = 'sm' | 'md' | 'icon';
+export type ButtonVariant = "ghost" | "subtle" | "primary" | "danger";
+export type ButtonSize = "sm" | "md" | "icon";
 
-export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
+export interface ButtonProps extends Omit<PressableProps, "style" | "children"> {
   label?: string;
   icon?: ReactNode;
   variant?: ButtonVariant;
@@ -24,8 +24,8 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
 export function Button({
   label,
   icon,
-  variant = 'ghost',
-  size = 'md',
+  variant = "ghost",
+  size = "md",
   disabled,
   style,
   labelStyle,
@@ -37,10 +37,10 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         styles.base,
-        variant === 'subtle' && styles.subtle,
-        variant === 'primary' && styles.primary,
-        size === 'sm' && styles.sm,
-        size === 'icon' && styles.icon,
+        variant === "subtle" && styles.subtle,
+        variant === "primary" && styles.primary,
+        size === "sm" && styles.sm,
+        size === "icon" && styles.icon,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
         style,
@@ -52,9 +52,9 @@ export function Button({
         <Text
           style={[
             styles.label,
-            variant === 'primary' && styles.primaryLabel,
-            variant === 'danger' && styles.dangerLabel,
-            size === 'sm' && styles.smLabel,
+            variant === "primary" && styles.primaryLabel,
+            variant === "danger" && styles.dangerLabel,
+            size === "sm" && styles.smLabel,
             labelStyle,
           ]}
         >
@@ -67,9 +67,9 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     paddingVertical: 7,
     paddingHorizontal: 10,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.brand,
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   smLabel: {
     fontSize: 13,

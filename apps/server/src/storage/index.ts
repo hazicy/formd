@@ -1,9 +1,5 @@
-import type { BetterAuthOptions } from 'better-auth';
-import {
-  MAX_TITLE_LENGTH,
-  type Folder,
-  type UserDocumentState,
-} from '@formd/shared';
+import type { BetterAuthOptions } from "better-auth";
+import { MAX_TITLE_LENGTH, type Folder, type UserDocumentState } from "@formd/shared";
 
 export interface StoredDocumentMeta {
   id: string;
@@ -27,7 +23,7 @@ export interface StoredUserDocumentState {
 }
 
 export function toUserDocumentState(
-  state?: Pick<StoredUserDocumentState, 'pinnedAt' | 'favoritedAt'> | null,
+  state?: Pick<StoredUserDocumentState, "pinnedAt" | "favoritedAt"> | null,
 ): UserDocumentState {
   const pinnedAt = state?.pinnedAt ?? null;
   const favoritedAt = state?.favoritedAt ?? null;
@@ -52,11 +48,10 @@ export function validateFolder(folders: Folder[], folder: Folder) {
   const byId = new Map(folders.map((entry) => [entry.id, entry]));
   let parentId = folder.parentId;
   while (parentId !== null) {
-    if (parentId === folder.id)
-      throw new StorageConflict('不能将文件夹移到自身或子文件夹中');
+    if (parentId === folder.id) throw new StorageConflict("不能将文件夹移到自身或子文件夹中");
     const parent = byId.get(parentId);
     if (!parent || parent.ownerId !== folder.ownerId)
-      throw new StorageConflict('父文件夹不存在', 404);
+      throw new StorageConflict("父文件夹不存在", 404);
     parentId = parent.parentId;
   }
   if (
@@ -68,11 +63,11 @@ export function validateFolder(folders: Folder[], folder: Folder) {
         entry.name === folder.name,
     )
   )
-    throw new StorageConflict('同级文件夹已存在同名文件夹');
+    throw new StorageConflict("同级文件夹已存在同名文件夹");
 }
 
 export interface AppStore {
-  readonly authDatabase: BetterAuthOptions['database'];
+  readonly authDatabase: BetterAuthOptions["database"];
 
   // Documents
   loadDocuments(): Promise<StoredDocument[]>;
@@ -80,13 +75,8 @@ export interface AppStore {
   deleteDocument(id: string): Promise<void>;
 
   // Per-user document states (pin / favorite)
-  listUserDocumentStates(
-    userId: string,
-  ): Promise<Map<string, UserDocumentState>>;
-  getUserDocumentState(
-    userId: string,
-    documentId: string,
-  ): Promise<UserDocumentState>;
+  listUserDocumentStates(userId: string): Promise<Map<string, UserDocumentState>>;
+  getUserDocumentState(userId: string, documentId: string): Promise<UserDocumentState>;
   setUserDocumentState(
     userId: string,
     documentId: string,
@@ -99,7 +89,7 @@ export interface AppStore {
   updateFolder(
     id: string,
     ownerId: string,
-    changes: Partial<Pick<Folder, 'parentId' | 'name'>>,
+    changes: Partial<Pick<Folder, "parentId" | "name">>,
   ): Promise<Folder>;
   deleteFolder(id: string, ownerId: string): Promise<string | null>;
 
@@ -107,16 +97,12 @@ export interface AppStore {
 }
 
 export function folderRemoval(folders: Folder[], id: string, ownerId: string) {
-  const folder = folders.find(
-    (entry) => entry.id === id && entry.ownerId === ownerId,
-  );
-  if (!folder) throw new StorageConflict('文件夹不存在', 404);
+  const folder = folders.find((entry) => entry.id === id && entry.ownerId === ownerId);
+  if (!folder) throw new StorageConflict("文件夹不存在", 404);
   const { parentId } = folder;
   const scoped = folders.filter((entry) => entry.ownerId === ownerId);
   const names = new Set(
-    scoped
-      .filter((entry) => entry.parentId === parentId)
-      .map((entry) => entry.name),
+    scoped.filter((entry) => entry.parentId === parentId).map((entry) => entry.name),
   );
   const children = scoped.filter((entry) => entry.parentId === id);
   const reserved = new Set([...names, ...children.map((child) => child.name)]);

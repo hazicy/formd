@@ -1,6 +1,6 @@
-import { MessageSquare, MessageSquarePlus } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AvatarStack, colors, radius } from '../../../components/ui';
+import { MessageSquare, MessageSquarePlus } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AvatarStack, colors, radius } from "../../../components/ui";
 
 export function DiscussionFooter({
   unresolvedCount,
@@ -22,7 +22,7 @@ export function DiscussionFooter({
       ? `${unresolvedCount} 条未解决讨论`
       : totalCount > 0
         ? `全部 ${totalCount} 条讨论已解决`
-        : '文档讨论 · 暂无评论';
+        : "文档讨论 · 暂无评论";
 
   return (
     <View style={styles.footer}>
@@ -33,11 +33,7 @@ export function DiscussionFooter({
         {recentAuthors.length > 0 ? (
           <AvatarStack names={recentAuthors} size={20} />
         ) : (
-          <MessageSquare
-            size={15}
-            color={colors.brandMuted}
-            strokeWidth={1.9}
-          />
+          <MessageSquare size={15} color={colors.brandMuted} strokeWidth={1.9} />
         )}
         <Text style={styles.label} numberOfLines={1}>
           {label}
@@ -61,8 +57,8 @@ export function DiscussionFooter({
 
 const styles = StyleSheet.create({
   footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     marginHorizontal: 20,
     marginTop: 8,
@@ -73,8 +69,8 @@ const styles = StyleSheet.create({
   },
   card: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -88,13 +84,13 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMuted,
     flexShrink: 1,
   },
   addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -105,7 +101,7 @@ const styles = StyleSheet.create({
   },
   addText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.brand,
   },
 });

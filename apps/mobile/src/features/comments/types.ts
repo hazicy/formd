@@ -1,5 +1,5 @@
-import type { CommentMessage } from '@formd/client';
-import type { RelativeSelection } from '@formd/shared';
+import type { CommentMessage } from "@formd/client";
+import type { RelativeSelection } from "@formd/shared";
 
 export interface CommentDraft {
   anchor: RelativeSelection | null;
@@ -13,19 +13,8 @@ export interface ReactionSummary {
 }
 
 export interface CommentMessageHandlers {
-  getReactions: (
-    threadId: string,
-    message: CommentMessage,
-  ) => ReactionSummary[];
-  onEditMessage: (
-    threadId: string,
-    message: CommentMessage,
-    body: string,
-  ) => void;
+  getReactions: (threadId: string, message: CommentMessage) => ReactionSummary[];
+  onEditMessage: (threadId: string, message: CommentMessage, body: string) => void;
   onDeleteMessage: (threadId: string, message: CommentMessage) => void;
-  onToggleReaction: (
-    threadId: string,
-    message: CommentMessage,
-    emoji: string,
-  ) => void;
+  onToggleReaction: (threadId: string, message: CommentMessage, emoji: string) => void;
 }

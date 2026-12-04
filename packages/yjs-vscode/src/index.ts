@@ -1,11 +1,7 @@
-import * as vscode from 'vscode';
-import * as Y from 'yjs';
-import {
-  YEditorBinding,
-  type EditorAdapter,
-  type EditorChange,
-} from './binding.js';
-export * from './binding.js';
+import * as vscode from "vscode";
+import * as Y from "yjs";
+import { YEditorBinding, type EditorAdapter, type EditorChange } from "./binding.js";
+export * from "./binding.js";
 
 export class VscodeBinding extends YEditorBinding {
   constructor(
@@ -17,22 +13,16 @@ export class VscodeBinding extends YEditorBinding {
     const adapter: EditorAdapter = {
       snapshot: () => ({ text: document.getText(), version: document.version }),
       onChange: (listener) => {
-        const subscription = vscode.workspace.onDidChangeTextDocument(
-          (event) => {
-            if (
-              event.document !== document ||
-              event.contentChanges.length === 0
-            )
-              return;
-            // Save/dirty notifications have no content changes or new model revision.
-            const change: EditorChange = {
-              text: document.getText(),
-              version: document.version,
-              changes: event.contentChanges,
-            };
-            listener(change);
-          },
-        );
+        const subscription = vscode.workspace.onDidChangeTextDocument((event) => {
+          if (event.document !== document || event.contentChanges.length === 0) return;
+          // Save/dirty notifications have no content changes or new model revision.
+          const change: EditorChange = {
+            text: document.getText(),
+            version: document.version,
+            changes: event.contentChanges,
+          };
+          listener(change);
+        });
         return () => subscription.dispose();
       },
       async applyEdits(changes, version) {

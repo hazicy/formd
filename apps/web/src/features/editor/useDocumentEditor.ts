@@ -1,23 +1,19 @@
-import {
-  type CommentInboxItem,
-  type FormdApi,
-  type DocumentSession,
-} from '@formd/client';
+import { type CommentInboxItem, type FormdApi, type DocumentSession } from "@formd/client";
 import {
   markdownFilename,
   type DocumentMeta,
   type PresenceUser,
   type RelativeSelection,
-} from '@formd/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MarkdownEditorHandle } from './MarkdownEditor';
+} from "@formd/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { MarkdownEditorHandle } from "./MarkdownEditor";
 
 export const statusLabels = {
-  connecting: '正在连接',
-  connected: '实时同步已连接',
-  offline: '离线 · 等待重连',
-  deleted: '文档已被删除',
-  error: '同步失败 · 请备份内容',
+  connecting: "正在连接",
+  connected: "实时同步已连接",
+  offline: "离线 · 等待重连",
+  deleted: "文档已被删除",
+  error: "同步失败 · 请备份内容",
 };
 export function useDocumentEditor({
   client,
@@ -33,21 +29,16 @@ export function useDocumentEditor({
   reportError: (message: string) => void;
 }) {
   const [documentSize, setDocumentSize] = useState({ length: 0, lines: 1 });
-  const [title, setTitle] = useState('');
-  const [status, setStatus] = useState<keyof typeof statusLabels>('connecting');
+  const [title, setTitle] = useState("");
+  const [status, setStatus] = useState<keyof typeof statusLabels>("connecting");
   const sessionRef = useRef<DocumentSession | null>(null);
-  const [activeSession, setActiveSession] = useState<DocumentSession | null>(
-    null,
-  );
-  const documentSession =
-    activeSession?.id === documentId ? activeSession : null;
+  const [activeSession, setActiveSession] = useState<DocumentSession | null>(null);
+  const documentSession = activeSession?.id === documentId ? activeSession : null;
   const [commentPanel, setCommentPanel] = useState<{
     documentId: string;
     draft: RelativeSelection | null;
   } | null>(null);
-  const [commentTarget, setCommentTarget] = useState<CommentInboxItem | null>(
-    null,
-  );
+  const [commentTarget, setCommentTarget] = useState<CommentInboxItem | null>(null);
   const pendingCommentTarget = useRef<CommentInboxItem | null>(null);
   const commentsOpen = commentPanel?.documentId === documentId;
   const commentDraft = commentsOpen ? commentPanel.draft : null;
@@ -70,8 +61,8 @@ export function useDocumentEditor({
     if (
       !commentTarget ||
       commentTarget.documentId !== documentSession?.id ||
-      status !== 'connected' ||
-      documentSession.status !== 'connected'
+      status !== "connected" ||
+      documentSession.status !== "connected"
     )
       return;
     const frame = requestAnimationFrame(() => {
@@ -101,7 +92,7 @@ export function useDocumentEditor({
     };
   }, [client, documentId]);
   useEffect(() => {
-    if (!titleDirty.current) setTitle(doc?.title || '');
+    if (!titleDirty.current) setTitle(doc?.title || "");
   }, [doc?.title, documentId]);
   async function saveTitle() {
     if (!titleDirty.current || !doc) return;
@@ -125,16 +116,12 @@ export function useDocumentEditor({
   async function downloadMarkdown(target: DocumentMeta) {
     try {
       const active = documentSession?.id === target.id ? documentSession : null;
-      const local =
-        active &&
-        (active.status === 'connected' || active.status === 'offline');
+      const local = active && (active.status === "connected" || active.status === "offline");
       const content = local
         ? active.text.toString()
         : (await client.documents.readContent(target.id)).content;
-      const url = URL.createObjectURL(
-        new Blob([content], { type: 'text/markdown;charset=utf-8' }),
-      );
-      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+      const link = document.createElement("a");
       link.href = url;
       link.download = markdownFilename(local ? title : target.title);
       link.click();
@@ -143,7 +130,7 @@ export function useDocumentEditor({
       reportError(String(error));
     }
   }
-  const editable = !!doc && (status === 'connected' || status === 'offline');
+  const editable = !!doc && (status === "connected" || status === "offline");
 
   return {
     documentSession,
@@ -167,10 +154,7 @@ export function useDocumentEditor({
     downloadMarkdown,
     openInboxComment,
     clearCommentTarget,
-    activeThreadId:
-      commentTarget?.documentId === documentId
-        ? commentTarget.threadId
-        : undefined,
+    activeThreadId: commentTarget?.documentId === documentId ? commentTarget.threadId : undefined,
     updatePresence: (user: PresenceUser) => sessionRef.current?.setUser(user),
   };
 }

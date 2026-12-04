@@ -1,5 +1,5 @@
 :root {
-  --font-sans: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --text-xs: 11px;
   --text-sm: 12.5px;
@@ -27,37 +27,36 @@
   --page-gutter: var(--space-8);
 
   /* Neutral warm-white canvas & taupe brand palette */
-  --color-canvas: #FCFCFB;
+  --color-canvas: #fcfcfb;
   --color-backdrop: rgb(41 40 38 / 32%);
-  --color-surface: #FFFFFF;
-  --color-subtle: #F5F3F0;
-  --color-hover: #EEEBE8;
-  --color-selected: #EEEBE8;
-  --color-border: #E7E6E4;
-  --color-border-subtle: #EFEEEC;
-  --color-control-border: #DFDDD9;
+  --color-surface: #ffffff;
+  --color-subtle: #f5f3f0;
+  --color-hover: #eeebe8;
+  --color-selected: #eeebe8;
+  --color-border: #e7e6e4;
+  --color-border-subtle: #efeeec;
+  --color-control-border: #dfddd9;
 
   /* Ink hierarchy & taupe brand accents */
   --color-text: #292826;
-  --color-secondary: #5C5955;
+  --color-secondary: #5c5955;
   --color-muted: #777470;
-  --color-meta: #85817D;
-  --color-accent: #62564E;
-  --color-accent-subtle: #EEEBE8;
+  --color-meta: #85817d;
+  --color-accent: #62564e;
+  --color-accent-subtle: #eeebe8;
   --color-accent-hover: #524841;
-  --color-on-accent: #FFFFFF;
+  --color-on-accent: #ffffff;
   --color-brand-blue: #807064;
   --color-link: #807064;
-  --color-star: #C9963B;
+  --color-star: #c9963b;
 
   /* Semantic colors */
-  --color-success: #3B7A57;
-  --color-warning: #B57B2C;
-  --color-warning-surface: #FAF3E6;
-  --color-warning-text: #7A5018;
+  --color-success: #3b7a57;
+  --color-warning: #b57b2c;
+  --color-warning-surface: #faf3e6;
+  --color-warning-text: #7a5018;
   --color-transparent: transparent;
 
   --shadow-control: 0 2px 8px rgb(41 40 38 / 6%);
-  --shadow-overlay:
-    0 4px 12px rgb(41 40 38 / 6%), 0 12px 32px rgb(41 40 38 / 12%);
+  --shadow-overlay: 0 4px 12px rgb(41 40 38 / 6%), 0 12px 32px rgb(41 40 38 / 12%);
 }

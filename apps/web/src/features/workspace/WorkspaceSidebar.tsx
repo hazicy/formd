@@ -1,25 +1,9 @@
-import { Button, Input } from '../../ui';
-import {
-  type Folder,
-  type DocumentMeta,
-  type PresenceUser,
-} from '@formd/shared';
-import {
-  SquarePen,
-  FileText,
-  House,
-  Inbox,
-  PanelLeftClose,
-  Puzzle,
-  Search,
-} from 'lucide-react';
-import {
-  EntryMenu,
-  FolderTree,
-  type EntryCommand,
-} from '../library/LibraryControls';
-import { useState } from 'react';
-import styles from './workspace.module.css';
+import { Button, Input } from "../../ui";
+import { type Folder, type DocumentMeta, type PresenceUser } from "@formd/shared";
+import { SquarePen, FileText, House, Inbox, PanelLeftClose, Puzzle, Search } from "lucide-react";
+import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
+import { useState } from "react";
+import styles from "./workspace.module.css";
 
 export function WorkspaceSidebar({
   open,
@@ -52,7 +36,7 @@ export function WorkspaceSidebar({
   busy: boolean;
   currentFolderId: string | null;
   activeDocumentId: string;
-  workspacePage: 'inbox' | 'plugins' | null;
+  workspacePage: "inbox" | "plugins" | null;
   onClose: () => void;
   onToggle: () => void;
   onCreate: () => void;
@@ -65,25 +49,17 @@ export function WorkspaceSidebar({
   onDownload: (doc: DocumentMeta) => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const searchingSidebar = Boolean(normalizedQuery);
   const searchResults = searchingSidebar
-    ? docs.filter((entry) =>
-        entry.title.toLowerCase().includes(normalizedQuery),
-      )
+    ? docs.filter((entry) => entry.title.toLowerCase().includes(normalizedQuery))
     : [];
   const documentsById = new Map(docs.map((doc) => [doc.id, doc]));
 
   return (
     <>
-      {open && (
-        <div
-          className={styles['sidebar-backdrop']}
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
+      {open && <div className={styles["sidebar-backdrop"]} onClick={onClose} aria-hidden="true" />}
       <aside
         className={styles.sidebar}
         data-open={open}
@@ -93,28 +69,24 @@ export function WorkspaceSidebar({
         <div className={styles.brand}>
           <img
             src={`${import.meta.env.BASE_URL}formd.svg`}
-            className={styles['brand-mark']}
+            className={styles["brand-mark"]}
             alt=""
             width={28}
             height={28}
           />
           <span>Formd</span>
           <Button
-            className={styles['icon-action']}
+            className={styles["icon-action"]}
             aria-label="搜索全部文档"
             aria-expanded={searchOpen}
             onClick={() => {
               setSearchOpen(!searchOpen);
-              if (searchOpen) setQuery('');
+              if (searchOpen) setQuery("");
             }}
           >
             <Search size={16} />
           </Button>
-          <Button
-            className={styles['icon-action']}
-            aria-label="关闭侧栏"
-            onClick={onToggle}
-          >
+          <Button className={styles["icon-action"]} aria-label="关闭侧栏" onClick={onToggle}>
             <PanelLeftClose size={16} />
           </Button>
         </div>
@@ -134,60 +106,48 @@ export function WorkspaceSidebar({
         <Button className={styles.doc} disabled={busy} onClick={onCreate}>
           <SquarePen size={16} /> 新建文档
         </Button>
-        <nav className={styles['sidebar-nav']} aria-label="文档库导航">
+        <nav className={styles["sidebar-nav"]} aria-label="文档库导航">
           <Button
-            className={`${styles.doc} ${!activeDocumentId && !workspacePage && !currentFolderId ? styles.active : ''}`}
+            className={`${styles.doc} ${!activeDocumentId && !workspacePage && !currentFolderId ? styles.active : ""}`}
             aria-current={
-              !activeDocumentId && !workspacePage && !currentFolderId
-                ? 'page'
-                : undefined
+              !activeDocumentId && !workspacePage && !currentFolderId ? "page" : undefined
             }
             onClick={() => {
-              setQuery('');
+              setQuery("");
               onHome();
             }}
           >
             <House size={16} /> 首页
           </Button>
           <Button
-            className={`${styles.doc} ${workspacePage === 'inbox' && !activeDocumentId ? styles.active : ''}`}
-            aria-current={
-              workspacePage === 'inbox' && !activeDocumentId
-                ? 'page'
-                : undefined
-            }
+            className={`${styles.doc} ${workspacePage === "inbox" && !activeDocumentId ? styles.active : ""}`}
+            aria-current={workspacePage === "inbox" && !activeDocumentId ? "page" : undefined}
             onClick={onInbox}
           >
             <Inbox size={16} /> 待我处理
           </Button>
           <Button
-            className={`${styles.doc} ${workspacePage === 'plugins' && !activeDocumentId ? styles.active : ''}`}
-            aria-current={
-              workspacePage === 'plugins' && !activeDocumentId
-                ? 'page'
-                : undefined
-            }
+            className={`${styles.doc} ${workspacePage === "plugins" && !activeDocumentId ? styles.active : ""}`}
+            aria-current={workspacePage === "plugins" && !activeDocumentId ? "page" : undefined}
             onClick={onPlugins}
           >
             <Puzzle size={16} /> 插件
           </Button>
         </nav>
-        <div className={styles['sidebar-content']}>
+        <div className={styles["sidebar-content"]}>
           {searchingSidebar && (
             <>
-              <div className={styles['section-label']}>
+              <div className={styles["section-label"]}>
                 <span>搜索结果</span>
                 <span>{searchResults.length}</span>
               </div>
               <nav className={styles.docs} aria-label="搜索结果">
                 {searchResults.map((doc) => (
-                  <div key={doc.id} className={styles['tree-entry-row']}>
+                  <div key={doc.id} className={styles["tree-entry-row"]}>
                     <Button
-                      className={`${styles.doc} ${activeDocumentId === doc.id ? styles.active : ''}`}
+                      className={`${styles.doc} ${activeDocumentId === doc.id ? styles.active : ""}`}
                       onClick={() => onOpenDocument(doc.id)}
-                      aria-current={
-                        activeDocumentId === doc.id ? 'page' : undefined
-                      }
+                      aria-current={activeDocumentId === doc.id ? "page" : undefined}
                     >
                       <FileText size={15} />
                       <span>{doc.title}</span>
@@ -200,15 +160,11 @@ export function WorkspaceSidebar({
                     />
                   </div>
                 ))}
-                {!searchResults.length && (
-                  <p className={styles.empty}>没有匹配的文档</p>
-                )}
+                {!searchResults.length && <p className={styles.empty}>没有匹配的文档</p>}
               </nav>
             </>
           )}
-          {!searchingSidebar && (
-            <div className={styles['section-label']}>文件与文件夹</div>
-          )}
+          {!searchingSidebar && <div className={styles["section-label"]}>文件与文件夹</div>}
           <FolderTree
             folders={folders}
             docs={docs}
@@ -222,21 +178,19 @@ export function WorkspaceSidebar({
             onChoose={onChooseFolder}
           />
           {!searchingSidebar && !folders.length && !docs.length && (
-            <p className={styles['sidebar-empty']}>暂无文件</p>
+            <p className={styles["sidebar-empty"]}>暂无文件</p>
           )}
           {!searchingSidebar && (
             <nav aria-label="最近访问">
-              <div className={styles['section-label']}>最近访问</div>
+              <div className={styles["section-label"]}>最近访问</div>
               {recent.map((id) => {
                 const doc = documentsById.get(id);
                 return (
                   doc && (
                     <Button
                       key={id}
-                      className={`${styles.doc} ${activeDocumentId === id ? styles.active : ''}`}
-                      aria-current={
-                        activeDocumentId === id ? 'page' : undefined
-                      }
+                      className={`${styles.doc} ${activeDocumentId === id ? styles.active : ""}`}
+                      aria-current={activeDocumentId === id ? "page" : undefined}
                       onClick={() => onOpenDocument(id)}
                     >
                       <span>{doc.title}</span>
@@ -245,12 +199,12 @@ export function WorkspaceSidebar({
                 );
               })}
               {!recent.some((id) => documentsById.has(id)) && (
-                <p className={styles['sidebar-empty']}>暂无访问记录</p>
+                <p className={styles["sidebar-empty"]}>暂无访问记录</p>
               )}
             </nav>
           )}
         </div>
-        <div className={styles['sidebar-profile']}>
+        <div className={styles["sidebar-profile"]}>
           <span
             className={styles.avatar}
             style={{ backgroundColor: user.color }}
@@ -258,7 +212,7 @@ export function WorkspaceSidebar({
           >
             {user.name.slice(0, 1)}
           </span>
-          <span className={styles['profile-name']} title={user.name}>
+          <span className={styles["profile-name"]} title={user.name}>
             {user.name}
           </span>
         </div>

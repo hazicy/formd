@@ -1,16 +1,16 @@
-import * as vscode from 'vscode';
-import type { CommandContext } from './context.js';
-import { openDocument } from './helpers.js';
+import * as vscode from "vscode";
+import type { CommandContext } from "./context.js";
+import { openDocument } from "./helpers.js";
 
 /** Commands acting on the active Formd editor or on local drafts. */
 export function registerEditorCommands(ctx: CommandContext) {
   const { register, client, drafts, sessions } = ctx;
-  register('formd.recoverDraft', async () => {
+  register("formd.recoverDraft", async () => {
     const { baseUrl } = client();
     const available = drafts.list(baseUrl);
     if (!available.length) {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t('No local Formd drafts for this server.'),
+        vscode.l10n.t("No local Formd drafts for this server."),
       );
       return;
     }
@@ -20,25 +20,25 @@ export function registerEditorCommands(ctx: CommandContext) {
         draft,
       })),
       {
-        title: vscode.l10n.t('Recover Local Draft'),
-        placeHolder: vscode.l10n.t('Choose a local Formd draft'),
+        title: vscode.l10n.t("Recover Local Draft"),
+        placeHolder: vscode.l10n.t("Choose a local Formd draft"),
       },
     );
     if (!picked) return;
     const action = await vscode.window.showQuickPick(
       [
         {
-          label: `$(sync) ${vscode.l10n.t('Resume collaboration')}`,
+          label: `$(sync) ${vscode.l10n.t("Resume collaboration")}`,
           resume: true,
         },
         {
-          label: `$(file-text) ${vscode.l10n.t('Open a local copy')}`,
+          label: `$(file-text) ${vscode.l10n.t("Open a local copy")}`,
           resume: false,
         },
       ],
       {
         title: picked.draft.filename,
-        placeHolder: vscode.l10n.t('Choose an action'),
+        placeHolder: vscode.l10n.t("Choose an action"),
       },
     );
     if (!action) return;
@@ -52,21 +52,20 @@ export function registerEditorCommands(ctx: CommandContext) {
     if (content !== undefined)
       await vscode.window.showTextDocument(
         await vscode.workspace.openTextDocument({
-          language: 'markdown',
+          language: "markdown",
           content,
         }),
       );
   });
-  register('formd.exportMarkdown', async () => {
+  register("formd.exportMarkdown", async () => {
     const document = vscode.window.activeTextEditor?.document;
-    if (document?.uri.scheme !== 'formd') return;
+    if (document?.uri.scheme !== "formd") return;
     const destination = await vscode.window.showSaveDialog({
       defaultUri: vscode.Uri.joinPath(
-        vscode.workspace.workspaceFolders?.[0]?.uri ??
-          vscode.Uri.file(process.cwd()),
-        document.uri.path.split('/').at(-1)!,
+        vscode.workspace.workspaceFolders?.[0]?.uri ?? vscode.Uri.file(process.cwd()),
+        document.uri.path.split("/").at(-1)!,
       ),
-      filters: { Markdown: ['md'] },
+      filters: { Markdown: ["md"] },
     });
     if (destination)
       await vscode.workspace.fs.writeFile(
@@ -74,15 +73,15 @@ export function registerEditorCommands(ctx: CommandContext) {
         new TextEncoder().encode(document.getText()),
       );
   });
-  register('formd.retrySync', async () => {
+  register("formd.retrySync", async () => {
     const document = vscode.window.activeTextEditor?.document;
-    if (document?.uri.scheme === 'formd')
+    if (document?.uri.scheme === "formd")
       sessions.getByUri(document.uri)?.session.retryPersistence();
   });
-  for (const command of ['undo', 'redo'] as const)
+  for (const command of ["undo", "redo"] as const)
     register(`formd.${command}`, async () => {
       const document = vscode.window.activeTextEditor?.document;
-      if (document?.uri.scheme === 'formd')
+      if (document?.uri.scheme === "formd")
         await sessions.getByUri(document.uri)?.binding?.[command]();
     });
 }

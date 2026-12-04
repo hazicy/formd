@@ -1,6 +1,6 @@
-import * as vscode from 'vscode';
-import * as Y from 'yjs';
-import type { DocumentSessions } from './session-manager.js';
+import * as vscode from "vscode";
+import * as Y from "yjs";
+import type { DocumentSessions } from "./session-manager.js";
 
 const encoder = new TextEncoder();
 
@@ -13,15 +13,12 @@ export function createFileSystemProvider(
     watch: () => new vscode.Disposable(() => {}),
     stat: (uri) => {
       const entry = sessions.getOrCreate(uri);
-      if (entry.session.status === 'deleted')
-        throw vscode.FileSystemError.FileNotFound(uri);
+      if (entry.session.status === "deleted") throw vscode.FileSystemError.FileNotFound(uri);
       return {
         type: vscode.FileType.File,
         ctime: 0,
         mtime: entry.mtime,
-        size: encoder.encode(
-          entry.binding?.content ?? entry.session.text.toString(),
-        ).length,
+        size: encoder.encode(entry.binding?.content ?? entry.session.text.toString()).length,
       };
     },
     readDirectory: () => [],
@@ -31,8 +28,7 @@ export function createFileSystemProvider(
     readFile: async (uri) => {
       const entry = sessions.getOrCreate(uri);
       if (entry.binding) return encoder.encode(entry.binding.content);
-      if (entry.session.status === 'deleted')
-        throw vscode.FileSystemError.FileNotFound(uri);
+      if (entry.session.status === "deleted") throw vscode.FileSystemError.FileNotFound(uri);
       if (!entry.draft.available) await sessions.ready(entry.session);
       // Preserve the exact state returned to VS Code; a remote update may arrive
       // before onDidOpenTextDocument. The binding rebases from this snapshot.
@@ -43,9 +39,7 @@ export function createFileSystemProvider(
       const entry = sessions.getOrCreate(uri);
       if (!entry.binding)
         throw vscode.FileSystemError.Unavailable(
-          vscode.l10n.t(
-            'This document is not bound to a collaboration session. Reopen it.',
-          ),
+          vscode.l10n.t("This document is not bound to a collaboration session. Reopen it."),
         );
       await entry.binding.flush();
       entry.draft.flush();
@@ -55,13 +49,11 @@ export function createFileSystemProvider(
     },
     delete: () => {
       throw vscode.FileSystemError.NoPermissions(
-        vscode.l10n.t('Use the Formd Delete Document command.'),
+        vscode.l10n.t("Use the Formd Delete Document command."),
       );
     },
     rename: () => {
-      throw vscode.FileSystemError.NoPermissions(
-        vscode.l10n.t('Use Formd: Rename Document.'),
-      );
+      throw vscode.FileSystemError.NoPermissions(vscode.l10n.t("Use Formd: Rename Document."));
     },
   };
 }

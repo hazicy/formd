@@ -1,17 +1,7 @@
-import { usePreventRemove } from 'expo-router/react-navigation';
-import {
-  resolveSelection,
-  type CommentThread,
-  type FormdApi,
-} from '@formd/client';
-import type { PresenceUser } from '@formd/shared';
-import {
-  ChevronLeft,
-  MessageSquare,
-  Share2,
-  Star,
-  Trash2,
-} from 'lucide-react-native';
+import { usePreventRemove } from "expo-router/react-navigation";
+import { resolveSelection, type CommentThread, type FormdApi } from "@formd/client";
+import type { PresenceUser } from "@formd/shared";
+import { ChevronLeft, MessageSquare, Share2, Star, Trash2 } from "lucide-react-native";
 import {
   useCallback,
   useEffect,
@@ -20,22 +10,14 @@ import {
   useState,
   type ComponentRef,
   type MutableRefObject,
-} from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+} from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type {
   EnrichedMarkdownTextInputInstance,
   HeadingLevel,
   HighlightRange,
-} from 'react-native-enriched-markdown';
-import { Button, Toast, colors, radius } from '../../components/ui';
+} from "react-native-enriched-markdown";
+import { Button, Toast, colors, radius } from "../../components/ui";
 import {
   CommentContextDock,
   CommentsSheet,
@@ -44,14 +26,14 @@ import {
   collectRecentAuthors,
   useDocumentComments,
   type CommentDraft,
-} from '../comments';
-import { EditorToolbar } from './EditorToolbar';
-import { EnrichedMarkdownEditor } from './EnrichedMarkdownEditor';
-import { LinkDialog } from './LinkDialog';
-import type { TextRange } from './markdownOffsetMap';
-import { COMMENT_HIGHLIGHT_COLORS } from './markdownTheme';
-import { PresencePill } from './PresenceBar';
-import { useEnrichedDocumentSession } from './useEnrichedDocumentSession';
+} from "../comments";
+import { EditorToolbar } from "./EditorToolbar";
+import { EnrichedMarkdownEditor } from "./EnrichedMarkdownEditor";
+import { LinkDialog } from "./LinkDialog";
+import type { TextRange } from "./markdownOffsetMap";
+import { COMMENT_HIGHLIGHT_COLORS } from "./markdownTheme";
+import { PresencePill } from "./PresenceBar";
+import { useEnrichedDocumentSession } from "./useEnrichedDocumentSession";
 
 const APPROX_LINE_HEIGHT = 27;
 const TITLE_OFFSET_PX = 84;
@@ -112,12 +94,8 @@ export function DocumentEditor({
   } = useEnrichedDocumentSession(client, documentId, editorRef, user);
 
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [sheetDetailThreadId, setSheetDetailThreadId] = useState<string | null>(
-    null,
-  );
-  const [pinnedThreadId, setPinnedThreadId] = useState<string | null>(
-    initialThreadId ?? null,
-  );
+  const [sheetDetailThreadId, setSheetDetailThreadId] = useState<string | null>(null);
+  const [pinnedThreadId, setPinnedThreadId] = useState<string | null>(initialThreadId ?? null);
   const [floatingExpanded, setFloatingExpanded] = useState(false);
   const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null);
   const [resolvedUndoId, setResolvedUndoId] = useState<string | null>(null);
@@ -160,15 +138,9 @@ export function DocumentEditor({
     activeThreadId: pinnedThreadId,
   });
 
-  const openThreads = useMemo(
-    () => threads.filter((t) => !t.resolved),
-    [threads],
-  );
+  const openThreads = useMemo(() => threads.filter((t) => !t.resolved), [threads]);
 
-  const recentCommenters = useMemo(
-    () => collectRecentAuthors(openThreads, 3),
-    [openThreads],
-  );
+  const recentCommenters = useMemo(() => collectRecentAuthors(openThreads, 3), [openThreads]);
 
   const commentHighlights = useMemo<HighlightRange[]>(() => {
     const result: HighlightRange[] = [];
@@ -202,7 +174,7 @@ export function DocumentEditor({
   useEffect(() => {
     contentGetterRef.current = getContent;
     return () => {
-      contentGetterRef.current = () => '';
+      contentGetterRef.current = () => "";
     };
   }, [contentGetterRef, getContent]);
 
@@ -216,11 +188,8 @@ export function DocumentEditor({
         if (!resolved) return;
         const start = Math.min(resolved.anchor, resolved.head);
         const before = session.text.toString().slice(0, start);
-        const lineIndex = before.split('\n').length - 1;
-        const targetY = Math.max(
-          0,
-          TITLE_OFFSET_PX + lineIndex * APPROX_LINE_HEIGHT - 90,
-        );
+        const lineIndex = before.split("\n").length - 1;
+        const targetY = Math.max(0, TITLE_OFFSET_PX + lineIndex * APPROX_LINE_HEIGHT - 90);
         scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
       };
 
@@ -246,7 +215,7 @@ export function DocumentEditor({
     if (
       !initialThreadId ||
       handledInitialThreadRef.current === initialThreadId ||
-      status !== 'connected'
+      status !== "connected"
     ) {
       return;
     }
@@ -261,7 +230,7 @@ export function DocumentEditor({
     return () => cancelAnimationFrame(frame);
   }, [initialThreadId, locateAndScrollThread, status, threads]);
 
-  const editable = status === 'connected' || status === 'offline';
+  const editable = status === "connected" || status === "offline";
   const hasSelection = plainSelection.end > plainSelection.start;
 
   const openNewCommentFromSelection = useCallback(() => {
@@ -269,12 +238,7 @@ export function DocumentEditor({
     const draft = buildDraftFromSelection(markdownSelection, selectedText);
     if (!draft) return;
     setCommentDraft(draft);
-  }, [
-    buildDraftFromSelection,
-    getSelectedPlainText,
-    markdownSelection,
-    plainSelection,
-  ]);
+  }, [buildDraftFromSelection, getSelectedPlainText, markdownSelection, plainSelection]);
 
   const handleContextMenuComment = useCallback(
     (range: TextRange, selectedText: string) => {
@@ -320,7 +284,7 @@ export function DocumentEditor({
         setFloatingExpanded(false);
       }
     } catch (err) {
-      Alert.alert('发布评论失败', String(err));
+      Alert.alert("发布评论失败", String(err));
     }
   }
 
@@ -365,9 +329,7 @@ export function DocumentEditor({
           size="icon"
           variant="subtle"
           accessibilityLabel="返回"
-          icon={
-            <ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />
-          }
+          icon={<ChevronLeft size={20} color={colors.brand} strokeWidth={2.2} />}
           hitSlop={8}
           onPress={onBack}
         />
@@ -397,7 +359,7 @@ export function DocumentEditor({
             {unresolvedCount > 0 && (
               <View style={styles.commentBadge}>
                 <Text style={styles.commentBadgeText}>
-                  {unresolvedCount > 99 ? '99+' : unresolvedCount}
+                  {unresolvedCount > 99 ? "99+" : unresolvedCount}
                 </Text>
               </View>
             )}
@@ -405,12 +367,12 @@ export function DocumentEditor({
           {onToggleFavorite && (
             <Button
               size="icon"
-              accessibilityLabel={isFavorite ? '取消收藏' : '收藏文档'}
+              accessibilityLabel={isFavorite ? "取消收藏" : "收藏文档"}
               icon={
                 <Star
                   size={18}
                   color={isFavorite ? colors.star : colors.brandMuted}
-                  fill={isFavorite ? colors.star : 'transparent'}
+                  fill={isFavorite ? colors.star : "transparent"}
                   strokeWidth={2}
                 />
               }
@@ -420,9 +382,7 @@ export function DocumentEditor({
           <Button
             size="icon"
             accessibilityLabel="导出内容"
-            icon={
-              <Share2 size={18} color={colors.brandMuted} strokeWidth={2} />
-            }
+            icon={<Share2 size={18} color={colors.brandMuted} strokeWidth={2} />}
             onPress={onShare}
           />
           <Button
@@ -474,16 +434,12 @@ export function DocumentEditor({
           recentAuthors={recentCommenters}
           editable={editable}
           onOpenComments={openCommentsList}
-          onNewComment={() => setCommentDraft({ anchor: null, quote: '' })}
+          onNewComment={() => setCommentDraft({ anchor: null, quote: "" })}
         />
       </ScrollView>
 
       {resolvedUndoId && (
-        <Toast
-          message="已解决该讨论"
-          actionLabel="撤销"
-          onAction={handleUndoResolve}
-        />
+        <Toast message="已解决该讨论" actionLabel="撤销" onAction={handleUndoResolve} />
       )}
 
       <CommentContextDock
@@ -572,7 +528,7 @@ export function DocumentEditor({
         onNewDocumentComment={() => {
           setCommentsOpen(false);
           setSheetDetailThreadId(null);
-          setCommentDraft({ anchor: null, quote: '' });
+          setCommentDraft({ anchor: null, quote: "" });
         }}
         onReply={reply}
         onSetResolved={setResolved}
@@ -597,9 +553,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -607,17 +563,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   topActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 2,
   },
   commentBtn: {
     width: 36,
     height: 36,
     borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
   },
   commentBtnActive: {
     backgroundColor: colors.surface,
@@ -626,7 +582,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceStrong,
   },
   commentBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: 3,
     right: 2,
     minWidth: 15,
@@ -634,20 +590,20 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 3,
     backgroundColor: colors.star,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   commentBadgeText: {
     fontSize: 9.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
   scroll: {
     flex: 1,
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.text,
     paddingHorizontal: 22,
     paddingTop: 22,

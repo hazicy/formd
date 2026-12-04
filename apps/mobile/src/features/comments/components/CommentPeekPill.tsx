@@ -1,6 +1,6 @@
-import { ChevronUp } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Avatar, colors, radius } from '../../../components/ui';
+import { ChevronUp } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Avatar, colors, radius } from "../../../components/ui";
 
 export function CommentPeekPill({
   author,
@@ -35,8 +35,8 @@ export function CommentPeekPill({
 
 const styles = StyleSheet.create({
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 9,
     marginHorizontal: 12,
     marginBottom: 8,
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
     borderWidth: 1,
-    borderColor: '#EBD7B2',
+    borderColor: "#EBD7B2",
     shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.09,
@@ -61,12 +61,12 @@ const styles = StyleSheet.create({
     color: colors.textBody,
   },
   author: {
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 3,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.warning,
   },
 });

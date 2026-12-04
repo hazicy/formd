@@ -1,19 +1,15 @@
-import { randomUUID } from 'node:crypto';
-import * as Y from 'yjs';
-import {
-  normalizeTitle,
-  type DocumentMeta,
-  type UserDocumentState,
-} from '@formd/shared';
-import { createLocalSync, type DocumentSync } from './sync.js';
+import { randomUUID } from "node:crypto";
+import * as Y from "yjs";
+import { normalizeTitle, type DocumentMeta, type UserDocumentState } from "@formd/shared";
+import { createLocalSync, type DocumentSync } from "./sync.js";
 import {
   StorageConflict,
   toUserDocumentState,
   type AppStore,
   type StoredDocumentMeta,
-} from './storage/index.js';
+} from "./storage/index.js";
 
-const REMOTE_INSTANCE = Symbol('remote-instance');
+const REMOTE_INSTANCE = Symbol("remote-instance");
 
 interface DocumentEvents {
   onUpdate(id: string, update: Uint8Array, origin: unknown): void;
@@ -26,10 +22,7 @@ export interface ListDocumentsOptions {
   folderId?: string | null;
 }
 
-function mergeMeta(
-  meta: StoredDocumentMeta,
-  state?: UserDocumentState,
-): DocumentMeta {
+function mergeMeta(meta: StoredDocumentMeta, state?: UserDocumentState): DocumentMeta {
   return {
     ...meta,
     ...(state ?? toUserDocumentState(null)),
@@ -101,7 +94,7 @@ export async function createDocumentService(
         },
         (error) => {
           flushTimer = undefined;
-          console.error('Formd: 保存文档失败', error);
+          console.error("Formd: 保存文档失败", error);
           scheduleFlush(1000);
         },
       );
@@ -118,18 +111,14 @@ export async function createDocumentService(
     return batch;
   }
 
-  function confirmPersistence(
-    id: string,
-    connection: object,
-    reply: (saved: boolean) => void,
-  ) {
+  function confirmPersistence(id: string, connection: object, reply: (saved: boolean) => void) {
     if (!metas.has(id)) return;
     queueSave(id).set(connection, reply);
   }
 
   function attach(id: string, ydoc: Y.Doc) {
     ydocs.set(id, ydoc);
-    ydoc.on('update', (update: Uint8Array, origin: unknown) => {
+    ydoc.on("update", (update: Uint8Array, origin: unknown) => {
       const meta = metas.get(id);
       if (!meta) return;
       meta.updatedAt = new Date().toISOString();
@@ -177,7 +166,7 @@ export async function createDocumentService(
       updatedAt: now,
     };
     const ydoc = new Y.Doc();
-    ydoc.getText('content').insert(0, content);
+    ydoc.getText("content").insert(0, content);
     try {
       await save(meta, ydoc);
     } catch (error) {
@@ -192,27 +181,22 @@ export async function createDocumentService(
   function update(
     id: string,
     userId: string,
-    changes: Partial<Pick<StoredDocumentMeta, 'title' | 'folderId'>>,
+    changes: Partial<Pick<StoredDocumentMeta, "title" | "folderId">>,
   ) {
     return write(async () => {
       const meta = metas.get(id);
       if (!meta) return undefined;
-      if (meta.ownerId !== userId)
-        throw new StorageConflict('无权修改此文档', 403);
+      if (meta.ownerId !== userId) throw new StorageConflict("无权修改此文档", 403);
       const renamed: StoredDocumentMeta = {
         ...meta,
         ...changes,
-        title:
-          changes.title === undefined
-            ? meta.title
-            : normalizeTitle(changes.title),
+        title: changes.title === undefined ? meta.title : normalizeTitle(changes.title),
         updatedAt: new Date().toISOString(),
       };
       await save(renamed, ydocs.get(id)!);
       meta.title = renamed.title;
       meta.folderId = renamed.folderId;
-      if (renamed.updatedAt > meta.updatedAt)
-        meta.updatedAt = renamed.updatedAt;
+      if (renamed.updatedAt > meta.updatedAt) meta.updatedAt = renamed.updatedAt;
       const state = await store.getUserDocumentState(userId, id);
       return mergeMeta(meta, state);
     });
@@ -222,8 +206,7 @@ export async function createDocumentService(
     return write(async () => {
       const meta = metas.get(id);
       if (!meta) return false;
-      if (meta.ownerId !== userId)
-        throw new StorageConflict('无权删除此文档', 403);
+      if (meta.ownerId !== userId) throw new StorageConflict("无权删除此文档", 403);
       await store.deleteDocument(id);
       pendingSaves.delete(id);
       metas.delete(id);
@@ -235,27 +218,18 @@ export async function createDocumentService(
     });
   }
 
-  async function list(
-    userId: string,
-    options: ListDocumentsOptions = {},
-  ): Promise<DocumentMeta[]> {
+  async function list(userId: string, options: ListDocumentsOptions = {}): Promise<DocumentMeta[]> {
     const states = await store.listUserDocumentStates(userId);
     const items: DocumentMeta[] = [];
     for (const meta of metas.values()) {
-      if (
-        options.folderId !== undefined &&
-        meta.folderId !== options.folderId
-      ) {
+      if (options.folderId !== undefined && meta.folderId !== options.folderId) {
         continue;
       }
       const doc = mergeMeta(meta, states.get(meta.id));
       if (options.pinned !== undefined && doc.isPinned !== options.pinned) {
         continue;
       }
-      if (
-        options.favorited !== undefined &&
-        doc.isFavorited !== options.favorited
-      ) {
+      if (options.favorited !== undefined && doc.isFavorited !== options.favorited) {
         continue;
       }
       items.push(doc);
@@ -283,12 +257,8 @@ export async function createDocumentService(
     list,
     has: (id: string) => metas.has(id),
     getYDoc: (id: string) => ydocs.get(id),
-    create: (
-      ownerId: string,
-      title: string,
-      content: string,
-      folderId: string | null,
-    ) => write(() => add(ownerId, title, content, folderId)),
+    create: (ownerId: string, title: string, content: string, folderId: string | null) =>
+      write(() => add(ownerId, title, content, folderId)),
     update,
     setUserState,
     remove,
@@ -317,13 +287,13 @@ export async function createDocumentService(
 
 export type DocumentService = Pick<
   Awaited<ReturnType<typeof createDocumentService>>,
-  | 'list'
-  | 'has'
-  | 'getYDoc'
-  | 'create'
-  | 'update'
-  | 'setUserState'
-  | 'remove'
-  | 'entries'
-  | 'deleteFolder'
+  | "list"
+  | "has"
+  | "getYDoc"
+  | "create"
+  | "update"
+  | "setUserState"
+  | "remove"
+  | "entries"
+  | "deleteFolder"
 >;

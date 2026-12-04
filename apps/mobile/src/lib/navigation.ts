@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from "expo-router";
 
 /**
  * The single exit for every "back" affordance (header button, empty states,
@@ -7,10 +7,10 @@ import { router } from 'expo-router';
  */
 export function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace('/');
+  else router.replace("/");
 }
 
-export type LibraryTab = 'home' | 'all' | 'recent';
+export type LibraryTab = "home" | "all" | "recent";
 
 /**
  * Bottom-dock tab switch. Tabs are peers, so switching between collections
@@ -18,18 +18,18 @@ export type LibraryTab = 'home' | 'all' | 'recent';
  */
 export function switchLibraryTab(current: LibraryTab | null, next: LibraryTab) {
   if (current === next) return;
-  if (next === 'home') {
-    router.dismissTo('/');
-  } else if (current === 'home' || current === null) {
-    router.push({ pathname: '/collection/[kind]', params: { kind: next } });
+  if (next === "home") {
+    router.dismissTo("/");
+  } else if (current === "home" || current === null) {
+    router.push({ pathname: "/collection/[kind]", params: { kind: next } });
   } else {
-    router.replace({ pathname: '/collection/[kind]', params: { kind: next } });
+    router.replace({ pathname: "/collection/[kind]", params: { kind: next } });
   }
 }
 
 export function openDocument(documentId: string, threadId?: string) {
   router.push({
-    pathname: '/document/[id]',
+    pathname: "/document/[id]",
     params: threadId ? { id: documentId, threadId } : { id: documentId },
   });
 }

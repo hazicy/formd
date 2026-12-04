@@ -1,13 +1,9 @@
-import * as vscode from 'vscode';
-import { VscodeBinding } from '@formd/yjs-vscode';
-import { type DocumentSession, type FormdApi } from '@formd/client';
-import { SessionDraft, type DraftStore } from './draft-store.js';
+import * as vscode from "vscode";
+import { VscodeBinding } from "@formd/yjs-vscode";
+import { type DocumentSession, type FormdApi } from "@formd/client";
+import { SessionDraft, type DraftStore } from "./draft-store.js";
 
-import {
-  documentKeyString,
-  keyFromUri,
-  type DocumentKey,
-} from './document-key.js';
+import { documentKeyString, keyFromUri, type DocumentKey } from "./document-key.js";
 
 interface Entry {
   key: DocumentKey;
@@ -62,15 +58,15 @@ export class DocumentSessions implements vscode.Disposable {
       this.drafts,
       key,
       session,
-      uri.path.split('/').at(-1) ?? '',
+      uri.path.split("/").at(-1) ?? "",
       () => this.changed.fire(),
       (error, operation) =>
         this.report(
           new Error(
-            operation === 'restore'
-              ? vscode.l10n.t('Could not restore the Formd local draft.')
+            operation === "restore"
+              ? vscode.l10n.t("Could not restore the Formd local draft.")
               : vscode.l10n.t(
-                  'Could not save the Formd local draft. Copy the current text as a backup.',
+                  "Could not save the Formd local draft. Copy the current text as a backup.",
                 ),
             { cause: error },
           ),
@@ -88,14 +84,10 @@ export class DocumentSessions implements vscode.Disposable {
     let status = session.status;
     let persistence = session.persistenceStatus;
     const unsubscribeStatus = session.subscribe(() => {
-      if (
-        session.status === status &&
-        session.persistenceStatus === persistence
-      )
-        return;
+      if (session.status === status && session.persistenceStatus === persistence) return;
       status = session.status;
       persistence = session.persistenceStatus;
-      if (status === 'deleted') {
+      if (status === "deleted") {
         entry.draft.flush();
         entry.binding?.dispose();
         entry.binding = undefined;
@@ -109,36 +101,26 @@ export class DocumentSessions implements vscode.Disposable {
     return entry;
   }
   async ready(session: DocumentSession) {
-    if (session.status === 'connected') return;
-    if (session.status === 'deleted' || session.status === 'error')
+    if (session.status === "connected") return;
+    if (session.status === "deleted" || session.status === "error")
       throw vscode.FileSystemError.Unavailable(
-        vscode.l10n.t('The document does not exist or could not be synced.'),
+        vscode.l10n.t("The document does not exist or could not be synced."),
       );
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         stop();
-        reject(
-          new Error(
-            vscode.l10n.t('Connection timed out. Check the Formd server URL.'),
-          ),
-        );
+        reject(new Error(vscode.l10n.t("Connection timed out. Check the Formd server URL.")));
       }, 10000);
       const stop = session.subscribe(() => {
-        if (session.status === 'connected') {
+        if (session.status === "connected") {
           clearTimeout(timer);
           stop();
           resolve();
         }
-        if (session.status === 'deleted' || session.status === 'error') {
+        if (session.status === "deleted" || session.status === "error") {
           clearTimeout(timer);
           stop();
-          reject(
-            new Error(
-              vscode.l10n.t(
-                'The document does not exist or could not be synced.',
-              ),
-            ),
-          );
+          reject(new Error(vscode.l10n.t("The document does not exist or could not be synced.")));
         }
       });
     });
@@ -146,7 +128,7 @@ export class DocumentSessions implements vscode.Disposable {
   bind(document: vscode.TextDocument) {
     if (!keyFromUri(document.uri)) return;
     const entry = this.getOrCreate(document.uri);
-    if (entry.binding || entry.session.status === 'deleted') return;
+    if (entry.binding || entry.session.status === "deleted") return;
     try {
       entry.binding = new VscodeBinding(
         entry.session.text,
@@ -155,7 +137,7 @@ export class DocumentSessions implements vscode.Disposable {
           this.output.appendLine(error.stack || error.message);
           void vscode.window.showErrorMessage(
             vscode.l10n.t(
-              'Formd live editing paused: {0}. Export your text, then reopen the document.',
+              "Formd live editing paused: {0}. Export your text, then reopen the document.",
               error.message,
             ),
           );
@@ -170,7 +152,7 @@ export class DocumentSessions implements vscode.Disposable {
   }
 
   async close(document: vscode.TextDocument) {
-    if (document.uri.scheme !== 'formd') return;
+    if (document.uri.scheme !== "formd") return;
     const entry = this.getByUri(document.uri);
     if (!entry || entry.uri.toString() !== document.uri.toString()) return;
     try {
@@ -181,8 +163,7 @@ export class DocumentSessions implements vscode.Disposable {
     if (
       this.get(entry.key) !== entry ||
       vscode.workspace.textDocuments.some(
-        (open) =>
-          !open.isClosed && open.uri.toString() === entry.uri.toString(),
+        (open) => !open.isClosed && open.uri.toString() === entry.uri.toString(),
       )
     )
       return;

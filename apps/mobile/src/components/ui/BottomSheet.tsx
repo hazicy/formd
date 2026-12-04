@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -7,9 +7,9 @@ import {
   StyleSheet,
   View,
   type ViewStyle,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from './tokens';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, radius } from "./tokens";
 
 export function BottomSheet({
   visible,
@@ -17,7 +17,7 @@ export function BottomSheet({
   onRequestClose,
   header,
   children,
-  animationType = 'slide',
+  animationType = "slide",
   avoidKeyboard = true,
   dragThreshold = 48,
   sheetStyle,
@@ -27,7 +27,7 @@ export function BottomSheet({
   onRequestClose?: () => void;
   header?: ReactNode;
   children: ReactNode;
-  animationType?: 'slide' | 'fade' | 'none';
+  animationType?: "slide" | "fade" | "none";
   avoidKeyboard?: boolean;
   dragThreshold?: number;
   sheetStyle?: ViewStyle;
@@ -51,13 +51,7 @@ export function BottomSheet({
   const content = (
     <>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View
-        style={[
-          styles.sheet,
-          { paddingBottom: Math.max(insets.bottom, 10) },
-          sheetStyle,
-        ]}
-      >
+      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 10) }, sheetStyle]}>
         <View {...dragDismissPan.panHandlers}>
           <View style={styles.handleWrap}>
             <View style={styles.handle} />
@@ -91,10 +85,10 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
   },
   backdrop: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     right: 0,
     bottom: 0,
@@ -110,10 +104,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.14,
     shadowRadius: 18,
     elevation: 18,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   handleWrap: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingTop: 10,
     paddingBottom: 4,
   },

@@ -1,17 +1,12 @@
-import { randomUUID } from 'node:crypto';
-import type * as Y from 'yjs';
-import { captureSelection, resolveSelection } from '@formd/client';
-import { MAX_CONTENT_LENGTH, type PresenceMember } from '@formd/shared';
+import { randomUUID } from "node:crypto";
+import type * as Y from "yjs";
+import { captureSelection, resolveSelection } from "@formd/client";
+import { MAX_CONTENT_LENGTH, type PresenceMember } from "@formd/shared";
 
-export type ExcerptMessageType =
-  'previewExcerpt' | 'replaceExcerpt' | 'agent.edit';
+export type ExcerptMessageType = "previewExcerpt" | "replaceExcerpt" | "agent.edit";
 
 export function isExcerptMessage(type: unknown): type is ExcerptMessageType {
-  return (
-    type === 'previewExcerpt' ||
-    type === 'replaceExcerpt' ||
-    type === 'agent.edit'
-  );
+  return type === "previewExcerpt" || type === "replaceExcerpt" || type === "agent.edit";
 }
 
 /** Per-connection state shared between a preview and the edit that follows. */
@@ -34,7 +29,7 @@ export interface ExcerptContext {
 }
 
 const CONFLICT =
-  'The original text is missing or ambiguous. Read the latest document and use a unique excerpt.';
+  "The original text is missing or ambiguous. Read the latest document and use a unique excerpt.";
 
 /**
  * Handles preview / replace requests that edit one unique excerpt of the
@@ -46,33 +41,28 @@ export function handleExcerptMessage(
   ctx: ExcerptContext,
 ) {
   const { requestId, expected, replacement, previewId } = message;
-  const previewOnly = message.type === 'previewExcerpt';
+  const previewOnly = message.type === "previewExcerpt";
   const { ydoc, member, state } = ctx;
   if (
-    typeof requestId !== 'string' ||
+    typeof requestId !== "string" ||
     requestId.length > 80 ||
-    typeof expected !== 'string' ||
-    (!previewOnly && typeof replacement !== 'string') ||
+    typeof expected !== "string" ||
+    (!previewOnly && typeof replacement !== "string") ||
     !member
   )
-    throw new Error('Invalid excerpt replacement');
+    throw new Error("Invalid excerpt replacement");
   const reply = (error?: string) =>
     ctx.send({
-      type:
-        message.type === 'agent.edit'
-          ? 'agent.result'
-          : 'replaceExcerpt.result',
+      type: message.type === "agent.edit" ? "agent.result" : "replaceExcerpt.result",
       requestId,
       error,
     });
-  const text = ydoc.getText('content');
+  const text = ydoc.getText("content");
   const findStart = () => {
     const current = text.toString();
     if (!expected) return current ? -1 : 0;
     const offset = current.indexOf(expected);
-    return offset >= 0 && current.indexOf(expected, offset + 1) === -1
-      ? offset
-      : -1;
+    return offset >= 0 && current.indexOf(expected, offset + 1) === -1 ? offset : -1;
   };
   const start = findStart();
   if (previewOnly) {
@@ -110,7 +100,7 @@ export function handleExcerptMessage(
   const next = replacement as string;
   if (text.length - expected.length + next.length > MAX_CONTENT_LENGTH) {
     ctx.broadcastPresence();
-    reply('The edit would exceed the document size limit.');
+    reply("The edit would exceed the document size limit.");
     return;
   }
   if (expected !== next) {
@@ -125,7 +115,7 @@ export function handleExcerptMessage(
   if (next && expected !== next) {
     ctx.broadcast(
       JSON.stringify({
-        type: 'excerpt.replaced',
+        type: "excerpt.replaced",
         id: randomUUID(),
         memberId: member.id,
         range: captureSelection(text, start, caret),

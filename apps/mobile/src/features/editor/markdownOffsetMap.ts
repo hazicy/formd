@@ -16,12 +16,12 @@ export interface OffsetMap {
  */
 export function markdownToApproxPlainText(markdown: string): string {
   return markdown
-    .replace(/^#{1,6}[ \t]+/gm, '')
-    .replace(/^[ \t]*([-*+]|\d+[.)])[ \t]+/gm, '')
-    .replace(/^[ \t]*>[ \t]?/gm, '')
-    .replace(/\[([^\]]+)\]\((?:[^()\\]|\\.|(?:\([^()]*\)))*\)/g, '$1')
-    .replace(/(\*\*|__|~~|\|\|)/g, '')
-    .replace(/(^|[^\w*])\*([^*]+)\*(?!\*)/g, '$1$2');
+    .replace(/^#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*([-*+]|\d+[.)])[ \t]+/gm, "")
+    .replace(/^[ \t]*>[ \t]?/gm, "")
+    .replace(/\[([^\]]+)\]\((?:[^()\\]|\\.|(?:\([^()]*\)))*\)/g, "$1")
+    .replace(/(\*\*|__|~~|\|\|)/g, "")
+    .replace(/(^|[^\w*])\*([^*]+)\*(?!\*)/g, "$1$2");
 }
 
 function skipLinkDestination(markdown: string, openParenIndex: number): number {
@@ -29,12 +29,12 @@ function skipLinkDestination(markdown: string, openParenIndex: number): number {
   let i = openParenIndex;
   while (i < markdown.length) {
     const ch = markdown[i];
-    if (ch === '\\' && i + 1 < markdown.length) {
+    if (ch === "\\" && i + 1 < markdown.length) {
       i += 2;
       continue;
     }
-    if (ch === '(') depth += 1;
-    else if (ch === ')') {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
       depth -= 1;
       if (depth === 0) return i + 1;
     }
@@ -43,12 +43,7 @@ function skipLinkDestination(markdown: string, openParenIndex: number): number {
   return openParenIndex + 1;
 }
 
-function skipLinePrefix(
-  markdown: string,
-  m: number,
-  plainText: string,
-  p: number,
-): number {
+function skipLinePrefix(markdown: string, m: number, plainText: string, p: number): number {
   const rest = markdown.slice(m);
   const match = rest.match(/^(?:#{1,6}[ \t]+|[ \t]*(?:[-*+]|\d+[.)])[ \t]+|[ \t]*>[ \t]?)/);
   if (!match) return m;
@@ -65,9 +60,7 @@ function skipLinePrefix(
  */
 export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
   const effectivePlain =
-    plainText.length === 0 && markdown.length > 0
-      ? markdownToApproxPlainText(markdown)
-      : plainText;
+    plainText.length === 0 && markdown.length > 0 ? markdownToApproxPlainText(markdown) : plainText;
 
   const plainLen = effectivePlain.length;
   const mdLen = markdown.length;
@@ -80,11 +73,11 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
   let p = 0;
 
   while (p < plainLen && m < mdLen) {
-    if (m === 0 || markdown[m - 1] === '\n') {
+    if (m === 0 || markdown[m - 1] === "\n") {
       m = skipLinePrefix(markdown, m, effectivePlain, p);
     }
 
-    if (m < mdLen && markdown[m] === ']' && markdown[m + 1] === '(') {
+    if (m < mdLen && markdown[m] === "]" && markdown[m + 1] === "(") {
       m = skipLinkDestination(markdown, m + 1);
       continue;
     }
@@ -97,11 +90,7 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
     }
 
     // Handle escaped markdown characters like \* or \[
-    if (
-      m + 1 < mdLen &&
-      markdown[m] === '\\' &&
-      markdown[m + 1] === effectivePlain[p]
-    ) {
+    if (m + 1 < mdLen && markdown[m] === "\\" && markdown[m + 1] === effectivePlain[p]) {
       plainToMd[p] = m + 1;
       p += 1;
       m += 2;
@@ -112,7 +101,7 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
     let found = -1;
     let scan = m + 1;
     while (scan < mdLen) {
-      if (markdown[scan] === ']' && markdown[scan + 1] === '(') {
+      if (markdown[scan] === "]" && markdown[scan + 1] === "(") {
         scan = skipLinkDestination(markdown, scan + 1);
         continue;
       }

@@ -1,10 +1,6 @@
-import { useContext, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import {
-  BackendContext,
-  defaultBackend,
-  normalizeBackend,
-} from '../lib/backend';
+import { useContext, useRef, useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import { BackendContext, defaultBackend, normalizeBackend } from "../lib/backend";
 import {
   Button,
   Dialog,
@@ -13,18 +9,12 @@ import {
   DialogTitle,
   colors,
   radius,
-} from './ui';
+} from "./ui";
 
-export function ServerSettings({
-  open = true,
-  onClose,
-}: {
-  open?: boolean;
-  onClose: () => void;
-}) {
+export function ServerSettings({ open = true, onClose }: { open?: boolean; onClose: () => void }) {
   const { url, save } = useContext(BackendContext);
   const [draft, setDraft] = useState(url);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
 
@@ -37,10 +27,7 @@ export function ServerSettings({
 
     let next: string;
     try {
-      next =
-        draft.trim() === defaultBackend
-          ? defaultBackend
-          : normalizeBackend(draft);
+      next = draft.trim() === defaultBackend ? defaultBackend : normalizeBackend(draft);
     } catch (err) {
       setError((err as Error).message);
       return;
@@ -48,12 +35,12 @@ export function ServerSettings({
 
     pending.current = true;
     setSaving(true);
-    setError('');
+    setError("");
     try {
       await save(next);
       onClose();
     } catch {
-      setError('无法保存服务器地址，请重试。');
+      setError("无法保存服务器地址，请重试。");
     } finally {
       pending.current = false;
       setSaving(false);
@@ -69,16 +56,14 @@ export function ServerSettings({
     >
       <DialogContent closeOnOverlayPress={!saving}>
         <DialogTitle>服务器地址</DialogTitle>
-        <DialogDescription>
-          填写 Formd 后端的完整地址（含 http:// 或 https://）。
-        </DialogDescription>
+        <DialogDescription>填写 Formd 后端的完整地址（含 http:// 或 https://）。</DialogDescription>
         <TextInput
           accessibilityLabel="服务器地址"
           style={styles.input}
           value={draft}
           onChangeText={(value) => {
             setDraft(value);
-            setError('');
+            setError("");
           }}
           editable={!saving}
           keyboardType="url"
@@ -99,13 +84,13 @@ export function ServerSettings({
             disabled={saving}
             onPress={() => {
               setDraft(defaultBackend);
-              setError('');
+              setError("");
             }}
           />
           <Button label="取消" disabled={saving} onPress={close} />
           <Button
             variant="primary"
-            label={saving ? '保存中…' : '保存'}
+            label={saving ? "保存中…" : "保存"}
             disabled={saving}
             onPress={() => void submit()}
           />
@@ -128,10 +113,10 @@ const styles = StyleSheet.create({
   },
   error: { color: colors.error, fontSize: 13 },
   actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    alignItems: "center",
     gap: 8,
   },
 });

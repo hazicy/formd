@@ -1,15 +1,13 @@
-import { type FormdApi } from '@formd/client';
-import { type Folder, type DocumentMeta } from '@formd/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EntryCommand, LibraryAction } from './LibraryControls';
-export type DocumentView = 'all' | 'recent' | 'favorites';
+import { type FormdApi } from "@formd/client";
+import { type Folder, type DocumentMeta } from "@formd/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { EntryCommand, LibraryAction } from "./LibraryControls";
+export type DocumentView = "all" | "recent" | "favorites";
 
 function readStoredIds(key: string): string[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((id): id is string => typeof id === 'string')
-      : [];
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
   }
@@ -32,15 +30,13 @@ export function useDocumentLibrary({
   const [folders, setFolders] = useState<Folder[]>([]);
   const refreshVersion = useRef(0);
   const [folderId, setFolderId] = useState<string | null>(null);
-  const [view, setView] = useState<DocumentView>('all');
-  const favorites = docs
-    .filter((doc) => doc.isFavorited)
-    .map((doc) => doc.id);
-  const [recent, setRecent] = useState(() => readStoredIds('formd.recent'));
+  const [view, setView] = useState<DocumentView>("all");
+  const favorites = docs.filter((doc) => doc.isFavorited).map((doc) => doc.id);
+  const [recent, setRecent] = useState(() => readStoredIds("formd.recent"));
   const [action, setAction] = useState<LibraryAction | null>(null);
   useEffect(() => {
     try {
-      localStorage.setItem('formd.recent', JSON.stringify(recent));
+      localStorage.setItem("formd.recent", JSON.stringify(recent));
     } catch {
       /* storage may be disabled */
     }
@@ -54,10 +50,7 @@ export function useDocumentLibrary({
   useEffect(() => {
     if (openedDocumentId)
       setRecent((previous) =>
-        [
-          openedDocumentId,
-          ...previous.filter((id) => id !== openedDocumentId),
-        ].slice(0, 100),
+        [openedDocumentId, ...previous.filter((id) => id !== openedDocumentId)].slice(0, 100),
       );
   }, [openedDocumentId]);
   function toggleFavorite(id: string) {
@@ -65,9 +58,7 @@ export function useDocumentLibrary({
     if (!target) return;
     const next = !target.isFavorited;
     setDocuments((entries) =>
-      entries.map((entry) =>
-        entry.id === id ? { ...entry, isFavorited: next } : entry,
-      ),
+      entries.map((entry) => (entry.id === id ? { ...entry, isFavorited: next } : entry)),
     );
     void mutateLibrary(() => client.documents.favorite(id, next));
   }
@@ -76,9 +67,7 @@ export function useDocumentLibrary({
     if (!target) return;
     const next = !target.isPinned;
     setDocuments((entries) =>
-      entries.map((entry) =>
-        entry.id === id ? { ...entry, isPinned: next } : entry,
-      ),
+      entries.map((entry) => (entry.id === id ? { ...entry, isPinned: next } : entry)),
     );
     void mutateLibrary(() => client.documents.pin(id, next));
   }
@@ -90,7 +79,7 @@ export function useDocumentLibrary({
     while (folder && !visited.has(folder.id)) {
       ancestors.push(folder);
       visited.add(folder.id);
-      folder = byFolderId.get(folder.parentId ?? '');
+      folder = byFolderId.get(folder.parentId ?? "");
     }
     return ancestors;
   }
@@ -98,10 +87,10 @@ export function useDocumentLibrary({
     return folderAncestors(id)
       .reverse()
       .map((folder) => folder.name)
-      .join(' / ');
+      .join(" / ");
   }
   const folderOptions = [
-    { value: '', label: '根目录' },
+    { value: "", label: "根目录" },
     ...folders.map((folder) => ({
       value: folder.id,
       label: folderPath(folder.id),
@@ -125,8 +114,8 @@ export function useDocumentLibrary({
   }
   function createFolder() {
     setAction({
-      title: '新建文件夹',
-      initialName: '',
+      title: "新建文件夹",
+      initialName: "",
       run: (name) =>
         void mutateLibrary(async () => {
           const folder = await client.folders.create(name, currentFolderId);
@@ -144,7 +133,7 @@ export function useDocumentLibrary({
       if (version === refreshVersion.current) {
         setFolders(directories);
         setDocuments(data);
-        reportError('');
+        reportError("");
       }
       return data;
     } catch (e) {
@@ -163,11 +152,7 @@ export function useDocumentLibrary({
 
   function createDocument() {
     void runMutation(async () => {
-      const created = await client.documents.create(
-        undefined,
-        undefined,
-        currentFolderId,
-      );
+      const created = await client.documents.create(undefined, undefined, currentFolderId);
       setDocuments((entries) => [created, ...entries]);
       openDocument(created.id);
     });
@@ -175,82 +160,69 @@ export function useDocumentLibrary({
   function deleteDocument(target: DocumentMeta) {
     void runMutation(async () => {
       await client.documents.delete(target.id);
-      setDocuments((entries) =>
-        entries.filter((entry) => entry.id !== target.id),
-      );
+      setDocuments((entries) => entries.filter((entry) => entry.id !== target.id));
       if (location.hash.slice(1) === target.id)
-        openDocument(docs.find((entry) => entry.id !== target.id)?.id ?? '');
+        openDocument(docs.find((entry) => entry.id !== target.id)?.id ?? "");
     });
   }
   function manageEntry(entry: Folder | DocumentMeta, command: EntryCommand) {
-    if ('parentId' in entry) {
+    if ("parentId" in entry) {
       manageFolder(entry, command);
       return;
     }
 
-    if (command === 'rename') {
+    if (command === "rename") {
       setAction({
-        title: '重命名文档',
+        title: "重命名文档",
         initialName: entry.title,
-        run: (name) =>
-          void mutateLibrary(() => client.documents.rename(entry.id, name)),
+        run: (name) => void mutateLibrary(() => client.documents.rename(entry.id, name)),
       });
-    } else if (command === 'move') {
+    } else if (command === "move") {
       setAction({
-        title: '移动文档',
+        title: "移动文档",
         destination: {
-          initialValue: entry.folderId ?? '',
+          initialValue: entry.folderId ?? "",
           options: folderOptions,
         },
-        run: (value) =>
-          void mutateLibrary(() =>
-            client.documents.move(entry.id, value || null),
-          ),
+        run: (value) => void mutateLibrary(() => client.documents.move(entry.id, value || null)),
       });
     } else {
       setAction({
         title: `删除「${entry.title}」？`,
-        description: '此操作无法撤销。',
+        description: "此操作无法撤销。",
         run: () => deleteDocument(entry),
       });
     }
   }
 
   function manageFolder(folder: Folder, command: EntryCommand) {
-    if (command === 'rename') {
+    if (command === "rename") {
       setAction({
-        title: '重命名文件夹',
+        title: "重命名文件夹",
         initialName: folder.name,
-        run: (name) =>
-          void mutateLibrary(() => client.folders.update(folder.id, { name })),
+        run: (name) => void mutateLibrary(() => client.folders.update(folder.id, { name })),
       });
-    } else if (command === 'move') {
+    } else if (command === "move") {
       setAction({
-        title: '移动文件夹',
+        title: "移动文件夹",
         destination: {
-          initialValue: folder.parentId ?? '',
+          initialValue: folder.parentId ?? "",
           options: folderOptions.filter(
             (option) =>
-              !folderAncestors(option.value).some(
-                (ancestor) => ancestor.id === folder.id,
-              ),
+              !folderAncestors(option.value).some((ancestor) => ancestor.id === folder.id),
           ),
         },
         run: (value) =>
-          void mutateLibrary(() =>
-            client.folders.update(folder.id, { parentId: value || null }),
-          ),
+          void mutateLibrary(() => client.folders.update(folder.id, { parentId: value || null })),
       });
     } else {
       setAction({
         title: `删除「${folderPath(folder.id) || folder.name}」？`,
         description:
-          '只删除这个文件夹。里面的文档和子文件夹会移到上一级，同名子文件夹会自动加编号。',
+          "只删除这个文件夹。里面的文档和子文件夹会移到上一级，同名子文件夹会自动加编号。",
         run: () =>
           void mutateLibrary(async () => {
-            const { parentId = folder.parentId } = await client.folders.delete(
-              folder.id,
-            );
+            const { parentId = folder.parentId } = await client.folders.delete(folder.id);
             setFolderId((id) => (id === folder.id ? parentId : id));
             notify(`已删除「${folder.name}」，内容保留在上一级`);
           }),

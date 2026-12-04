@@ -1,10 +1,10 @@
-import * as DialogPrimitive from '@rn-primitives/dialog';
-import { Fragment, type ComponentProps } from 'react';
-import { Platform, StyleSheet } from 'react-native';
-import { FullWindowOverlay } from 'react-native-screens';
-import { colors, radius } from './tokens';
+import * as DialogPrimitive from "@rn-primitives/dialog";
+import { Fragment, type ComponentProps } from "react";
+import { Platform, StyleSheet } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
+import { colors, radius } from "./tokens";
 
-const WindowOverlay = Platform.OS === 'ios' ? FullWindowOverlay : Fragment;
+const WindowOverlay = Platform.OS === "ios" ? FullWindowOverlay : Fragment;
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -36,10 +36,7 @@ export function DialogContent({
   );
 }
 
-export function DialogTitle({
-  style,
-  ...props
-}: ComponentProps<typeof DialogPrimitive.Title>) {
+export function DialogTitle({ style, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
   return <DialogPrimitive.Title style={[styles.title, style]} {...props} />;
 }
 
@@ -47,18 +44,13 @@ export function DialogDescription({
   style,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Description>) {
-  return (
-    <DialogPrimitive.Description
-      style={[styles.description, style]}
-      {...props}
-    />
-  );
+  return <DialogPrimitive.Description style={[styles.description, style]} {...props} />;
 }
 
 const styles = StyleSheet.create({
   overlay: {
     backgroundColor: colors.overlay,
-    justifyContent: 'center',
+    justifyContent: "center",
     padding: 24,
   },
   content: {
@@ -77,7 +69,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   description: {
     color: colors.textMuted,

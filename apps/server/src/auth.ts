@@ -1,7 +1,7 @@
-import { betterAuth } from 'better-auth';
-import { bearer } from 'better-auth/plugins';
-import type { User } from '@formd/shared';
-import type { AppStore } from './storage/index.js';
+import { betterAuth } from "better-auth";
+import { bearer } from "better-auth/plugins";
+import type { User } from "@formd/shared";
+import type { AppStore } from "./storage/index.js";
 
 export function createAuthService(
   store: AppStore,
@@ -19,7 +19,7 @@ export function createAuthService(
     secret:
       options.secret ||
       process.env.BETTER_AUTH_SECRET ||
-      'formd-dev-secret-change-me-in-production-32bytes',
+      "formd-dev-secret-change-me-in-production-32bytes",
     trustedOrigins: options.trustedOrigins,
     emailAndPassword: {
       enabled: true,
@@ -28,7 +28,7 @@ export function createAuthService(
     user: {
       additionalFields: {
         avatarColor: {
-          type: 'string',
+          type: "string",
           required: false,
         },
       },
@@ -39,9 +39,7 @@ export function createAuthService(
   return {
     handler: (request: Request) => auth.handler(request),
 
-    async getSession(
-      headers: Headers,
-    ): Promise<{ sessionId: string; user: User } | null> {
+    async getSession(headers: Headers): Promise<{ sessionId: string; user: User } | null> {
       const result = await auth.api.getSession({ headers });
       if (!result) return null;
       const u = result.user as typeof result.user & {

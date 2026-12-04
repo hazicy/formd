@@ -1,13 +1,7 @@
-import type { CommentInboxItem } from '@formd/client';
-import { PRESENCE_COLORS, type PresenceUser } from '@formd/shared';
-import {
-  Check,
-  MessageSquare,
-  RefreshCw,
-  Server,
-  X,
-} from 'lucide-react-native';
-import { useState } from 'react';
+import type { CommentInboxItem } from "@formd/client";
+import { PRESENCE_COLORS, type PresenceUser } from "@formd/shared";
+import { Check, MessageSquare, RefreshCw, Server, X } from "lucide-react-native";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -18,23 +12,23 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getAvatarInitial } from '../lib/profile';
-import { colors, radius } from './ui';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getAvatarInitial } from "../lib/profile";
+import { colors, radius } from "./ui";
 
 function formatRelativeTime(timestamp: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (diffSec < 60) return '刚刚';
+  if (diffSec < 60) return "刚刚";
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin} 分钟前`;
   const diffHour = Math.floor(diffMin / 60);
   if (diffHour < 24) return `${diffHour} 小时前`;
   const diffDay = Math.floor(diffHour / 24);
   if (diffDay < 7) return `${diffDay} 天前`;
-  return new Date(timestamp).toLocaleDateString('zh-CN', {
-    month: 'short',
-    day: 'numeric',
+  return new Date(timestamp).toLocaleDateString("zh-CN", {
+    month: "short",
+    day: "numeric",
   });
 }
 
@@ -89,15 +83,10 @@ export function ProfileInboxModal({
     >
       <KeyboardAvoidingView
         style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <Pressable style={styles.backdrop} onPress={handleClose} />
-        <View
-          style={[
-            styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-          ]}
-        >
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           <View style={styles.handleWrap}>
             <View style={styles.handle} />
           </View>
@@ -109,10 +98,7 @@ export function ProfileInboxModal({
               accessibilityLabel="关闭"
               hitSlop={10}
               onPress={handleClose}
-              style={({ pressed }) => [
-                styles.closeBtn,
-                pressed && styles.pressedSurface,
-              ]}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressedSurface]}
             >
               <X size={18} color={colors.textMuted} strokeWidth={2} />
             </Pressable>
@@ -127,12 +113,7 @@ export function ProfileInboxModal({
             {/* Identity Card */}
             <View style={styles.profileCard}>
               <View style={styles.profileTop}>
-                <View
-                  style={[
-                    styles.largeAvatar,
-                    { backgroundColor: profile.color },
-                  ]}
-                >
+                <View style={[styles.largeAvatar, { backgroundColor: profile.color }]}>
                   <Text style={styles.largeAvatarText}>
                     {getAvatarInitial(displayName || profile.name)}
                   </Text>
@@ -165,18 +146,14 @@ export function ProfileInboxModal({
                         accessibilityRole="button"
                         accessibilityLabel={`选择颜色 ${swatch}`}
                         accessibilityState={{ selected }}
-                        onPress={() =>
-                          onUpdateProfile({ ...profile, color: swatch })
-                        }
+                        onPress={() => onUpdateProfile({ ...profile, color: swatch })}
                         style={[
                           styles.swatch,
                           { backgroundColor: swatch },
                           selected && styles.swatchSelected,
                         ]}
                       >
-                        {selected && (
-                          <Check size={13} color="#FFFFFF" strokeWidth={2.6} />
-                        )}
+                        {selected && <Check size={13} color="#FFFFFF" strokeWidth={2.6} />}
                       </Pressable>
                     );
                   })}
@@ -188,17 +165,11 @@ export function ProfileInboxModal({
             <View style={styles.inboxSection}>
               <View style={styles.inboxHeader}>
                 <View style={styles.inboxTitleRow}>
-                  <MessageSquare
-                    size={15}
-                    color={colors.brand}
-                    strokeWidth={2}
-                  />
+                  <MessageSquare size={15} color={colors.brand} strokeWidth={2} />
                   <Text style={styles.inboxTitle}>待我处理的讨论</Text>
                   {inboxItems.length > 0 && (
                     <View style={styles.countBadge}>
-                      <Text style={styles.countBadgeText}>
-                        {inboxItems.length}
-                      </Text>
+                      <Text style={styles.countBadgeText}>{inboxItems.length}</Text>
                     </View>
                   )}
                 </View>
@@ -208,16 +179,9 @@ export function ProfileInboxModal({
                   hitSlop={8}
                   disabled={inboxLoading}
                   onPress={onRefreshInbox}
-                  style={({ pressed }) => [
-                    styles.refreshBtn,
-                    pressed && styles.pressedSurface,
-                  ]}
+                  style={({ pressed }) => [styles.refreshBtn, pressed && styles.pressedSurface]}
                 >
-                  <RefreshCw
-                    size={14}
-                    color={colors.textMuted}
-                    strokeWidth={2}
-                  />
+                  <RefreshCw size={14} color={colors.textMuted} strokeWidth={2} />
                 </Pressable>
               </View>
 
@@ -225,8 +189,8 @@ export function ProfileInboxModal({
                 <View style={styles.emptyInbox}>
                   <Text style={styles.emptyInboxText}>
                     {inboxLoading
-                      ? '正在加载讨论…'
-                      : '暂无待处理的讨论。有人 @你 或回复你发起的评论时，会出现在这里。'}
+                      ? "正在加载讨论…"
+                      : "暂无待处理的讨论。有人 @你 或回复你发起的评论时，会出现在这里。"}
                   </Text>
                 </View>
               ) : (
@@ -245,7 +209,7 @@ export function ProfileInboxModal({
                     >
                       <View style={styles.inboxItemTop}>
                         <Text style={styles.inboxDocTitle} numberOfLines={1}>
-                          {item.documentTitle || '无标题文档'}
+                          {item.documentTitle || "无标题文档"}
                         </Text>
                         <Text style={styles.inboxTime}>
                           {formatRelativeTime(item.message.createdAt)}
@@ -255,20 +219,18 @@ export function ProfileInboxModal({
                         <View
                           style={[
                             styles.reasonTag,
-                            item.reason === 'mention'
-                              ? styles.reasonMention
-                              : styles.reasonReply,
+                            item.reason === "mention" ? styles.reasonMention : styles.reasonReply,
                           ]}
                         >
                           <Text
                             style={[
                               styles.reasonText,
-                              item.reason === 'mention'
+                              item.reason === "mention"
                                 ? styles.reasonMentionText
                                 : styles.reasonReplyText,
                             ]}
                           >
-                            {item.reason === 'mention' ? '@了你' : '回复了你'}
+                            {item.reason === "mention" ? "@了你" : "回复了你"}
                           </Text>
                         </View>
                         <Text style={styles.inboxAuthor} numberOfLines={1}>
@@ -290,10 +252,7 @@ export function ProfileInboxModal({
                 onClose();
                 onOpenSettings();
               }}
-              style={({ pressed }) => [
-                styles.settingsRow,
-                pressed && styles.pressedSurface,
-              ]}
+              style={({ pressed }) => [styles.settingsRow, pressed && styles.pressedSurface]}
             >
               <Server size={16} color={colors.brandMuted} strokeWidth={1.9} />
               <Text style={styles.settingsLabel}>服务器地址</Text>
@@ -311,10 +270,10 @@ export function ProfileInboxModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
   },
   backdrop: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     right: 0,
     bottom: 0,
@@ -325,7 +284,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
-    maxHeight: '84%',
+    maxHeight: "84%",
     shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.12,
@@ -333,7 +292,7 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   handleWrap: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingTop: 10,
     paddingBottom: 4,
   },
@@ -344,9 +303,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBorder,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -354,15 +313,15 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.text,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressedSurface: {
     backgroundColor: colors.surface,
@@ -383,21 +342,21 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   profileTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 14,
   },
   largeAvatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   largeAvatarText: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
   nameColumn: {
     flex: 1,
@@ -405,12 +364,12 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textMuted,
   },
   nameInput: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
     backgroundColor: colors.bg,
     borderWidth: 1,
@@ -420,25 +379,25 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   colorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   colorLabel: {
     fontSize: 12.5,
     color: colors.textMuted,
   },
   swatches: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   swatch: {
     width: 26,
     height: 26,
     borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   swatchSelected: {
     borderWidth: 2,
@@ -448,18 +407,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   inboxHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   inboxTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   inboxTitle: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   countBadge: {
@@ -468,19 +427,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     minWidth: 18,
-    alignItems: 'center',
+    alignItems: "center",
   },
   countBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
   refreshBtn: {
     width: 28,
     height: 28,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptyInbox: {
     backgroundColor: colors.surface,
@@ -507,15 +466,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   inboxItemTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 8,
   },
   inboxDocTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.text,
   },
   inboxTime: {
@@ -523,8 +482,8 @@ const styles = StyleSheet.create({
     color: colors.textFooter,
   },
   inboxMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   reasonTag: {
@@ -540,7 +499,7 @@ const styles = StyleSheet.create({
   },
   reasonText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   reasonMentionText: {
     color: colors.warning,
@@ -550,7 +509,7 @@ const styles = StyleSheet.create({
   },
   inboxAuthor: {
     fontSize: 12.5,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.textMuted,
   },
   inboxExcerpt: {
@@ -559,8 +518,8 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   settingsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -569,12 +528,12 @@ const styles = StyleSheet.create({
   },
   settingsLabel: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: "500",
     color: colors.text,
   },
   settingsHost: {
     flex: 1,
-    textAlign: 'right',
+    textAlign: "right",
     fontSize: 12.5,
     color: colors.textMeta,
   },

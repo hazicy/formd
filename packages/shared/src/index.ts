@@ -1,4 +1,4 @@
-export * from './presence';
+export * from "./presence";
 
 export interface User {
   id: string;
@@ -32,7 +32,7 @@ export const MAX_CONTENT_LENGTH = 1_000_000;
 export const MAX_DISPLAY_NAME_LENGTH = 48;
 
 export function normalizeTitle(value: string): string {
-  return value.trim().slice(0, MAX_TITLE_LENGTH) || '未命名文档';
+  return value.trim().slice(0, MAX_TITLE_LENGTH) || "未命名文档";
 }
 
 export function isDocumentId(value: string): boolean {
@@ -40,7 +40,7 @@ export function isDocumentId(value: string): boolean {
 }
 
 export function markdownFilename(title: string): string {
-  return normalizeTitle(title).replace(/[\\/:*?"<>|\x00-\x1f]/g, '-') + '.md';
+  return normalizeTitle(title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "-") + ".md";
 }
 
 export interface Folder {
@@ -53,8 +53,5 @@ export interface Folder {
 }
 
 export function isFolderId(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value)
-  );
+  return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value);
 }
