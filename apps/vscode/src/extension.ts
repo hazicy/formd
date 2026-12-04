@@ -27,7 +27,7 @@ export function activate(context: vscode.ExtensionContext) {
   const output = vscode.window.createOutputChannel('Formd');
   const getProfile = createProfileResolver(context.globalState);
   const client = (server = getServerUrl()) =>
-    new FormdApi(server, getProfile());
+    new FormdApi(server, { user: getProfile() });
 
   const report = (error: unknown) => {
     output.appendLine(String(error));

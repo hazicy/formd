@@ -1,21 +1,9 @@
+import type { BetterAuthOptions } from 'better-auth';
 import {
   MAX_TITLE_LENGTH,
   type Folder,
-  type User,
   type UserDocumentState,
 } from '@formd/shared';
-
-export interface StoredUser extends User {
-  passwordHash: string;
-}
-
-export interface StoredSession {
-  id: string;
-  userId: string;
-  tokenHash: string;
-  expiresAt: string;
-  createdAt: string;
-}
 
 export interface StoredDocumentMeta {
   id: string;
@@ -84,20 +72,7 @@ export function validateFolder(folders: Folder[], folder: Folder) {
 }
 
 export interface AppStore {
-  // Users & Sessions
-  createUser(user: StoredUser): Promise<User>;
-  findUserById(id: string): Promise<StoredUser | null>;
-  findUserByUsername(username: string): Promise<StoredUser | null>;
-  updateUser(
-    id: string,
-    changes: Partial<Pick<User, 'displayName' | 'avatarColor'>>,
-  ): Promise<User>;
-  createSession(session: StoredSession): Promise<void>;
-  findSessionByTokenHash(
-    tokenHash: string,
-  ): Promise<{ session: StoredSession; user: User } | null>;
-  deleteSession(id: string): Promise<void>;
-  pruneExpiredSessions(nowIso: string): Promise<number>;
+  readonly authDatabase: BetterAuthOptions['database'];
 
   // Documents
   loadDocuments(): Promise<StoredDocument[]>;

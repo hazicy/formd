@@ -89,6 +89,7 @@ export function ActionDialog({
 const ROOT = 'workspace-root';
 const ROOT_FOLDER: Folder = {
   id: ROOT,
+  ownerId: '',
   name: '文档库',
   parentId: null,
   createdAt: '',

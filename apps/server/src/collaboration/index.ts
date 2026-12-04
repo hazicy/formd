@@ -55,7 +55,7 @@ export function createCollaboration() {
       connection: object,
       reply: (saved: boolean) => void,
     ) => void,
-    authenticateToken: (token: string) => Promise<boolean>,
+    authenticateRequest: (headers: Headers) => Promise<boolean>,
   ) {
     server.on('upgrade', (req, socket, head) => {
       const origin = req.headers.origin;
@@ -73,10 +73,16 @@ export function createCollaboration() {
         socket.destroy();
         return;
       }
-      const authHeader = req.headers.authorization;
-      const bearer = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1].trim();
-      const token = url.searchParams.get('token')?.trim() || bearer || '';
-      void authenticateToken(token)
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(req.headers)) {
+        if (typeof value === 'string') headers.set(key, value);
+        else if (Array.isArray(value)) headers.set(key, value.join(', '));
+      }
+      const queryToken = url.searchParams.get('token')?.trim();
+      if (queryToken && !headers.has('authorization')) {
+        headers.set('authorization', `Bearer ${queryToken}`);
+      }
+      void authenticateRequest(headers)
         .then((ok) => {
           if (!ok) {
             socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');

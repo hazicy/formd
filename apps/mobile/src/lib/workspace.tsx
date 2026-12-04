@@ -93,27 +93,41 @@ export function WorkspaceProvider({
     });
   }, []);
 
-  const favoriteIds = useMemo(() => new Set(favoriteList), [favoriteList]);
+  const favoriteIds = useMemo(
+    () => new Set(docs.filter((doc) => doc.isFavorited).map((doc) => doc.id)),
+    [docs],
+  );
 
   const updateProfile = useCallback((next: PresenceUser) => {
     setProfile(next);
     void saveProfile(next);
   }, []);
 
-  const toggleFavorite = useCallback((docId: string) => {
-    setFavoriteList((prev) => {
-      const next = prev.includes(docId)
-        ? prev.filter((item) => item !== docId)
-        : [docId, ...prev];
-      void saveFavoriteIds(next);
-      return next;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (docId: string) => {
+      const target = docs.find((doc) => doc.id === docId);
+      if (!target) return;
+      const next = !target.isFavorited;
+      setDocuments((prev) =>
+        prev.map((doc) =>
+          doc.id === docId ? { ...doc, isFavorited: next } : doc,
+        ),
+      );
+      void client.documents.favorite(docId, next).then((updated) => {
+        if (mounted.current) {
+          setDocuments((prev) =>
+            prev.map((doc) => (doc.id === docId ? updated : doc)),
+          );
+        }
+      });
+    },
+    [client, docs],
+  );
 
   const fetchAll = useCallback(() => {
     return Promise.all([
-      client.list(),
-      client.listFolders().catch(() => [] as Folder[]),
+      client.documents.list(),
+      client.folders.list().catch(() => [] as Folder[]),
     ])
       .then(([docList, folderList]) => {
         if (!mounted.current) return;
@@ -147,7 +161,7 @@ API: ${apiUrl}`,
       const trimmed = userName.trim();
       if (!trimmed) return;
       setInboxLoading(true);
-      void client
+      void client.documents
         .commentInbox(trimmed)
         .then((items) => {
           if (mounted.current) setInboxItems(items);
@@ -167,7 +181,7 @@ API: ${apiUrl}`,
     const trimmed = profile.name.trim();
     if (!trimmed) return;
     let cancelled = false;
-    void client
+    void client.documents
       .commentInbox(trimmed)
       .then((items) => {
         if (!cancelled && mounted.current) setInboxItems(items);
@@ -183,7 +197,11 @@ API: ${apiUrl}`,
   const createDocument = useCallback(
     async (folderId: string | null) => {
       try {
-        const created = await client.create('未命名文档', '', folderId);
+        const created = await client.documents.create(
+          '未命名文档',
+          '',
+          folderId,
+        );
         if (mounted.current) setDocuments((prev) => [created, ...prev]);
         return created;
       } catch (error) {
@@ -197,7 +215,7 @@ API: ${apiUrl}`,
   const createFolder = useCallback(
     async (name: string) => {
       try {
-        const created = await client.createFolder(name);
+        const created = await client.folders.create(name);
         if (mounted.current) setFolders((prev) => [...prev, created]);
         return created;
       } catch (error) {
@@ -211,7 +229,7 @@ API: ${apiUrl}`,
   const deleteFolder = useCallback(
     async (id: string) => {
       try {
-        await client.deleteFolder(id);
+        await client.folders.delete(id);
         void refresh();
         return true;
       } catch (error) {
@@ -225,7 +243,7 @@ API: ${apiUrl}`,
   const renameDocument = useCallback(
     async (id: string, title: string) => {
       try {
-        const updated = await client.rename(id, title);
+        const updated = await client.documents.rename(id, title);
         if (mounted.current)
           setDocuments((prev) =>
             prev.map((entry) => (entry.id === updated.id ? updated : entry)),
@@ -240,7 +258,7 @@ API: ${apiUrl}`,
   const deleteDocument = useCallback(
     async (id: string) => {
       try {
-        await client.delete(id);
+        await client.documents.delete(id);
         if (mounted.current)
           setDocuments((prev) => prev.filter((entry) => entry.id !== id));
         return true;

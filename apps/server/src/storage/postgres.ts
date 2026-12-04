@@ -1,13 +1,13 @@
-import { and, eq, lte, sql } from 'drizzle-orm';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import type { User, UserDocumentState } from '@formd/shared';
+import type { UserDocumentState } from '@formd/shared';
 import {
+  authSchema,
   documentsTable,
   foldersTable,
-  sessionsTable,
   userDocumentStatesTable,
-  usersTable,
 } from './schema.js';
 import {
   folderRemoval,
@@ -35,17 +35,6 @@ function datesToPg<T extends { createdAt: string; updatedAt: string }>(row: T) {
   };
 }
 
-function toPublicUser(row: typeof usersTable.$inferSelect): User {
-  return {
-    id: row.id,
-    username: row.username,
-    displayName: row.displayName,
-    avatarColor: row.avatarColor,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
 function pgErrorCode(error: unknown): string | undefined {
   if (!(error instanceof Error)) return undefined;
   if ('code' in error && typeof error.code === 'string') return error.code;
@@ -57,7 +46,7 @@ export function createPostgresStore(connectionString: string): AppStore {
   pool.on('error', (error) =>
     console.error('Formd: PostgreSQL 连接异常', error),
   );
-  const db = drizzle(pool);
+  const db = drizzle(pool, { schema: authSchema });
   type FolderTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
   function writeFolders<T>(operation: (tx: FolderTransaction) => Promise<T>) {
@@ -71,91 +60,10 @@ export function createPostgresStore(connectionString: string): AppStore {
   }
 
   return {
-    async createUser(user) {
-      try {
-        await db.insert(usersTable).values(datesToPg(user));
-      } catch (error) {
-        if (pgErrorCode(error) === '23505')
-          throw new StorageConflict('用户名已被占用', 409);
-        throw error;
-      }
-      const { passwordHash: _, ...publicUser } = user;
-      return publicUser;
-    },
-
-    async findUserById(id) {
-      const [row] = await db
-        .select()
-        .from(usersTable)
-        .where(eq(usersTable.id, id))
-        .limit(1);
-      return row ? datesToIso(row) : null;
-    },
-
-    async findUserByUsername(username) {
-      const [row] = await db
-        .select()
-        .from(usersTable)
-        .where(eq(usersTable.username, username))
-        .limit(1);
-      return row ? datesToIso(row) : null;
-    },
-
-    async updateUser(id, changes) {
-      const updatedAt = new Date();
-      const [row] = await db
-        .update(usersTable)
-        .set({ ...changes, updatedAt })
-        .where(eq(usersTable.id, id))
-        .returning();
-      if (!row) throw new StorageConflict('用户不存在', 404);
-      return toPublicUser(row);
-    },
-
-    async createSession(session) {
-      await db.insert(sessionsTable).values({
-        id: session.id,
-        userId: session.userId,
-        tokenHash: session.tokenHash,
-        expiresAt: new Date(session.expiresAt),
-        createdAt: new Date(session.createdAt),
-      });
-    },
-
-    async findSessionByTokenHash(tokenHash) {
-      const [row] = await db
-        .select({
-          session: sessionsTable,
-          user: usersTable,
-        })
-        .from(sessionsTable)
-        .innerJoin(usersTable, eq(sessionsTable.userId, usersTable.id))
-        .where(eq(sessionsTable.tokenHash, tokenHash))
-        .limit(1);
-      if (!row) return null;
-      return {
-        session: {
-          id: row.session.id,
-          userId: row.session.userId,
-          tokenHash: row.session.tokenHash,
-          expiresAt: row.session.expiresAt.toISOString(),
-          createdAt: row.session.createdAt.toISOString(),
-        },
-        user: toPublicUser(row.user),
-      };
-    },
-
-    async deleteSession(id) {
-      await db.delete(sessionsTable).where(eq(sessionsTable.id, id));
-    },
-
-    async pruneExpiredSessions(nowIso) {
-      const deleted = await db
-        .delete(sessionsTable)
-        .where(lte(sessionsTable.expiresAt, new Date(nowIso)))
-        .returning({ id: sessionsTable.id });
-      return deleted.length;
-    },
+    authDatabase: drizzleAdapter(db, {
+      provider: 'pg',
+      schema: authSchema,
+    }),
 
     async loadDocuments() {
       return (await db.select().from(documentsTable)).map(datesToIso);

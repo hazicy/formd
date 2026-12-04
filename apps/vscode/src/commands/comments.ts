@@ -29,7 +29,7 @@ export function registerCommentCommands(ctx: CommandContext) {
   });
   register('formd.commentInbox', async () => {
     const target = ctx.client();
-    const items = await target.commentInbox(ctx.getProfile().name);
+    const items = await target.documents.commentInbox(ctx.getProfile().name);
     if (!items.length) {
       void vscode.window.showInformationMessage(
         vscode.l10n.t('No Formd mentions or replies.'),

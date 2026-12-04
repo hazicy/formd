@@ -133,11 +133,11 @@ export class DocumentsView
         if ('parentId' in entry) {
           const folder = folders.get(entry.id);
           if (folder && folder.parentId !== destination)
-            await client.updateFolder(folder.id, { parentId: destination });
+            await client.folders.update(folder.id, { parentId: destination });
         } else {
           const doc = this.findDocument(entry.id);
           if (doc && doc.folderId !== destination)
-            await client.move(doc.id, destination);
+            await client.documents.move(doc.id, destination);
         }
       }
     } catch (error) {
@@ -152,8 +152,8 @@ export class DocumentsView
     const client = this.client();
     try {
       const [docs, folders] = await Promise.all([
-        client.list(),
-        client.listFolders(),
+        client.documents.list(),
+        client.folders.list(),
       ]);
       if (this.disposed || generation !== this.generation) return this.docs;
       this.docs = docs;

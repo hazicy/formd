@@ -17,7 +17,7 @@ export function registerFolderCommands(ctx: CommandContext) {
         value.trim() ? undefined : vscode.l10n.t('Enter a folder name'),
     });
     if (!name?.trim()) return;
-    await target.createFolder(name.trim(), folder?.id);
+    await target.folders.create(name.trim(), folder?.id);
     await tree.refresh();
   };
   register('formd.createFolder', () => createFolder());
@@ -38,7 +38,7 @@ export function registerFolderCommands(ctx: CommandContext) {
       })
     )?.trim();
     if (!name || name === folder.name) return;
-    await target.updateFolder(folder.id, { name });
+    await target.folders.update(folder.id, { name });
     await tree.refresh();
   });
   register<Folder>('formd.moveFolder', async (folder) => {
@@ -50,7 +50,7 @@ export function registerFolderCommands(ctx: CommandContext) {
       folder.id,
     );
     if (!destination) return;
-    await target.updateFolder(folder.id, { parentId: destination.id });
+    await target.folders.update(folder.id, { parentId: destination.id });
     await tree.refresh();
   });
   register<Folder>('formd.deleteFolder', async (folder) => {
@@ -67,7 +67,7 @@ export function registerFolderCommands(ctx: CommandContext) {
       )) !== vscode.l10n.t('Delete')
     )
       return;
-    await target.deleteFolder(folder.id);
+    await target.folders.delete(folder.id);
     await tree.refresh();
   });
 }

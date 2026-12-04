@@ -509,13 +509,14 @@
   "dependencies": {
     "@formd/client": "workspace:*",
     "@formd/yjs-vscode": "workspace:*",
+    "better-auth": "^1.7.29",
     "ws": "^8.18.3",
     "yjs": "^13.6.27"
   },
   "devDependencies": {
+    "@formd/shared": "workspace:*",
     "@types/vscode": "^1.95.0",
     "@types/ws": "^8.18.1",
-    "@formd/shared": "workspace:*",
     "@vscode/vsce": "^3.6.0",
     "esbuild": "^0.25.0"
   },

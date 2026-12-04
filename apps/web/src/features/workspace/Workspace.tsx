@@ -8,15 +8,16 @@ import { useDocumentEditor } from '../editor/useDocumentEditor';
 import { DocumentLibrary, LibraryHeader } from '../library/DocumentLibrary';
 import { ActionDialog } from '../library/LibraryControls';
 import { useDocumentLibrary } from '../library/useDocumentLibrary';
+import { API_BASE_URL } from '../auth/authClient';
 import { loadProfile, saveProfile } from '../presence/profile';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import styles from './workspace.module.css';
 
 const initialProfile = loadProfile();
-const client = new FormdApi(
-  import.meta.env.VITE_API_URL || 'http://localhost:3001',
-  initialProfile,
-);
+const client = new FormdApi(API_BASE_URL, {
+  user: initialProfile,
+  credentials: 'include',
+});
 
 type WorkspacePage = 'inbox' | 'plugins';
 

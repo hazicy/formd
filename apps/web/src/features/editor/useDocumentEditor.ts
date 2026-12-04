@@ -108,7 +108,7 @@ export function useDocumentEditor({
     const id = doc.id;
     const version = titleVersion.current;
     try {
-      const updated = await client.rename(id, title);
+      const updated = await client.documents.rename(id, title);
       onDocumentUpdated(updated);
       if (location.hash.slice(1) === id && titleVersion.current === version) {
         titleDirty.current = false;
@@ -130,7 +130,7 @@ export function useDocumentEditor({
         (active.status === 'connected' || active.status === 'offline');
       const content = local
         ? active.text.toString()
-        : (await client.readContent(target.id)).content;
+        : (await client.documents.readContent(target.id)).content;
       const url = URL.createObjectURL(
         new Blob([content], { type: 'text/markdown;charset=utf-8' }),
       );

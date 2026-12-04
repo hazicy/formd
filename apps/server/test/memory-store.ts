@@ -1,4 +1,5 @@
-import type { Folder, User, UserDocumentState } from '@formd/shared';
+import { memoryAdapter } from 'better-auth/adapters/memory';
+import type { Folder, UserDocumentState } from '@formd/shared';
 import {
   StorageConflict,
   folderRemoval,
@@ -6,14 +7,16 @@ import {
   validateFolder,
   type AppStore,
   type StoredDocument,
-  type StoredSession,
-  type StoredUser,
   type StoredUserDocumentState,
 } from '../src/storage/index.js';
 
 export function createMemoryStore(): AppStore {
-  const users = new Map<string, StoredUser>();
-  const sessions = new Map<string, StoredSession>();
+  const authData: Record<string, unknown[]> = {
+    user: [],
+    session: [],
+    account: [],
+    verification: [],
+  };
   const records = new Map<string, StoredDocument>();
   const folders = new Map<string, Folder>();
   const states = new Map<string, StoredUserDocumentState>();
@@ -22,73 +25,7 @@ export function createMemoryStore(): AppStore {
     `${userId}:${documentId}`;
 
   return {
-    async createUser(user) {
-      for (const existing of users.values()) {
-        if (existing.username === user.username) {
-          throw new StorageConflict('用户名已被占用', 409);
-        }
-      }
-      users.set(user.id, { ...user });
-      const { passwordHash: _, ...publicUser } = user;
-      return publicUser;
-    },
-
-    async findUserById(id) {
-      const user = users.get(id);
-      return user ? { ...user } : null;
-    },
-
-    async findUserByUsername(username) {
-      for (const user of users.values()) {
-        if (user.username === username) return { ...user };
-      }
-      return null;
-    },
-
-    async updateUser(id, changes) {
-      const existing = users.get(id);
-      if (!existing) throw new StorageConflict('用户不存在', 404);
-      const updated: StoredUser = {
-        ...existing,
-        ...changes,
-        updatedAt: new Date().toISOString(),
-      };
-      users.set(id, updated);
-      const { passwordHash: _, ...publicUser } = updated;
-      return publicUser;
-    },
-
-    async createSession(session) {
-      sessions.set(session.id, { ...session });
-    },
-
-    async findSessionByTokenHash(tokenHash) {
-      for (const session of sessions.values()) {
-        if (session.tokenHash === tokenHash) {
-          const user = users.get(session.userId);
-          if (!user) return null;
-          const { passwordHash: _, ...publicUser } = user;
-          return { session: { ...session }, user: publicUser };
-        }
-      }
-      return null;
-    },
-
-    async deleteSession(id) {
-      sessions.delete(id);
-    },
-
-    async pruneExpiredSessions(nowIso) {
-      const now = Date.parse(nowIso);
-      let removed = 0;
-      for (const [id, session] of sessions) {
-        if (Date.parse(session.expiresAt) <= now) {
-          sessions.delete(id);
-          removed++;
-        }
-      }
-      return removed;
-    },
+    authDatabase: memoryAdapter(authData),
 
     async loadDocuments() {
       return [...records.values()].map((doc) => ({ ...doc }));

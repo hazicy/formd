@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import {
   FormdApi,
+  createFormdAuthClient,
   captureSelection,
   resolveSelection,
   type DocumentSession,
@@ -38,8 +39,22 @@ test(
     const sessions: DocumentSession[] = [];
     try {
       const port = await listen(instance);
-      const api = new FormdApi(`http://127.0.0.1:${port}`);
-      await api.auth.register({ username: 'presence_user', password: 'password123' });
+      const baseUrl = `http://127.0.0.1:${port}`;
+      let token: string | undefined;
+      const auth = createFormdAuthClient(baseUrl, {
+        onToken: (next) => {
+          token = next;
+        },
+      });
+      const res = await auth.signUp.email({
+        email: 'presence@example.com',
+        password: 'password123',
+        name: 'Presence User',
+      });
+      assert.equal(res.error, null, res.error?.message);
+      const api = new FormdApi(baseUrl, {
+        token: token || res.data?.token || undefined,
+      });
       const doc = await api.documents.create('Presence', 'hello');
       const other = await api.documents.create('Other', 'other');
       const a = api.connect(doc.id, {

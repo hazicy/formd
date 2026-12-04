@@ -7,7 +7,7 @@ export async function pickDestination(
   current: string | null,
   movingFolder?: string,
 ) {
-  const folders = await client.listFolders();
+  const folders = await client.folders.list();
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
   const options: { label: string; id: string | null }[] = [];
   if (current !== null)

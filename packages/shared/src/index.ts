@@ -2,16 +2,13 @@ export * from './presence';
 
 export interface User {
   id: string;
-  username: string;
-  displayName: string;
-  avatarColor: string;
+  email: string;
+  name: string;
+  avatarColor?: string | null;
+  image?: string | null;
+  emailVerified: boolean;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface AuthResponse {
-  token: string;
-  user: User;
 }
 
 export interface UserDocumentState {
@@ -36,14 +33,6 @@ export const MAX_DISPLAY_NAME_LENGTH = 48;
 
 export function normalizeTitle(value: string): string {
   return value.trim().slice(0, MAX_TITLE_LENGTH) || '未命名文档';
-}
-
-export function normalizeUsername(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-export function isValidUsername(value: string): boolean {
-  return /^[a-z0-9_.-]{2,32}$/.test(value);
 }
 
 export function isDocumentId(value: string): boolean {

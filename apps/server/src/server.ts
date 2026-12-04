@@ -12,7 +12,7 @@ export async function createFormdServer(
   allowedOrigins = ['http://localhost:5173'],
   sync?: DocumentSync,
 ) {
-  const auth = createAuthService(store);
+  const auth = createAuthService(store, { trustedOrigins: allowedOrigins });
   const collaboration = createCollaboration();
   const documents = await createDocumentService(
     store,
@@ -29,7 +29,7 @@ export async function createFormdServer(
     documents.getYDoc,
     allowedOrigins,
     documents.confirmPersistence,
-    async (token) => Boolean(await auth.authenticate(token)),
+    async (headers) => Boolean(await auth.getSession(headers)),
   );
 
   async function shutdown() {
@@ -41,7 +41,6 @@ export async function createFormdServer(
         : Promise.resolve();
       await Promise.all([httpClosed, collaboration.close()]);
     } finally {
-      auth.close();
       await documents.close();
     }
   }

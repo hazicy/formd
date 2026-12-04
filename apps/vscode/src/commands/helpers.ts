@@ -16,8 +16,8 @@ export async function choose(
     ctx.recent.getChildren().map((entry, index) => [entry.id, index]),
   );
   const [docs, folders] = await Promise.all([
-    target.list(),
-    target.listFolders(),
+    target.documents.list(),
+    target.folders.list(),
   ]);
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
   docs.sort(

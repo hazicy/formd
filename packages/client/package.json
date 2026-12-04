@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@formd/shared": "workspace:*",
-    "yjs": "^13.6.27",
-    "base64-js": "^1.5.1"
+    "base64-js": "^1.5.1",
+    "better-auth": "^1.7.29",
+    "yjs": "^13.6.27"
   }
 }

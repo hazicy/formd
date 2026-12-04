@@ -10,7 +10,7 @@ import {
   MAX_TITLE_LENGTH,
   type User,
 } from '@formd/shared';
-import { AuthError, type AuthService } from './auth.js';
+import type { AuthService } from './auth.js';
 import { buildCommentInbox } from './comments.js';
 import type { DocumentService } from './documents.js';
 import { StorageConflict, type AppStore } from './storage/index.js';
@@ -19,12 +19,6 @@ interface AppVariables {
   jsonBody: Record<string, unknown>;
   user: User;
   sessionId: string;
-}
-
-function parseBearerToken(header: string | undefined): string | null {
-  if (!header) return null;
-  const match = header.match(/^Bearer\s+(.+)$/i);
-  return match ? match[1].trim() : null;
 }
 
 function parseBooleanQuery(value: string | undefined): boolean | undefined {
@@ -46,8 +40,10 @@ export function createHttpApp(
     '/api/*',
     cors({
       origin: allowedOrigins,
+      credentials: true,
       allowMethods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
       allowHeaders: ['Content-Type', 'Authorization'],
+      exposeHeaders: ['set-auth-token'],
     }),
   );
 
@@ -81,10 +77,8 @@ export function createHttpApp(
 
   const requireAuth = createMiddleware<{ Variables: AppVariables }>(
     async (c, next) => {
-      const token = parseBearerToken(c.req.header('authorization'));
-      if (!token) return c.json({ error: '请先登录' }, 401);
-      const session = await auth.authenticate(token);
-      if (!session) return c.json({ error: '登录已失效，请重新登录' }, 401);
+      const session = await auth.getSession(c.req.raw.headers);
+      if (!session) return c.json({ error: '请先登录' }, 401);
       c.set('user', session.user);
       c.set('sessionId', session.sessionId);
       await next();
@@ -94,62 +88,8 @@ export function createHttpApp(
   // Public routes
   app.get('/api/health', (c) => c.json({ ok: true }));
 
-  app.post('/api/auth/register', limitJsonBody, parseJsonBody, async (c) => {
-    const { username, password, displayName, avatarColor } = c.get('jsonBody');
-    if (typeof username !== 'string' || typeof password !== 'string') {
-      return c.json({ error: '请提供用户名和密码' }, 400);
-    }
-    if (
-      (displayName !== undefined && typeof displayName !== 'string') ||
-      (avatarColor !== undefined && typeof avatarColor !== 'string')
-    ) {
-      return c.json({ error: '用户信息格式错误' }, 400);
-    }
-    const result = await auth.register({
-      username,
-      password,
-      displayName,
-      avatarColor,
-    });
-    return c.json(result, 201);
-  });
-
-  app.post('/api/auth/login', limitJsonBody, parseJsonBody, async (c) => {
-    const { username, password } = c.get('jsonBody');
-    if (typeof username !== 'string' || typeof password !== 'string') {
-      return c.json({ error: '请提供用户名和密码' }, 400);
-    }
-    return c.json(await auth.login({ username, password }));
-  });
-
-  // Authenticated routes
-  app.get('/api/auth/me', requireAuth, (c) => c.json({ user: c.get('user') }));
-
-  app.patch(
-    '/api/auth/me',
-    requireAuth,
-    limitJsonBody,
-    parseJsonBody,
-    async (c) => {
-      const { displayName, avatarColor } = c.get('jsonBody');
-      if (
-        (displayName !== undefined && typeof displayName !== 'string') ||
-        (avatarColor !== undefined && typeof avatarColor !== 'string')
-      ) {
-        return c.json({ error: '用户信息格式错误' }, 400);
-      }
-      const user = await auth.updateProfile(c.get('user').id, {
-        displayName,
-        avatarColor,
-      });
-      return c.json({ user });
-    },
-  );
-
-  app.post('/api/auth/logout', requireAuth, async (c) => {
-    await auth.logout(c.get('sessionId'));
-    return c.json({ ok: true });
-  });
+  // Better Auth routes (/api/auth/sign-up/email, /api/auth/sign-in/email, /api/auth/sign-out, /api/auth/get-session, /api/auth/update-user, etc.)
+  app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
   // Folders
   app.get('/api/folders', requireAuth, async (c) =>
@@ -223,7 +163,7 @@ export function createHttpApp(
 
   // Comment inbox
   app.get('/api/comment-inbox', requireAuth, (c) => {
-    const name = c.req.query('name')?.trim() || c.get('user').displayName;
+    const name = c.req.query('name')?.trim() || c.get('user').name;
     if (!name || name.length > 48)
       return c.json({ error: '显示名称无效' }, 400);
     return c.json(buildCommentInbox(name, documents.entries()));
@@ -266,7 +206,10 @@ export function createHttpApp(
         content.length > MAX_CONTENT_LENGTH ||
         (folderId !== null && !isFolderId(folderId))
       ) {
-        return c.json({ error: '标题或正文格式错误，正文最多 100 万字符' }, 400);
+        return c.json(
+          { error: '标题或正文格式错误，正文最多 100 万字符' },
+          400,
+        );
       }
       return c.json(
         await documents.create(c.get('user').id, title, content, folderId),
@@ -291,26 +234,21 @@ export function createHttpApp(
     await next();
   });
 
-  app.patch(
-    '/api/documents/:id',
-    limitJsonBody,
-    parseJsonBody,
-    async (c) => {
-      const { title, folderId } = c.get('jsonBody');
-      if (
-        (title === undefined && folderId === undefined) ||
-        (title !== undefined && typeof title !== 'string') ||
-        (folderId !== undefined && folderId !== null && !isFolderId(folderId))
-      ) {
-        return c.json({ error: '无效的标题或目录' }, 400);
-      }
-      const meta = await documents.update(c.req.param('id'), c.get('user').id, {
-        ...(title === undefined ? {} : { title }),
-        ...(folderId === undefined ? {} : { folderId }),
-      });
-      return meta ? c.json(meta) : c.json({ error: '文档不存在' }, 404);
-    },
-  );
+  app.patch('/api/documents/:id', limitJsonBody, parseJsonBody, async (c) => {
+    const { title, folderId } = c.get('jsonBody');
+    if (
+      (title === undefined && folderId === undefined) ||
+      (title !== undefined && typeof title !== 'string') ||
+      (folderId !== undefined && folderId !== null && !isFolderId(folderId))
+    ) {
+      return c.json({ error: '无效的标题或目录' }, 400);
+    }
+    const meta = await documents.update(c.req.param('id'), c.get('user').id, {
+      ...(title === undefined ? {} : { title }),
+      ...(folderId === undefined ? {} : { folderId }),
+    });
+    return meta ? c.json(meta) : c.json({ error: '文档不存在' }, 404);
+  });
 
   app.patch(
     '/api/documents/:id/state',
@@ -323,7 +261,10 @@ export function createHttpApp(
         (pinned !== undefined && typeof pinned !== 'boolean') ||
         (favorited !== undefined && typeof favorited !== 'boolean')
       ) {
-        return c.json({ error: '请提供有效的 pinned 或 favorited 布尔值' }, 400);
+        return c.json(
+          { error: '请提供有效的 pinned 或 favorited 布尔值' },
+          400,
+        );
       }
       const meta = await documents.setUserState(
         c.get('user').id,
@@ -348,8 +289,6 @@ export function createHttpApp(
   });
 
   app.onError((error, c) => {
-    if (error instanceof AuthError)
-      return c.json({ error: error.message }, error.status);
     if (error instanceof StorageConflict)
       return c.json({ error: error.message }, error.status);
     console.error(error);

@@ -8,6 +8,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { fileURLToPath } from 'node:url';
 import {
   FormdApi,
+  createFormdAuthClient,
   captureCommentAnchor,
   resolveSelection,
   type DocumentSession,
@@ -38,10 +39,23 @@ async function listen(
   return (instance.server.address() as { port: number }).port;
 }
 
-async function createAuthedClient(baseUrl: string, username = 'tester') {
-  const client = new FormdApi(baseUrl);
-  await client.auth.register({ username, password: 'password123' });
-  return client;
+async function createAuthedClient(
+  baseUrl: string,
+  email = 'tester@example.com',
+) {
+  let token: string | undefined;
+  const auth = createFormdAuthClient(baseUrl, {
+    onToken: (next) => {
+      token = next;
+    },
+  });
+  const res = await auth.signUp.email({
+    email,
+    password: 'password123',
+    name: 'Tester',
+  });
+  assert.equal(res.error, null, res.error?.message);
+  return new FormdApi(baseUrl, { token: token || res.data?.token || undefined });
 }
 
 test('deleting a folder preserves its docs and nested folders', async () => {

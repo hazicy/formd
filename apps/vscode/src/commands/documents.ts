@@ -22,7 +22,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
       value: vscode.l10n.t('Untitled document'),
     });
     if (title === undefined) return;
-    const doc = await target.create(title, undefined, folder?.id);
+    const doc = await target.documents.create(title, undefined, folder?.id);
     await tree.refresh();
     return openMeta(ctx, doc, target.baseUrl);
   };
@@ -37,7 +37,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     if (!selected) return;
     const destination = await pickDestination(target, selected.folderId);
     if (!destination) return;
-    await target.move(selected.id, destination.id);
+    await target.documents.move(selected.id, destination.id);
     await tree.refresh();
   });
   register('formd.renameDocument', async (doc) => {
@@ -50,7 +50,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
       value: selected.title,
     });
     if (title === undefined) return;
-    await target.rename(selected.id, title);
+    await target.documents.rename(selected.id, title);
     await tree.refresh();
   });
   register('formd.deleteDocument', async (doc) => {
@@ -64,7 +64,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
         vscode.l10n.t('Delete'),
       )) === vscode.l10n.t('Delete')
     ) {
-      await target.delete(selected.id);
+      await target.documents.delete(selected.id);
       await tree.refresh();
     }
   });
