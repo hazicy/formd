@@ -1,11 +1,54 @@
 import {
   MAX_TITLE_LENGTH,
   type Folder,
-  type DocumentMeta,
+  type User,
+  type UserDocumentState,
 } from '@formd/shared';
 
-export interface StoredDocument extends DocumentMeta {
+export interface StoredUser extends User {
+  passwordHash: string;
+}
+
+export interface StoredSession {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface StoredDocumentMeta {
+  id: string;
+  ownerId: string;
+  title: string;
+  folderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoredDocument extends StoredDocumentMeta {
   state: Uint8Array;
+}
+
+export interface StoredUserDocumentState {
+  userId: string;
+  documentId: string;
+  pinnedAt: string | null;
+  favoritedAt: string | null;
+  updatedAt: string;
+}
+
+export function toUserDocumentState(
+  state?: Pick<StoredUserDocumentState, 'pinnedAt' | 'favoritedAt'> | null,
+): UserDocumentState {
+  const pinnedAt = state?.pinnedAt ?? null;
+  const favoritedAt = state?.favoritedAt ?? null;
+  return {
+    isPinned: pinnedAt !== null,
+    pinnedAt,
+    isFavorited: favoritedAt !== null,
+    favoritedAt,
+  };
 }
 
 export class StorageConflict extends Error {
@@ -24,13 +67,15 @@ export function validateFolder(folders: Folder[], folder: Folder) {
     if (parentId === folder.id)
       throw new StorageConflict('不能将文件夹移到自身或子文件夹中');
     const parent = byId.get(parentId);
-    if (!parent) throw new StorageConflict('父文件夹不存在', 404);
+    if (!parent || parent.ownerId !== folder.ownerId)
+      throw new StorageConflict('父文件夹不存在', 404);
     parentId = parent.parentId;
   }
   if (
     folders.some(
       (entry) =>
         entry.id !== folder.id &&
+        entry.ownerId === folder.ownerId &&
         entry.parentId === folder.parentId &&
         entry.name === folder.name,
     )
@@ -38,33 +83,66 @@ export function validateFolder(folders: Folder[], folder: Folder) {
     throw new StorageConflict('同级文件夹已存在同名文件夹');
 }
 
-export interface DocumentStore {
-  load(): Promise<StoredDocument[]>;
-  upsert(doc: StoredDocument): Promise<void>;
-  delete(id: string): Promise<void>;
-  listFolders(): Promise<Folder[]>;
+export interface AppStore {
+  // Users & Sessions
+  createUser(user: StoredUser): Promise<User>;
+  findUserById(id: string): Promise<StoredUser | null>;
+  findUserByUsername(username: string): Promise<StoredUser | null>;
+  updateUser(
+    id: string,
+    changes: Partial<Pick<User, 'displayName' | 'avatarColor'>>,
+  ): Promise<User>;
+  createSession(session: StoredSession): Promise<void>;
+  findSessionByTokenHash(
+    tokenHash: string,
+  ): Promise<{ session: StoredSession; user: User } | null>;
+  deleteSession(id: string): Promise<void>;
+
+  // Documents
+  loadDocuments(): Promise<StoredDocument[]>;
+  upsertDocument(doc: StoredDocument): Promise<void>;
+  deleteDocument(id: string): Promise<void>;
+
+  // Per-user document states (pin / favorite)
+  listUserDocumentStates(
+    userId: string,
+  ): Promise<Map<string, UserDocumentState>>;
+  getUserDocumentState(
+    userId: string,
+    documentId: string,
+  ): Promise<UserDocumentState>;
+  setUserDocumentState(
+    userId: string,
+    documentId: string,
+    changes: { pinned?: boolean; favorited?: boolean },
+  ): Promise<UserDocumentState>;
+
+  // Folders
+  listFolders(ownerId: string): Promise<Folder[]>;
   createFolder(folder: Folder): Promise<Folder>;
   updateFolder(
     id: string,
+    ownerId: string,
     changes: Partial<Pick<Folder, 'parentId' | 'name'>>,
   ): Promise<Folder>;
-  deleteFolder(id: string): Promise<string | null>;
+  deleteFolder(id: string, ownerId: string): Promise<string | null>;
+
   close(): Promise<void>;
 }
 
-export function folderRemoval(folders: Folder[], id: string) {
-  const folder = folders.find((entry) => entry.id === id);
+export function folderRemoval(folders: Folder[], id: string, ownerId: string) {
+  const folder = folders.find(
+    (entry) => entry.id === id && entry.ownerId === ownerId,
+  );
   if (!folder) throw new StorageConflict('文件夹不存在', 404);
   const { parentId } = folder;
+  const scoped = folders.filter((entry) => entry.ownerId === ownerId);
   const names = new Set(
-    // Do not replace the removed folder with a promoted folder of the same name.
-    folders
+    scoped
       .filter((entry) => entry.parentId === parentId)
       .map((entry) => entry.name),
   );
-  const children = folders.filter((entry) => entry.parentId === id);
-  // Reserve existing child names too, so resolving a collision never renames
-  // an otherwise unaffected child.
+  const children = scoped.filter((entry) => entry.parentId === id);
   const reserved = new Set([...names, ...children.map((child) => child.name)]);
   const moved = children.map((child) => {
     let { name } = child;

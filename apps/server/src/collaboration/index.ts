@@ -55,6 +55,7 @@ export function createCollaboration() {
       connection: object,
       reply: (saved: boolean) => void,
     ) => void,
+    authenticateToken: (token: string) => Promise<boolean>,
   ) {
     server.on('upgrade', (req, socket, head) => {
       const origin = req.headers.origin;
@@ -66,35 +67,44 @@ export function createCollaboration() {
         socket.destroy();
         return;
       }
-      const id = new URL(req.url || '/', 'http://localhost').pathname.match(
-        /^\/sync\/([a-zA-Z0-9_-]+)$/,
-      )?.[1];
+      const url = new URL(req.url || '/', 'http://localhost');
+      const id = url.pathname.match(/^\/sync\/([a-zA-Z0-9_-]+)$/)?.[1];
       if (!id) {
         socket.destroy();
         return;
       }
-      wss.handleUpgrade(req, socket, head, (ws) => {
-        const ydoc = getYDoc(id);
-        if (!ydoc) {
-          ws.send(JSON.stringify({ type: 'deleted' }));
-          ws.close();
-          return;
-        }
-        const room = peers.get(id) || new Set<WebSocket>();
-        peers.set(id, room);
-        room.add(ws);
-        const connectionId = randomUUID();
-        alive.set(ws, true);
-        ws.on('pong', () => alive.set(ws, true));
-        ws.send(
-          JSON.stringify({
-            type: 'sync',
-            selfId: connectionId,
-            data: fromByteArray(Y.encodeStateAsUpdate(ydoc)),
-          }),
-        );
-        const excerpt: ExcerptState = {};
-        ws.on('message', (raw) => {
+      const authHeader = req.headers.authorization;
+      const bearer = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1].trim();
+      const token = url.searchParams.get('token')?.trim() || bearer || '';
+      void authenticateToken(token)
+        .then((ok) => {
+          if (!ok) {
+            socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+            socket.destroy();
+            return;
+          }
+          wss.handleUpgrade(req, socket, head, (ws) => {
+            const ydoc = getYDoc(id);
+            if (!ydoc) {
+              ws.send(JSON.stringify({ type: 'deleted' }));
+              ws.close();
+              return;
+            }
+            const room = peers.get(id) || new Set<WebSocket>();
+            peers.set(id, room);
+            room.add(ws);
+            const connectionId = randomUUID();
+            alive.set(ws, true);
+            ws.on('pong', () => alive.set(ws, true));
+            ws.send(
+              JSON.stringify({
+                type: 'sync',
+                selfId: connectionId,
+                data: fromByteArray(Y.encodeStateAsUpdate(ydoc)),
+              }),
+            );
+            const excerpt: ExcerptState = {};
+            ws.on('message', (raw) => {
           try {
             const message = JSON.parse(raw.toString());
             if (message.type === 'presence') {
@@ -178,6 +188,8 @@ export function createCollaboration() {
           if (!room.size) peers.delete(id);
         });
       });
+        })
+        .catch(() => socket.destroy());
     });
   }
   return {

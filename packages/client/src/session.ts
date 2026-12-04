@@ -41,10 +41,17 @@ export class DocumentSession {
   private retry = 500;
   private remote = {};
   private baseUrl: string;
+  private getToken?: () => string | undefined;
   readonly id: string;
-  constructor(baseUrl: string, id: string, user?: PresenceUser) {
+  constructor(
+    baseUrl: string,
+    id: string,
+    user?: PresenceUser,
+    getToken?: () => string | undefined,
+  ) {
     this.user = user ?? createGuestUser('unknown', this.doc.clientID);
     this.baseUrl = baseUrl;
+    this.getToken = getToken;
     this.id = id;
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin !== this.remote) {
@@ -137,9 +144,11 @@ export class DocumentSession {
     if (this.disposed) return;
     this.ready = false;
     this.setStatus('connecting');
+    const token = this.getToken?.();
+    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
     const socket = new WebSocket(
       this.baseUrl.replace(/^http/, 'ws') +
-        `/sync/${encodeURIComponent(this.id)}`,
+        `/sync/${encodeURIComponent(this.id)}${tokenQuery}`,
     );
     this.socket = socket;
     socket.onmessage = (event) => {

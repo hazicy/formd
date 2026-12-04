@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import * as Y from 'yjs';
-import { normalizeTitle, type DocumentMeta } from '@formd/shared';
+import {
+  normalizeTitle,
+  type DocumentMeta,
+  type UserDocumentState,
+} from '@formd/shared';
 import { createLocalSync, type DocumentSync } from './sync.js';
-import type { DocumentStore } from './storage/index.js';
+import {
+  toUserDocumentState,
+  type AppStore,
+  type StoredDocumentMeta,
+} from './storage/index.js';
 
 const REMOTE_INSTANCE = Symbol('remote-instance');
 
@@ -11,13 +19,37 @@ interface DocumentEvents {
   onDelete(id: string): void;
 }
 
+export interface ListDocumentsOptions {
+  pinned?: boolean;
+  favorited?: boolean;
+  folderId?: string | null;
+}
+
+function mergeMeta(
+  meta: StoredDocumentMeta,
+  state?: UserDocumentState,
+): DocumentMeta {
+  return {
+    ...meta,
+    ...(state ?? toUserDocumentState(null)),
+  };
+}
+
+function compareDocumentMeta(a: DocumentMeta, b: DocumentMeta): number {
+  if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+  if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
+    return b.pinnedAt.localeCompare(a.pinnedAt);
+  }
+  return b.updatedAt.localeCompare(a.updatedAt);
+}
+
 export async function createDocumentService(
-  store: DocumentStore,
+  store: AppStore,
   events: DocumentEvents,
   sync: DocumentSync = createLocalSync(),
 ) {
-  const stored = await store.load();
-  const metas = new Map<string, DocumentMeta>();
+  const stored = await store.loadDocuments();
+  const metas = new Map<string, StoredDocumentMeta>();
   const ydocs = new Map<string, Y.Doc>();
   const pendingSaves = new Map<string, Map<object, (saved: boolean) => void>>();
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -32,17 +64,18 @@ export async function createDocumentService(
     );
     return result;
   }
-  function save(meta: DocumentMeta, ydoc: Y.Doc) {
-    return store.upsert({
+
+  function save(meta: StoredDocumentMeta, ydoc: Y.Doc) {
+    return store.upsertDocument({
       ...meta,
       state: Y.encodeStateAsUpdate(ydoc),
     });
   }
+
   async function flushDirty() {
     const failures: unknown[] = [];
     for (const id of [...pendingSaves.keys()]) {
       const acknowledgements = pendingSaves.get(id)!;
-      // Edits received during this write belong to a new snapshot.
       pendingSaves.delete(id);
       let saved = false;
       try {
@@ -56,6 +89,7 @@ export async function createDocumentService(
     }
     if (failures.length) throw new AggregateError(failures);
   }
+
   function scheduleFlush(delay = 100) {
     if (closing || flushTimer) return;
     flushTimer = setTimeout(() => {
@@ -72,6 +106,7 @@ export async function createDocumentService(
       );
     }, delay);
   }
+
   function queueSave(id: string) {
     let batch = pendingSaves.get(id);
     if (!batch) {
@@ -81,6 +116,7 @@ export async function createDocumentService(
     scheduleFlush();
     return batch;
   }
+
   function confirmPersistence(
     id: string,
     connection: object,
@@ -89,6 +125,7 @@ export async function createDocumentService(
     if (!metas.has(id)) return;
     queueSave(id).set(connection, reply);
   }
+
   function attach(id: string, ydoc: Y.Doc) {
     ydocs.set(id, ydoc);
     ydoc.on('update', (update: Uint8Array, origin: unknown) => {
@@ -100,12 +137,14 @@ export async function createDocumentService(
       queueSave(id);
     });
   }
+
   for (const { state, ...meta } of stored) {
     const ydoc = new Y.Doc();
     Y.applyUpdate(ydoc, state);
     metas.set(meta.id, meta);
     attach(meta.id, ydoc);
   }
+
   sync.subscribe({
     onUpdate(id, update) {
       const ydoc = ydocs.get(id);
@@ -120,10 +159,17 @@ export async function createDocumentService(
       ydocs.delete(id);
     },
   });
-  async function add(title: string, content: string, folderId: string | null) {
+
+  async function add(
+    ownerId: string,
+    title: string,
+    content: string,
+    folderId: string | null,
+  ): Promise<DocumentMeta> {
     const now = new Date().toISOString();
-    const meta: DocumentMeta = {
+    const meta: StoredDocumentMeta = {
       id: randomUUID(),
+      ownerId,
       title: normalizeTitle(title),
       folderId,
       createdAt: now,
@@ -139,16 +185,18 @@ export async function createDocumentService(
     }
     metas.set(meta.id, meta);
     attach(meta.id, ydoc);
-    return meta;
+    return mergeMeta(meta);
   }
+
   function update(
     id: string,
-    changes: Partial<Pick<DocumentMeta, 'title' | 'folderId'>>,
+    userId: string,
+    changes: Partial<Pick<StoredDocumentMeta, 'title' | 'folderId'>>,
   ) {
     return write(async () => {
       const meta = metas.get(id);
       if (!meta) return undefined;
-      const renamed = {
+      const renamed: StoredDocumentMeta = {
         ...meta,
         ...changes,
         title:
@@ -162,13 +210,15 @@ export async function createDocumentService(
       meta.folderId = renamed.folderId;
       if (renamed.updatedAt > meta.updatedAt)
         meta.updatedAt = renamed.updatedAt;
-      return meta;
+      const state = await store.getUserDocumentState(userId, id);
+      return mergeMeta(meta, state);
     });
   }
+
   function remove(id: string) {
     return write(async () => {
       if (!metas.has(id)) return false;
-      await store.delete(id);
+      await store.deleteDocument(id);
       pendingSaves.delete(id);
       metas.delete(id);
       events.onDelete(id);
@@ -178,25 +228,67 @@ export async function createDocumentService(
       return true;
     });
   }
+
+  async function list(
+    userId: string,
+    options: ListDocumentsOptions = {},
+  ): Promise<DocumentMeta[]> {
+    const states = await store.listUserDocumentStates(userId);
+    const items: DocumentMeta[] = [];
+    for (const meta of metas.values()) {
+      if (
+        options.folderId !== undefined &&
+        meta.folderId !== options.folderId
+      ) {
+        continue;
+      }
+      const doc = mergeMeta(meta, states.get(meta.id));
+      if (options.pinned !== undefined && doc.isPinned !== options.pinned) {
+        continue;
+      }
+      if (
+        options.favorited !== undefined &&
+        doc.isFavorited !== options.favorited
+      ) {
+        continue;
+      }
+      items.push(doc);
+    }
+    return items.sort(compareDocumentMeta);
+  }
+
+  async function setUserState(
+    userId: string,
+    documentId: string,
+    changes: { pinned?: boolean; favorited?: boolean },
+  ): Promise<DocumentMeta | undefined> {
+    const meta = metas.get(documentId);
+    if (!meta) return undefined;
+    const state = await store.setUserDocumentState(userId, documentId, changes);
+    return mergeMeta(meta, state);
+  }
+
   return {
-    entries: (): Iterable<[DocumentMeta, Y.Doc]> =>
+    entries: (): Iterable<[StoredDocumentMeta, Y.Doc]> =>
       [...metas].flatMap(([id, meta]) => {
         const ydoc = ydocs.get(id);
-        return ydoc ? [[meta, ydoc] as [DocumentMeta, Y.Doc]] : [];
+        return ydoc ? [[meta, ydoc] as [StoredDocumentMeta, Y.Doc]] : [];
       }),
-    list: () =>
-      [...metas.values()].sort((a, b) =>
-        b.updatedAt.localeCompare(a.updatedAt),
-      ),
+    list,
     has: (id: string) => metas.has(id),
     getYDoc: (id: string) => ydocs.get(id),
-    create: (title: string, content: string, folderId: string | null) =>
-      write(() => add(title, content, folderId)),
+    create: (
+      ownerId: string,
+      title: string,
+      content: string,
+      folderId: string | null,
+    ) => write(() => add(ownerId, title, content, folderId)),
     update,
+    setUserState,
     remove,
-    deleteFolder: (id: string) =>
+    deleteFolder: (id: string, ownerId: string) =>
       write(async () => {
-        const parentId = await store.deleteFolder(id);
+        const parentId = await store.deleteFolder(id, ownerId);
         for (const meta of metas.values()) {
           if (meta.folderId === id) meta.folderId = parentId;
         }
@@ -224,6 +316,7 @@ export type DocumentService = Pick<
   | 'getYDoc'
   | 'create'
   | 'update'
+  | 'setUserState'
   | 'remove'
   | 'entries'
   | 'deleteFolder'

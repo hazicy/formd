@@ -8,7 +8,7 @@ import {
   type DocumentSession,
 } from '@formd/client';
 import { createFormdServer } from '../src/server.js';
-import { createMemoryDocumentStore } from './memory-store.js';
+import { createMemoryStore } from './memory-store.js';
 Object.defineProperty(globalThis, 'WebSocket', {
   value: WebSocket,
   configurable: true,
@@ -33,14 +33,15 @@ test(
   'presence is document-scoped, uses stable relative cursors and removes disconnected/reconnected peers',
   { timeout: 30000 },
   async () => {
-    const store = createMemoryDocumentStore();
+    const store = createMemoryStore();
     let instance = await createFormdServer(store);
     const sessions: DocumentSession[] = [];
     try {
       const port = await listen(instance);
       const api = new FormdApi(`http://127.0.0.1:${port}`);
-      const doc = await api.create('Presence', 'hello');
-      const other = await api.create('Other', 'other');
+      await api.auth.register({ username: 'presence_user', password: 'password123' });
+      const doc = await api.documents.create('Presence', 'hello');
+      const other = await api.documents.create('Other', 'other');
       const a = api.connect(doc.id, {
         id: 'user-alice',
         name: 'AliceProfileUnique',
@@ -97,7 +98,7 @@ test(
         ),
         { anchor: 2, head: 4 },
       );
-      const before = (await api.list()).find((n) => n.id === doc.id)!.updatedAt;
+      const before = (await api.documents.list()).find((n) => n.id === doc.id)!.updatedAt;
       a.setUser({ ...a.user, name: 'Alice renamed' });
       a.setSelection(null);
       await until(() =>
@@ -107,7 +108,7 @@ test(
         ),
       );
       assert.equal(
-        (await api.list()).find((n) => n.id === doc.id)!.updatedAt,
+        (await api.documents.list()).find((n) => n.id === doc.id)!.updatedAt,
         before,
         'presence must not change document metadata',
       );
@@ -122,7 +123,7 @@ test(
           b.members.length === 0 &&
           c.members.length === 0,
       );
-      const stored = await store.load();
+      const stored = await store.loadDocuments();
       assert.ok(stored.length > 0);
       assert.ok(
         stored.every(

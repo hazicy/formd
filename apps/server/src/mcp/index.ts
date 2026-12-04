@@ -12,7 +12,8 @@ import { AgentSession } from './agent-session.js';
 const baseUrl = new URL(process.env.FORMD_API_URL || 'http://localhost:3001');
 if (!['http:', 'https:'].includes(baseUrl.protocol))
   throw new Error('FORMD_API_URL must use HTTP or HTTPS.');
-const client = new FormdApi(baseUrl.href.replace(/\/$/, ''));
+const token = process.env.FORMD_API_TOKEN?.trim();
+const client = new FormdApi(baseUrl.href.replace(/\/$/, ''), { token });
 const name = process.env.FORMD_AGENT_NAME?.trim().slice(0, 48) || 'Formd Agent';
 const sessions = new Map<string, AgentSession>();
 const server = new McpServer({ name: 'formd', version: '0.1.0' });
@@ -24,6 +25,7 @@ function sessionFor(id: string) {
   const url = new URL(
     client.baseUrl.replace(/^http/, 'ws') + '/sync/' + encodeURIComponent(id),
   );
+  if (token) url.searchParams.set('token', token);
   const session = new AgentSession(url, {
     id: `agent-${name}`,
     name,
@@ -51,7 +53,7 @@ server.registerTool(
   },
   async ({ query }) => {
     const search = query?.trim().toLowerCase();
-    const documents = await client.list();
+    const documents = await client.documents.list();
     return result({
       documents: search
         ? documents.filter((doc) => doc.title.toLowerCase().includes(search))

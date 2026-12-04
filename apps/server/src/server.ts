@@ -1,16 +1,18 @@
 import { getRequestListener } from '@hono/node-server';
 import { createServer } from 'node:http';
+import { createAuthService } from './auth.js';
 import { createCollaboration } from './collaboration/index.js';
-import { createHttpApp } from './http.js';
 import { createDocumentService } from './documents.js';
+import { createHttpApp } from './http.js';
+import type { AppStore } from './storage/index.js';
 import type { DocumentSync } from './sync.js';
-import type { DocumentStore } from './storage/index.js';
 
 export async function createFormdServer(
-  store: DocumentStore,
+  store: AppStore,
   allowedOrigins = ['http://localhost:5173'],
   sync?: DocumentSync,
 ) {
+  const auth = createAuthService(store);
   const collaboration = createCollaboration();
   const documents = await createDocumentService(
     store,
@@ -20,13 +22,14 @@ export async function createFormdServer(
     await collaboration.close();
     throw error;
   });
-  const app = createHttpApp(documents, store, allowedOrigins);
+  const app = createHttpApp(documents, store, auth, allowedOrigins);
   const server = createServer(getRequestListener(app.fetch));
   collaboration.bind(
     server,
     documents.getYDoc,
     allowedOrigins,
     documents.confirmPersistence,
+    async (token) => Boolean(await auth.authenticate(token)),
   );
 
   async function shutdown() {

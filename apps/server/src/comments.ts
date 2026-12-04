@@ -9,7 +9,7 @@ import { type DocumentMeta } from '@formd/shared';
  */
 export function buildCommentInbox(
   name: string,
-  entries: Iterable<[DocumentMeta, Y.Doc]>,
+  entries: Iterable<[Pick<DocumentMeta, 'id' | 'title'>, Y.Doc]>,
 ): CommentInboxItem[] {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const mention = new RegExp(
