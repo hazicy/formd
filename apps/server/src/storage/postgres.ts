@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import type { User, UserDocumentState } from '@formd/shared';
@@ -147,6 +147,14 @@ export function createPostgresStore(connectionString: string): AppStore {
 
     async deleteSession(id) {
       await db.delete(sessionsTable).where(eq(sessionsTable.id, id));
+    },
+
+    async pruneExpiredSessions(nowIso) {
+      const deleted = await db
+        .delete(sessionsTable)
+        .where(lte(sessionsTable.expiresAt, new Date(nowIso)))
+        .returning({ id: sessionsTable.id });
+      return deleted.length;
     },
 
     async loadDocuments() {

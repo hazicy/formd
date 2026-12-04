@@ -212,6 +212,20 @@ test('per-user pin and favorite isolation, sorting, and filtering', async () => 
     assert.equal(cleared.pinnedAt, null);
     assert.equal(cleared.isFavorited, false);
     assert.equal(cleared.favoritedAt, null);
+
+    // Non-owner cannot rename or delete another user's document (403)
+    const forbiddenRename = await app.request(`/api/documents/${doc1.id}`, {
+      method: 'PATCH',
+      headers: headersB,
+      body: JSON.stringify({ title: 'Hijacked' }),
+    });
+    assert.equal(forbiddenRename.status, 403);
+
+    const forbiddenDelete = await app.request(`/api/documents/${doc1.id}`, {
+      method: 'DELETE',
+      headers: headersB,
+    });
+    assert.equal(forbiddenDelete.status, 403);
   } finally {
     await close();
   }

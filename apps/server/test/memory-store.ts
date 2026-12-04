@@ -78,6 +78,18 @@ export function createMemoryStore(): AppStore {
       sessions.delete(id);
     },
 
+    async pruneExpiredSessions(nowIso) {
+      const now = Date.parse(nowIso);
+      let removed = 0;
+      for (const [id, session] of sessions) {
+        if (Date.parse(session.expiresAt) <= now) {
+          sessions.delete(id);
+          removed++;
+        }
+      }
+      return removed;
+    },
+
     async loadDocuments() {
       return [...records.values()].map((doc) => ({ ...doc }));
     },

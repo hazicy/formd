@@ -41,6 +41,7 @@ export async function createFormdServer(
         : Promise.resolve();
       await Promise.all([httpClosed, collaboration.close()]);
     } finally {
+      auth.close();
       await documents.close();
     }
   }

@@ -16,6 +16,7 @@ import {
 import type { AppStore } from './storage/index.js';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 6;
 const MAX_PASSWORD_LENGTH = 128;
 
@@ -65,6 +66,13 @@ function isValidHexColor(value: string): boolean {
 }
 
 export function createAuthService(store: AppStore) {
+  const pruneTimer = setInterval(() => {
+    void store
+      .pruneExpiredSessions(new Date().toISOString())
+      .catch((error) => console.error('Formd: 清理过期会话失败', error));
+  }, SESSION_PRUNE_INTERVAL_MS);
+  pruneTimer.unref();
+
   async function issueSession(user: User): Promise<AuthResponse> {
     const token = generateSessionToken();
     const now = Date.now();
@@ -174,6 +182,10 @@ export function createAuthService(store: AppStore) {
         throw new AuthError('未提供可更新的字段', 400);
       }
       return store.updateUser(userId, update);
+    },
+
+    close() {
+      clearInterval(pruneTimer);
     },
   };
 }

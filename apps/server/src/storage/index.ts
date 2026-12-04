@@ -54,7 +54,7 @@ export function toUserDocumentState(
 export class StorageConflict extends Error {
   constructor(
     message: string,
-    readonly status: 404 | 409 = 409,
+    readonly status: 403 | 404 | 409 = 409,
   ) {
     super(message);
   }
@@ -97,6 +97,7 @@ export interface AppStore {
     tokenHash: string,
   ): Promise<{ session: StoredSession; user: User } | null>;
   deleteSession(id: string): Promise<void>;
+  pruneExpiredSessions(nowIso: string): Promise<number>;
 
   // Documents
   loadDocuments(): Promise<StoredDocument[]>;

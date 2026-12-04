@@ -7,6 +7,7 @@ import {
 } from '@formd/shared';
 import { createLocalSync, type DocumentSync } from './sync.js';
 import {
+  StorageConflict,
   toUserDocumentState,
   type AppStore,
   type StoredDocumentMeta,
@@ -196,6 +197,8 @@ export async function createDocumentService(
     return write(async () => {
       const meta = metas.get(id);
       if (!meta) return undefined;
+      if (meta.ownerId !== userId)
+        throw new StorageConflict('无权修改此文档', 403);
       const renamed: StoredDocumentMeta = {
         ...meta,
         ...changes,
@@ -215,9 +218,12 @@ export async function createDocumentService(
     });
   }
 
-  function remove(id: string) {
+  function remove(id: string, userId: string) {
     return write(async () => {
-      if (!metas.has(id)) return false;
+      const meta = metas.get(id);
+      if (!meta) return false;
+      if (meta.ownerId !== userId)
+        throw new StorageConflict('无权删除此文档', 403);
       await store.deleteDocument(id);
       pendingSaves.delete(id);
       metas.delete(id);

@@ -341,7 +341,7 @@ export function createHttpApp(
   });
 
   app.delete('/api/documents/:id', async (c) => {
-    const deleted = await documents.remove(c.req.param('id'));
+    const deleted = await documents.remove(c.req.param('id'), c.get('user').id);
     return deleted
       ? c.json({ ok: true })
       : c.json({ error: '文档不存在' }, 404);
