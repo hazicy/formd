@@ -79,6 +79,7 @@ export function useDocumentEditor({
     titleDirty.current = false;
     const active = client.connect(documentId);
     sessionRef.current = active;
+    // oxlint-disable-next-line react/set-state-in-effect -- syncs external document session lifecycle
     setActiveSession(active);
     const update = () => {
       setStatus(active.status);

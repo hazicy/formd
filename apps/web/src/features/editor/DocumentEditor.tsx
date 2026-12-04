@@ -95,12 +95,7 @@ export function DocumentEditor({
           )}
           {doc && (
             <>
-              <span
-                className={styles.status}
-                role="img"
-                tabIndex={0}
-                aria-label={statusLabels[status]}
-              >
+              <span className={styles.status} role="img" aria-label={statusLabels[status]}>
                 <span className={`${styles.dot} ${status !== "connected" ? styles.offline : ""}`} />
                 <span className={styles["status-tooltip"]} aria-hidden="true">
                   {statusLabels[status]}

@@ -33,6 +33,7 @@ export function useDocumentLibrary({
   const [view, setView] = useState<DocumentView>("all");
   const favorites = docs.filter((doc) => doc.isFavorited).map((doc) => doc.id);
   const [recent, setRecent] = useState(() => readStoredIds("formd.recent"));
+  const [lastOpenedId, setLastOpenedId] = useState<string | undefined>(undefined);
   const [action, setAction] = useState<LibraryAction | null>(null);
   useEffect(() => {
     try {
@@ -47,12 +48,12 @@ export function useDocumentLibrary({
   const currentFolderId = currentFolder?.id ?? null;
   const selectedDocument = docs.find((doc) => doc.id === documentId);
   const openedDocumentId = selectedDocument?.id;
-  useEffect(() => {
-    if (openedDocumentId)
-      setRecent((previous) =>
-        [openedDocumentId, ...previous.filter((id) => id !== openedDocumentId)].slice(0, 100),
-      );
-  }, [openedDocumentId]);
+  if (openedDocumentId && openedDocumentId !== lastOpenedId) {
+    setLastOpenedId(openedDocumentId);
+    setRecent((previous) =>
+      [openedDocumentId, ...previous.filter((id) => id !== openedDocumentId)].slice(0, 100),
+    );
+  }
   function toggleFavorite(id: string) {
     const target = docs.find((doc) => doc.id === id);
     if (!target) return;
