@@ -2,6 +2,7 @@ import { type CommentInboxItem, type FormdApi, type DocumentSession } from "@for
 import {
   markdownFilename,
   type DocumentMeta,
+  type DocumentRole,
   type PresenceUser,
   type RelativeSelection,
 } from "@formd/shared";
@@ -31,6 +32,7 @@ export function useDocumentEditor({
   const [documentSize, setDocumentSize] = useState({ length: 0, lines: 1 });
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<keyof typeof statusLabels>("connecting");
+  const [sessionRole, setSessionRole] = useState<DocumentRole | null>(null);
   const sessionRef = useRef<DocumentSession | null>(null);
   const [activeSession, setActiveSession] = useState<DocumentSession | null>(null);
   const documentSession = activeSession?.id === documentId ? activeSession : null;
@@ -83,6 +85,7 @@ export function useDocumentEditor({
     setActiveSession(active);
     const update = () => {
       setStatus(active.status);
+      setSessionRole(active.role);
     };
     update();
     const unsubscribe = active.subscribe(update);
@@ -131,12 +134,16 @@ export function useDocumentEditor({
       reportError(String(error));
     }
   }
-  const editable = !!doc && (status === "connected" || status === "offline");
+  const role: DocumentRole = sessionRole ?? doc?.role ?? "owner";
+  const isReadOnly = role === "viewer";
+  const editable = !!doc && !isReadOnly && (status === "connected" || status === "offline");
 
   return {
     documentSession,
     editorRef,
     status,
+    role,
+    isReadOnly,
     editable,
     title,
     saveTitle,

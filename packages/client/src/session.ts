@@ -2,8 +2,10 @@ import * as Y from "yjs";
 import { fromByteArray, toByteArray } from "base64-js";
 import {
   createGuestUser,
+  isDocumentRole,
   validPresenceUser,
   validRelativeSelection,
+  type DocumentRole,
   type ExcerptReplaced,
   type PresenceUser,
   type PresenceMember,
@@ -30,6 +32,7 @@ export class DocumentSession {
   private excerptListeners = new Set<(event: ExcerptReplaced) => void>();
   private presenceListeners = new Set<() => void>();
   status: ConnectionStatus = "connecting";
+  role: DocumentRole | null = null;
   private listeners = new Set<() => void>();
   private socket?: WebSocket;
   private timer?: ReturnType<typeof setTimeout>;
@@ -41,25 +44,32 @@ export class DocumentSession {
   private remote = {};
   private baseUrl: string;
   private getToken?: () => string | undefined;
+  private shareToken?: string;
   readonly id: string;
   constructor(
     baseUrl: string,
     id: string,
     user?: PresenceUser,
     getToken?: () => string | undefined,
+    shareToken?: string,
   ) {
     this.user = user ?? createGuestUser("unknown", this.doc.clientID);
     this.baseUrl = baseUrl;
     this.getToken = getToken;
+    this.shareToken = shareToken;
     this.id = id;
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin !== this.remote) {
+        if (this.role === "viewer") return;
         this.persistenceStatus = "saving";
         if (this.ready && this.socket?.readyState === 1) this.sendUpdate(this.socket, update);
       }
       this.emit();
     });
     this.open();
+  }
+  get isReadOnly(): boolean {
+    return this.role === "viewer";
   }
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -140,9 +150,12 @@ export class DocumentSession {
     this.ready = false;
     this.setStatus("connecting");
     const token = this.getToken?.();
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : "";
+    const query = new URLSearchParams();
+    if (token) query.set("token", token);
+    if (this.shareToken) query.set("shareToken", this.shareToken);
+    const suffix = query.toString() ? `?${query}` : "";
     const socket = new WebSocket(
-      this.baseUrl.replace(/^http/, "ws") + `/sync/${encodeURIComponent(this.id)}${tokenQuery}`,
+      this.baseUrl.replace(/^http/, "ws") + `/sync/${encodeURIComponent(this.id)}${suffix}`,
     );
     this.socket = socket;
     socket.onmessage = (event) => {
@@ -195,7 +208,12 @@ export class DocumentSession {
           Y.applyUpdate(this.doc, toByteArray(message.data), this.remote);
           if (message.type === "sync") {
             this.connectionId = typeof message.selfId === "string" ? message.selfId : "";
-            this.sendUpdate(socket, Y.encodeStateAsUpdate(this.doc));
+            this.role = isDocumentRole(message.role) ? message.role : "owner";
+            if (this.role === "viewer") {
+              this.persistenceStatus = "saved";
+            } else {
+              this.sendUpdate(socket, Y.encodeStateAsUpdate(this.doc));
+            }
             this.ready = true;
             this.sendPresence();
             this.retry = 500;
@@ -221,6 +239,7 @@ export class DocumentSession {
     };
   }
   replace(next: string) {
+    if (this.role === "viewer") return;
     const current = this.text.toString();
     if (current === next) return;
     let start = 0;

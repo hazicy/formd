@@ -154,7 +154,15 @@ test("per-user pin/favorite isolation, sorting, filtering, and ownership guard",
     assert.equal(listA[0].id, doc1.id);
     assert.equal(listA[1].id, doc2.id);
 
-    // User B does NOT see Doc 1 as pinned or favorited
+    // Share Doc 1 with User B as viewer so User B can access it,
+    // and verify User B does NOT see User A's pin/favorite state.
+    const shareRes = await app.request(`/api/documents/${doc1.id}/members`, {
+      method: "POST",
+      headers: headersA,
+      body: JSON.stringify({ email: "b@example.com", role: "viewer" }),
+    });
+    assert.equal(shareRes.status, 201);
+
     const listB = (await (
       await app.request("/api/documents", { headers: headersB })
     ).json()) as Array<{ id: string; isPinned: boolean; isFavorited: boolean }>;

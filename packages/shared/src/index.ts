@@ -18,6 +18,17 @@ export interface UserDocumentState {
   favoritedAt: string | null;
 }
 
+export type DocumentRole = "owner" | "editor" | "viewer";
+export type CollaboratorRole = "editor" | "viewer";
+
+export function isDocumentRole(value: unknown): value is DocumentRole {
+  return value === "owner" || value === "editor" || value === "viewer";
+}
+
+export function isCollaboratorRole(value: unknown): value is CollaboratorRole {
+  return value === "editor" || value === "viewer";
+}
+
 export interface DocumentMeta extends UserDocumentState {
   id: string;
   ownerId: string;
@@ -25,6 +36,55 @@ export interface DocumentMeta extends UserDocumentState {
   folderId: string | null;
   createdAt: string;
   updatedAt: string;
+  role?: DocumentRole;
+}
+
+export interface DocumentMember {
+  documentId: string;
+  userId: string;
+  email: string;
+  name: string;
+  avatarColor?: string | null;
+  role: DocumentRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentShareLink {
+  id: string;
+  documentId: string;
+  token: string;
+  role: "viewer";
+  createdBy: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface SharedDocumentView {
+  id: string;
+  title: string;
+  content: string;
+  role: "viewer";
+  updatedAt: string;
+}
+
+export type VersionSource = "auto" | "manual" | "restore";
+
+export interface DocumentVersionMeta {
+  id: string;
+  documentId: string;
+  versionNumber: number;
+  title: string;
+  source: VersionSource;
+  label: string | null;
+  createdBy: string | null;
+  createdByName?: string | null;
+  createdAt: string;
+}
+
+export interface DocumentVersionDetail extends DocumentVersionMeta {
+  content: string;
 }
 
 export const MAX_TITLE_LENGTH = 160;

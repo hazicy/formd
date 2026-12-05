@@ -1,5 +1,19 @@
 import type { BetterAuthOptions } from "better-auth";
-import { MAX_TITLE_LENGTH, type Folder, type UserDocumentState } from "@formd/shared";
+import {
+  MAX_TITLE_LENGTH,
+  type CollaboratorRole,
+  type DocumentMember,
+  type DocumentShareLink,
+  type DocumentVersionMeta,
+  type Folder,
+  type User,
+  type UserDocumentState,
+  type VersionSource,
+} from "@formd/shared";
+
+export interface StoredDocumentVersion extends DocumentVersionMeta {
+  state: Uint8Array;
+}
 
 export interface StoredDocumentMeta {
   id: string;
@@ -92,6 +106,45 @@ export interface AppStore {
     changes: Partial<Pick<Folder, "parentId" | "name">>,
   ): Promise<Folder>;
   deleteFolder(id: string, ownerId: string): Promise<string | null>;
+
+  // Users lookup (for collaborator management)
+  findUserByEmail(
+    email: string,
+  ): Promise<Pick<User, "id" | "email" | "name" | "avatarColor"> | null>;
+  findUserById(id: string): Promise<Pick<User, "id" | "email" | "name" | "avatarColor"> | null>;
+
+  // Document collaborators
+  listDocumentMembers(documentId: string): Promise<DocumentMember[]>;
+  listUserMemberships(userId: string): Promise<Map<string, CollaboratorRole>>;
+  getDocumentMemberRole(documentId: string, userId: string): Promise<CollaboratorRole | null>;
+  upsertDocumentMember(member: {
+    documentId: string;
+    userId: string;
+    role: CollaboratorRole;
+    invitedBy: string | null;
+  }): Promise<DocumentMember>;
+  removeDocumentMember(documentId: string, userId: string): Promise<boolean>;
+
+  // Document share links
+  listShareLinks(documentId: string): Promise<DocumentShareLink[]>;
+  createShareLink(link: DocumentShareLink): Promise<DocumentShareLink>;
+  revokeShareLink(documentId: string, linkId: string): Promise<boolean>;
+  findActiveShareLinkByToken(token: string): Promise<DocumentShareLink | null>;
+
+  // Document versions
+  listDocumentVersions(documentId: string): Promise<DocumentVersionMeta[]>;
+  getDocumentVersion(documentId: string, versionId: string): Promise<StoredDocumentVersion | null>;
+  createDocumentVersion(version: {
+    id: string;
+    documentId: string;
+    title: string;
+    state: Uint8Array;
+    source: VersionSource;
+    label: string | null;
+    createdBy: string | null;
+    createdAt: string;
+  }): Promise<DocumentVersionMeta>;
+  pruneAutoVersions(documentId: string, keepCount: number): Promise<void>;
 
   close(): Promise<void>;
 }

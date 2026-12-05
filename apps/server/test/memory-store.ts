@@ -1,5 +1,11 @@
 import { memoryAdapter } from "better-auth/adapters/memory";
-import type { Folder, UserDocumentState } from "@formd/shared";
+import type {
+  CollaboratorRole,
+  DocumentMember,
+  DocumentShareLink,
+  Folder,
+  UserDocumentState,
+} from "@formd/shared";
 import {
   StorageConflict,
   folderRemoval,
@@ -7,6 +13,7 @@ import {
   validateFolder,
   type AppStore,
   type StoredDocument,
+  type StoredDocumentVersion,
   type StoredUserDocumentState,
 } from "../src/storage/index.js";
 
@@ -20,8 +27,33 @@ export function createMemoryStore(): AppStore {
   const records = new Map<string, StoredDocument>();
   const folders = new Map<string, Folder>();
   const states = new Map<string, StoredUserDocumentState>();
+  const members = new Map<
+    string,
+    {
+      documentId: string;
+      userId: string;
+      role: CollaboratorRole;
+      invitedBy: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }
+  >();
+  const shareLinks = new Map<string, DocumentShareLink>();
+  const versions = new Map<string, StoredDocumentVersion[]>();
 
   const stateKey = (userId: string, documentId: string) => `${userId}:${documentId}`;
+  const memberKey = (documentId: string, userId: string) => `${documentId}:${userId}`;
+
+  interface MemoryUserRecord {
+    id: string;
+    email: string;
+    name: string;
+    avatarColor?: string | null;
+  }
+
+  function allUsers(): MemoryUserRecord[] {
+    return (authData.user ?? []) as MemoryUserRecord[];
+  }
 
   return {
     authDatabase: memoryAdapter(authData),
@@ -41,6 +73,13 @@ export function createMemoryStore(): AppStore {
       for (const [key, entry] of states) {
         if (entry.documentId === id) states.delete(key);
       }
+      for (const [key, entry] of members) {
+        if (entry.documentId === id) members.delete(key);
+      }
+      for (const [key, entry] of shareLinks) {
+        if (entry.documentId === id) shareLinks.delete(key);
+      }
+      versions.delete(id);
     },
 
     async listUserDocumentStates(userId) {
@@ -128,6 +167,179 @@ export function createMemoryStore(): AppStore {
       return parentId;
     },
 
-    async close() {},
+    async findUserByEmail(email) {
+      const normalized = email.trim().toLowerCase();
+      const found = allUsers().find((u) => u.email.toLowerCase() === normalized);
+      return found
+        ? {
+            id: found.id,
+            email: found.email,
+            name: found.name,
+            avatarColor: found.avatarColor ?? null,
+          }
+        : null;
+    },
+
+    async findUserById(id) {
+      const found = allUsers().find((u) => u.id === id);
+      return found
+        ? {
+            id: found.id,
+            email: found.email,
+            name: found.name,
+            avatarColor: found.avatarColor ?? null,
+          }
+        : null;
+    },
+
+    async listDocumentMembers(documentId) {
+      const usersById = new Map(allUsers().map((u) => [u.id, u]));
+      const list: DocumentMember[] = [];
+      for (const entry of members.values()) {
+        if (entry.documentId !== documentId) continue;
+        const found = usersById.get(entry.userId);
+        if (!found) continue;
+        list.push({
+          documentId: entry.documentId,
+          userId: entry.userId,
+          email: found.email,
+          name: found.name,
+          avatarColor: found.avatarColor ?? null,
+          role: entry.role,
+          createdAt: entry.createdAt,
+          updatedAt: entry.updatedAt,
+        });
+      }
+      return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+
+    async listUserMemberships(userId) {
+      const map = new Map<string, CollaboratorRole>();
+      for (const entry of members.values()) {
+        if (entry.userId === userId) map.set(entry.documentId, entry.role);
+      }
+      return map;
+    },
+
+    async getDocumentMemberRole(documentId, userId) {
+      return members.get(memberKey(documentId, userId))?.role ?? null;
+    },
+
+    async upsertDocumentMember({ documentId, userId, role, invitedBy }) {
+      if (!records.has(documentId)) throw new StorageConflict("文档不存在", 404);
+      const found = allUsers().find((u) => u.id === userId);
+      if (!found) throw new StorageConflict("用户不存在", 404);
+      const key = memberKey(documentId, userId);
+      const existing = members.get(key);
+      const now = new Date().toISOString();
+      const next = {
+        documentId,
+        userId,
+        role,
+        invitedBy: existing?.invitedBy ?? invitedBy,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      members.set(key, next);
+      return {
+        documentId: next.documentId,
+        userId: next.userId,
+        email: found.email,
+        name: found.name,
+        avatarColor: found.avatarColor ?? null,
+        role: next.role,
+        createdAt: next.createdAt,
+        updatedAt: next.updatedAt,
+      };
+    },
+
+    async removeDocumentMember(documentId, userId) {
+      return members.delete(memberKey(documentId, userId));
+    },
+
+    async listShareLinks(documentId) {
+      return [...shareLinks.values()]
+        .filter((link) => link.documentId === documentId && link.revokedAt === null)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    async createShareLink(link) {
+      if (!records.has(link.documentId)) throw new StorageConflict("文档不存在", 404);
+      shareLinks.set(link.id, { ...link });
+      return { ...link };
+    },
+
+    async revokeShareLink(documentId, linkId) {
+      const existing = shareLinks.get(linkId);
+      if (!existing || existing.documentId !== documentId || existing.revokedAt !== null) {
+        return false;
+      }
+      shareLinks.set(linkId, { ...existing, revokedAt: new Date().toISOString() });
+      return true;
+    },
+
+    async findActiveShareLinkByToken(token) {
+      for (const link of shareLinks.values()) {
+        if (link.token !== token || link.revokedAt !== null) continue;
+        if (link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now()) return null;
+        return { ...link };
+      }
+      return null;
+    },
+
+    async listDocumentVersions(documentId) {
+      const list = versions.get(documentId) ?? [];
+      return [...list]
+        .sort((a, b) => b.versionNumber - a.versionNumber)
+        .map(({ state: _state, ...meta }) => ({ ...meta }));
+    },
+
+    async getDocumentVersion(documentId, versionId) {
+      const list = versions.get(documentId) ?? [];
+      const found = list.find((v) => v.id === versionId);
+      return found ? { ...found, state: new Uint8Array(found.state) } : null;
+    },
+
+    async createDocumentVersion(version) {
+      if (!records.has(version.documentId)) throw new StorageConflict("文档不存在", 404);
+      const list = versions.get(version.documentId) ?? [];
+      const maxNum = list.reduce((max, item) => Math.max(max, item.versionNumber), 0);
+      const author = version.createdBy
+        ? allUsers().find((u) => u.id === version.createdBy)
+        : undefined;
+      const stored: StoredDocumentVersion = {
+        id: version.id,
+        documentId: version.documentId,
+        versionNumber: maxNum + 1,
+        title: version.title,
+        state: new Uint8Array(version.state),
+        source: version.source,
+        label: version.label,
+        createdBy: version.createdBy,
+        createdByName: author?.name ?? null,
+        createdAt: version.createdAt,
+      };
+      list.push(stored);
+      versions.set(version.documentId, list);
+      const { state: _state, ...meta } = stored;
+      return { ...meta };
+    },
+
+    async pruneAutoVersions(documentId, keepCount) {
+      const list = versions.get(documentId);
+      if (!list) return;
+      const autoSorted = list
+        .filter((v) => v.source === "auto")
+        .sort((a, b) => b.versionNumber - a.versionNumber);
+      const dropIds = new Set(autoSorted.slice(keepCount).map((v) => v.id));
+      if (dropIds.size > 0) {
+        versions.set(
+          documentId,
+          list.filter((v) => !dropIds.has(v.id)),
+        );
+      }
+    },
+
+    close: async () => {},
   };
 }

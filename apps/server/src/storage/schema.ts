@@ -5,6 +5,7 @@ import {
   check,
   customType,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -150,5 +151,63 @@ export const userDocumentStatesTable = pgTable(
     primaryKey({ columns: [table.userId, table.documentId] }),
     index("user_document_states_user_pinned_idx").on(table.userId, table.pinnedAt),
     index("user_document_states_user_favorited_idx").on(table.userId, table.favoritedAt),
+  ],
+);
+
+export const documentMembersTable = pgTable(
+  "document_members",
+  {
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documentsTable.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.documentId, table.userId] }),
+    index("document_members_user_id_idx").on(table.userId),
+  ],
+);
+
+export const documentShareLinksTable = pgTable(
+  "document_share_links",
+  {
+    id: uuid("id").primaryKey(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documentsTable.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    role: text("role").notNull().default("viewer"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("document_share_links_document_id_idx").on(table.documentId)],
+);
+
+export const documentVersionsTable = pgTable(
+  "document_versions",
+  {
+    id: uuid("id").primaryKey(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documentsTable.id, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(),
+    title: text("title").notNull(),
+    state: bytea("yjs_state").notNull(),
+    source: text("source").notNull(),
+    label: text("label"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("document_versions_doc_number_key").on(table.documentId, table.versionNumber),
+    index("document_versions_doc_created_idx").on(table.documentId, table.createdAt),
   ],
 );

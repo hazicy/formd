@@ -1,14 +1,19 @@
+import { type FormdApi } from "@formd/client";
 import { Button, Input } from "../../ui";
 import { type DocumentMeta, type PresenceUser } from "@formd/shared";
-import { BookOpen, ChevronRight, Menu, MessageSquare, Plus, Share2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { BookOpen, ChevronRight, History, Menu, MessageSquare, Plus, Share2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { CommentsPanel } from "../comments/CommentsPanel";
 import { PresencePanel } from "../presence/PresencePanel";
+import { ShareDialog } from "../sharing/ShareDialog";
+import sharingStyles from "../sharing/sharing.module.css";
+import { VersionsPanel } from "../versions/VersionsPanel";
 import styles from "../workspace/workspace.module.css";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { statusLabels, type useDocumentEditor } from "./useDocumentEditor";
 
 export function DocumentEditor({
+  client,
   editor,
   documentId,
   doc,
@@ -20,10 +25,11 @@ export function DocumentEditor({
   onOpenSidebar,
   onCloseDocument,
   onCreateDocument,
+  onDocumentUpdated,
   notify,
-  reportError,
   children,
 }: {
+  client: FormdApi;
   editor: ReturnType<typeof useDocumentEditor>;
   documentId: string;
   doc: DocumentMeta | undefined;
@@ -35,14 +41,16 @@ export function DocumentEditor({
   onOpenSidebar: () => void;
   onCloseDocument: () => void;
   onCreateDocument: () => void;
+  onDocumentUpdated: (doc: DocumentMeta) => void;
   notify: (message: string) => void;
-  reportError: (message: string) => void;
   children: ReactNode;
 }) {
   const {
     documentSession,
     editorRef,
     status,
+    role,
+    isReadOnly,
     editable,
     title,
     saveTitle,
@@ -56,17 +64,24 @@ export function DocumentEditor({
     addComment,
     activeThreadId,
   } = editor;
+  const [shareOpen, setShareOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   function toggleComments() {
     if (commentsOpen) closeComments();
-    else setCommentDraft(null);
-  }
-  async function shareDocument() {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      notify("协作链接已复制");
-    } catch {
-      reportError("复制失败，请直接复制浏览器地址");
+    else {
+      setVersionsOpen(false);
+      setCommentDraft(null);
     }
+  }
+  function toggleVersions() {
+    setVersionsOpen((open) => {
+      const next = !open;
+      if (next && commentsOpen) closeComments();
+      return next;
+    });
+  }
+  function openShareDialog() {
+    setShareOpen(true);
   }
 
   return (
@@ -110,7 +125,16 @@ export function DocumentEditor({
               >
                 <MessageSquare size={16} />
               </Button>
-              <Button aria-label="分享文档" className={styles.primary} onClick={shareDocument}>
+              <Button
+                aria-label="历史版本"
+                className={styles["icon-action"]}
+                title="查看历史版本"
+                aria-pressed={versionsOpen}
+                onClick={toggleVersions}
+              >
+                <History size={16} />
+              </Button>
+              <Button aria-label="分享文档" className={styles.primary} onClick={openShareDialog}>
                 <Share2 size={14} />
                 <span className={styles.label}>分享文档</span>
               </Button>
@@ -121,6 +145,11 @@ export function DocumentEditor({
       {children}
       {doc ? (
         <>
+          {isReadOnly && (
+            <div className={sharingStyles.readOnlyBanner} role="status">
+              当前为只读权限，无法修改标题或正文。
+            </div>
+          )}
           {(status === "deleted" || status === "error" || status === "offline") && (
             <div className={styles.error} role="status">
               {statusLabels[status]}
@@ -137,8 +166,13 @@ export function DocumentEditor({
                   aria-label="文档标题"
                   maxLength={160}
                   value={title}
-                  onChange={(event) => editTitle(event.target.value)}
-                  onBlur={() => void saveTitle()}
+                  readOnly={isReadOnly}
+                  onChange={(event) => {
+                    if (!isReadOnly) editTitle(event.target.value);
+                  }}
+                  onBlur={() => {
+                    if (!isReadOnly) void saveTitle();
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
@@ -167,6 +201,17 @@ export function DocumentEditor({
                 onLocate={(anchor) => editorRef.current?.locateComment(anchor)}
               />
             )}
+            {versionsOpen && (
+              <VersionsPanel
+                key={`versions-${documentId}`}
+                client={client}
+                documentId={documentId}
+                role={role}
+                onClose={() => setVersionsOpen(false)}
+                onRestored={onDocumentUpdated}
+                notify={notify}
+              />
+            )}
           </div>
           <footer className={styles.bottom}>
             <span>
@@ -187,6 +232,15 @@ export function DocumentEditor({
             新建文档
           </Button>
         </div>
+      )}
+      {shareOpen && doc && (
+        <ShareDialog
+          client={client}
+          documentId={documentId}
+          role={role}
+          onClose={() => setShareOpen(false)}
+          notify={notify}
+        />
       )}
     </>
   );

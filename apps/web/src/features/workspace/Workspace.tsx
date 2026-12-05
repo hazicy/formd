@@ -137,6 +137,7 @@ export function Workspace() {
       <main className={styles.main}>
         {documentId ? (
           <DocumentEditor
+            client={client}
             editor={editor}
             documentId={documentId}
             doc={selectedDocument}
@@ -150,8 +151,8 @@ export function Workspace() {
             onOpenSidebar={openSidebar}
             onCloseDocument={() => openDocument("")}
             onCreateDocument={library.createDocument}
+            onDocumentUpdated={library.updateDocument}
             notify={setToast}
-            reportError={setError}
           >
             {errorNotice}
           </DocumentEditor>

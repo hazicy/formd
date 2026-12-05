@@ -8,12 +8,24 @@ import {
   MAX_CONTENT_LENGTH,
   validPresenceUser,
   validRelativeSelection,
+  type DocumentRole,
   type PresenceMember,
 } from "@formd/shared";
+
+export type CollaborationAuthResult =
+  | { status: 200; role: DocumentRole; userId?: string; shareToken?: string }
+  | { status: 401 | 403 | 404 };
+
+interface ConnectionAuth {
+  role: DocumentRole;
+  userId?: string;
+  shareToken?: string;
+}
 
 export function createCollaboration() {
   const peers = new Map<string, Set<WebSocket>>();
   const presence = new Map<WebSocket, PresenceMember>();
+  const connectionAuth = new Map<WebSocket, ConnectionAuth>();
   const alive = new WeakMap<WebSocket, boolean>();
   function broadcastPresence(id: string) {
     const room = peers.get(id);
@@ -44,7 +56,11 @@ export function createCollaboration() {
     getYDoc: (id: string) => Y.Doc | undefined,
     allowedOrigins: string[],
     confirmPersistence: (id: string, connection: object, reply: (saved: boolean) => void) => void,
-    authenticateRequest: (headers: Headers) => Promise<boolean>,
+    authenticateRequest: (
+      id: string,
+      headers: Headers,
+      shareToken?: string,
+    ) => Promise<CollaborationAuthResult>,
   ) {
     server.on("upgrade", (req, socket, head) => {
       const origin = req.headers.origin;
@@ -70,10 +86,17 @@ export function createCollaboration() {
       if (queryToken && !headers.has("authorization")) {
         headers.set("authorization", `Bearer ${queryToken}`);
       }
-      void authenticateRequest(headers)
-        .then((ok) => {
-          if (!ok) {
-            socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+      const shareToken = url.searchParams.get("shareToken")?.trim() || undefined;
+      void authenticateRequest(id, headers, shareToken)
+        .then((authResult) => {
+          if (authResult.status !== 200) {
+            const statusText =
+              authResult.status === 401
+                ? "401 Unauthorized"
+                : authResult.status === 403
+                  ? "403 Forbidden"
+                  : "404 Not Found";
+            socket.write(`HTTP/1.1 ${statusText}\r\n\r\n`);
             socket.destroy();
             return;
           }
@@ -87,6 +110,11 @@ export function createCollaboration() {
             const room = peers.get(id) || new Set<WebSocket>();
             peers.set(id, room);
             room.add(ws);
+            connectionAuth.set(ws, {
+              role: authResult.role,
+              userId: authResult.userId,
+              shareToken: authResult.shareToken,
+            });
             const connectionId = randomUUID();
             alive.set(ws, true);
             ws.on("pong", () => alive.set(ws, true));
@@ -94,6 +122,7 @@ export function createCollaboration() {
               JSON.stringify({
                 type: "sync",
                 selfId: connectionId,
+                role: authResult.role,
                 data: fromByteArray(Y.encodeStateAsUpdate(ydoc)),
               }),
             );
@@ -120,6 +149,16 @@ export function createCollaboration() {
                   return;
                 }
                 if (isExcerptMessage(message.type)) {
+                  if (connectionAuth.get(ws)?.role === "viewer") {
+                    ws.send(
+                      JSON.stringify({
+                        type: "error",
+                        code: "READ_ONLY",
+                        message: "当前为只读权限，无法修改文档",
+                      }),
+                    );
+                    return;
+                  }
                   handleExcerptMessage(message, {
                     ydoc,
                     member: presence.get(ws),
@@ -135,6 +174,16 @@ export function createCollaboration() {
                 }
                 if (message.type !== "update" || typeof message.data !== "string")
                   throw new Error("Invalid update");
+                if (connectionAuth.get(ws)?.role === "viewer") {
+                  ws.send(
+                    JSON.stringify({
+                      type: "error",
+                      code: "READ_ONLY",
+                      message: "当前为只读权限，无法修改文档",
+                    }),
+                  );
+                  return;
+                }
                 // Validate on a temporary document before mutating the shared document.
                 const update = toByteArray(message.data);
                 const candidate = new Y.Doc();
@@ -170,6 +219,7 @@ export function createCollaboration() {
             ws.on("close", () => {
               room.delete(ws);
               presence.delete(ws);
+              connectionAuth.delete(ws);
               broadcastPresence(id);
               if (!room.size) peers.delete(id);
             });
@@ -194,6 +244,22 @@ export function createCollaboration() {
         peer.close();
       }
       peers.delete(id);
+    },
+    disconnectUser(id: string, userId: string) {
+      for (const peer of peers.get(id) || []) {
+        if (connectionAuth.get(peer)?.userId === userId) {
+          peer.send(JSON.stringify({ type: "error", message: "访问权限已变更" }));
+          peer.close(1008);
+        }
+      }
+    },
+    disconnectShareToken(id: string, shareToken: string) {
+      for (const peer of peers.get(id) || []) {
+        if (connectionAuth.get(peer)?.shareToken === shareToken) {
+          peer.send(JSON.stringify({ type: "error", message: "分享链接已失效" }));
+          peer.close(1008);
+        }
+      }
     },
     close() {
       clearInterval(heartbeat);

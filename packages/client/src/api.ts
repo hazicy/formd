@@ -1,4 +1,14 @@
-import type { DocumentMeta, Folder, PresenceUser } from "@formd/shared";
+import type {
+  CollaboratorRole,
+  DocumentMember,
+  DocumentMeta,
+  DocumentShareLink,
+  DocumentVersionDetail,
+  DocumentVersionMeta,
+  Folder,
+  PresenceUser,
+  SharedDocumentView,
+} from "@formd/shared";
 import type { CommentInboxItem } from "./comments";
 import { DocumentSession } from "./session";
 
@@ -23,6 +33,7 @@ export interface ListDocumentsParams {
   pinned?: boolean;
   favorited?: boolean;
   folderId?: string | null;
+  scope?: "all" | "owned" | "shared";
 }
 
 export class FormdApi {
@@ -79,6 +90,7 @@ export class FormdApi {
       if (params?.favorited !== undefined) query.set("favorited", String(params.favorited));
       if (params?.folderId !== undefined)
         query.set("folderId", params.folderId === null ? "root" : params.folderId);
+      if (params?.scope !== undefined) query.set("scope", params.scope);
       const suffix = query.toString() ? `?${query}` : "";
       return this.request(`/api/documents${suffix}`);
     },
@@ -155,7 +167,104 @@ export class FormdApi {
       }),
   };
 
-  connect(id: string, user = this.user): DocumentSession {
-    return new DocumentSession(this.baseUrl, id, user, () => this.resolveToken());
+  readonly members = {
+    list: (documentId: string): Promise<DocumentMember[]> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/members`),
+
+    add: (
+      documentId: string,
+      email: string,
+      role: CollaboratorRole,
+    ): Promise<DocumentMember> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/members`, {
+        method: "POST",
+        body: JSON.stringify({ email, role }),
+      }),
+
+    updateRole: (
+      documentId: string,
+      userId: string,
+      role: CollaboratorRole,
+    ): Promise<DocumentMember> =>
+      this.request(
+        `/api/documents/${encodeURIComponent(documentId)}/members/${encodeURIComponent(userId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ role }),
+        },
+      ),
+
+    remove: (documentId: string, userId: string): Promise<{ ok: boolean }> =>
+      this.request(
+        `/api/documents/${encodeURIComponent(documentId)}/members/${encodeURIComponent(userId)}`,
+        {
+          method: "DELETE",
+        },
+      ),
+  };
+
+  readonly shareLinks = {
+    list: (documentId: string): Promise<DocumentShareLink[]> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/share-links`),
+
+    create: (
+      documentId: string,
+      options?: { expiresAt?: string | null },
+    ): Promise<DocumentShareLink> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/share-links`, {
+        method: "POST",
+        body: JSON.stringify(options ?? {}),
+      }),
+
+    revoke: (documentId: string, linkId: string): Promise<{ ok: boolean }> =>
+      this.request(
+        `/api/documents/${encodeURIComponent(documentId)}/share-links/${encodeURIComponent(linkId)}`,
+        {
+          method: "DELETE",
+        },
+      ),
+  };
+
+  readonly shared = {
+    get: (token: string): Promise<SharedDocumentView> =>
+      this.request(`/api/shared/${encodeURIComponent(token)}`),
+  };
+
+  readonly versions = {
+    list: (documentId: string): Promise<DocumentVersionMeta[]> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/versions`),
+
+    create: (documentId: string, label?: string): Promise<DocumentVersionMeta> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/versions`, {
+        method: "POST",
+        body: JSON.stringify(label ? { label } : {}),
+      }),
+
+    get: (documentId: string, versionId: string): Promise<DocumentVersionDetail> =>
+      this.request(
+        `/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(versionId)}`,
+      ),
+
+    restore: (
+      documentId: string,
+      versionId: string,
+    ): Promise<{ ok: boolean; document: DocumentMeta; version: DocumentVersionMeta }> =>
+      this.request(
+        `/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(versionId)}/restore`,
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+        },
+      ),
+  };
+
+  connect(id: string, user = this.user, options?: { shareToken?: string }): DocumentSession {
+    return new DocumentSession(
+      this.baseUrl,
+      id,
+      user,
+      () => this.resolveToken(),
+      options?.shareToken,
+    );
   }
 }

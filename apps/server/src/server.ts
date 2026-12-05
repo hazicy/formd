@@ -18,14 +18,29 @@ export async function createFormdServer(
     await collaboration.close();
     throw error;
   });
-  const app = createHttpApp(documents, store, auth, allowedOrigins);
+  const app = createHttpApp(documents, store, auth, allowedOrigins, collaboration);
   const server = createServer(getRequestListener(app.fetch));
   collaboration.bind(
     server,
     documents.getYDoc,
     allowedOrigins,
     documents.confirmPersistence,
-    async (headers) => Boolean(await auth.getSession(headers)),
+    async (id, headers, shareToken) => {
+      const session = await auth.getSession(headers);
+      if (!session && !shareToken) return { status: 401 };
+      if (!documents.has(id)) return { status: 404 };
+      const role = await documents.resolveAccess(id, {
+        userId: session?.user.id,
+        shareToken,
+      });
+      if (!role) return { status: 403 };
+      return {
+        status: 200,
+        role,
+        userId: session?.user.id,
+        shareToken: session ? undefined : shareToken,
+      };
+    },
   );
 
   async function shutdown() {

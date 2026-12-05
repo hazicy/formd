@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import { randomUUID } from "node:crypto";
 import {
+  isCollaboratorRole,
   isDocumentId,
   isFolderId,
   MAX_CONTENT_LENGTH,
@@ -28,11 +29,17 @@ function parseBooleanQuery(value: string | undefined): boolean | undefined {
   return undefined;
 }
 
+export interface CollaborationAccessHooks {
+  disconnectUser(documentId: string, userId: string): void;
+  disconnectShareToken(documentId: string, shareToken: string): void;
+}
+
 export function createHttpApp(
   documents: DocumentService,
   store: AppStore,
   auth: AuthService,
   allowedOrigins: string[],
+  collaboration?: CollaborationAccessHooks,
 ) {
   const app = new Hono<{ Variables: AppVariables }>();
 
@@ -82,6 +89,14 @@ export function createHttpApp(
 
   // Public routes
   app.get("/api/health", (c) => c.json({ ok: true }));
+
+  app.get("/api/shared/:token", async (c) => {
+    const token = c.req.param("token")?.trim();
+    if (!token || token.length > 128) return c.json({ error: "分享链接无效或已过期" }, 404);
+    const shared = await documents.getSharedDocument(token);
+    if (!shared) return c.json({ error: "分享链接无效或已过期" }, 404);
+    return c.json(shared);
+  });
 
   // Better Auth routes (/api/auth/sign-up/email, /api/auth/sign-in/email, /api/auth/sign-out, /api/auth/get-session, /api/auth/update-user, etc.)
   app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
@@ -143,16 +158,26 @@ export function createHttpApp(
   });
 
   // Comment inbox
-  app.get("/api/comment-inbox", requireAuth, (c) => {
+  app.get("/api/comment-inbox", requireAuth, async (c) => {
     const name = c.req.query("name")?.trim() || c.get("user").name;
     if (!name || name.length > 48) return c.json({ error: "显示名称无效" }, 400);
-    return c.json(buildCommentInbox(name, documents.entries()));
+    const entries = await documents.entriesForUser(c.get("user").id);
+    return c.json(buildCommentInbox(name, entries));
   });
 
   // Documents
   app.get("/api/documents", requireAuth, async (c) => {
     const pinned = parseBooleanQuery(c.req.query("pinned"));
     const favorited = parseBooleanQuery(c.req.query("favorited"));
+    const rawScope = c.req.query("scope");
+    let scope: "all" | "owned" | "shared" | undefined;
+    if (rawScope !== undefined) {
+      if (rawScope === "all" || rawScope === "owned" || rawScope === "shared") {
+        scope = rawScope;
+      } else {
+        return c.json({ error: "无效的范围参数" }, 400);
+      }
+    }
     const rawFolderId = c.req.query("folderId");
     let folderId: string | null | undefined = undefined;
     if (rawFolderId !== undefined) {
@@ -164,7 +189,7 @@ export function createHttpApp(
         return c.json({ error: "无效的目录参数" }, 400);
       }
     }
-    return c.json(await documents.list(c.get("user").id, { pinned, favorited, folderId }));
+    return c.json(await documents.list(c.get("user").id, { pinned, favorited, folderId, scope }));
   });
 
   app.post("/api/documents", requireAuth, limitJsonBody, parseJsonBody, async (c) => {
@@ -228,15 +253,125 @@ export function createHttpApp(
     return meta ? c.json(meta) : c.json({ error: "文档不存在" }, 404);
   });
 
-  app.get("/api/documents/:id", (c) => {
-    const ydoc = documents.getYDoc(c.req.param("id"));
+  app.get("/api/documents/:id", async (c) => {
+    const id = c.req.param("id");
+    const role = await documents.resolveRole(id, c.get("user").id);
+    if (!role) return c.json({ error: "无权访问此文档" }, 403);
+    const ydoc = documents.getYDoc(id);
     if (!ydoc) return c.json({ error: "文档不存在" }, 404);
-    return c.json({ content: ydoc.getText("content").toString() });
+    return c.json({ content: ydoc.getText("content").toString(), role });
   });
 
   app.delete("/api/documents/:id", async (c) => {
     const deleted = await documents.remove(c.req.param("id"), c.get("user").id);
     return deleted ? c.json({ ok: true }) : c.json({ error: "文档不存在" }, 404);
+  });
+
+  // Document collaborators
+  app.get("/api/documents/:id/members", async (c) => {
+    return c.json(await documents.listMembers(c.req.param("id"), c.get("user").id));
+  });
+
+  app.post("/api/documents/:id/members", limitJsonBody, parseJsonBody, async (c) => {
+    const { email, role } = c.get("jsonBody");
+    if (typeof email !== "string" || !email.trim() || !isCollaboratorRole(role)) {
+      return c.json({ error: "请提供有效的邮箱与协作者角色" }, 400);
+    }
+    const member = await documents.addMember(
+      c.req.param("id"),
+      c.get("user").id,
+      email.trim(),
+      role,
+    );
+    return c.json(member, 201);
+  });
+
+  app.patch("/api/documents/:id/members/:userId", limitJsonBody, parseJsonBody, async (c) => {
+    const { role } = c.get("jsonBody");
+    if (!isCollaboratorRole(role)) {
+      return c.json({ error: "请提供有效的协作者角色" }, 400);
+    }
+    const documentId = c.req.param("id");
+    const targetUserId = c.req.param("userId");
+    const member = await documents.updateMemberRole(
+      documentId,
+      c.get("user").id,
+      targetUserId,
+      role,
+    );
+    collaboration?.disconnectUser(documentId, targetUserId);
+    return c.json(member);
+  });
+
+  app.delete("/api/documents/:id/members/:userId", async (c) => {
+    const documentId = c.req.param("id");
+    const targetUserId = c.req.param("userId");
+    const removed = await documents.removeMember(documentId, c.get("user").id, targetUserId);
+    if (!removed) return c.json({ error: "协作者不存在" }, 404);
+    collaboration?.disconnectUser(documentId, targetUserId);
+    return c.json({ ok: true });
+  });
+
+  // Document share links
+  app.get("/api/documents/:id/share-links", async (c) => {
+    return c.json(await documents.listShareLinks(c.req.param("id"), c.get("user").id));
+  });
+
+  app.post("/api/documents/:id/share-links", limitJsonBody, parseJsonBody, async (c) => {
+    const { expiresAt = null } = c.get("jsonBody");
+    if (expiresAt !== null && (typeof expiresAt !== "string" || Number.isNaN(Date.parse(expiresAt)))) {
+      return c.json({ error: "无效的过期时间" }, 400);
+    }
+    const link = await documents.createShareLink(c.req.param("id"), c.get("user").id, expiresAt);
+    return c.json(link, 201);
+  });
+
+  app.delete("/api/documents/:id/share-links/:linkId", async (c) => {
+    const documentId = c.req.param("id");
+    const { revoked, token } = await documents.revokeShareLink(
+      documentId,
+      c.get("user").id,
+      c.req.param("linkId"),
+    );
+    if (!revoked) return c.json({ error: "分享链接不存在" }, 404);
+    if (token) collaboration?.disconnectShareToken(documentId, token);
+    return c.json({ ok: true });
+  });
+
+  // Document versions
+  app.get("/api/documents/:id/versions", async (c) => {
+    return c.json(await documents.listVersions(c.req.param("id"), c.get("user").id));
+  });
+
+  app.post("/api/documents/:id/versions", limitJsonBody, parseJsonBody, async (c) => {
+    const { label = null } = c.get("jsonBody");
+    if (label !== null && (typeof label !== "string" || label.trim().length > MAX_TITLE_LENGTH)) {
+      return c.json({ error: "无效的版本备注" }, 400);
+    }
+    const version = await documents.createVersion(
+      c.req.param("id"),
+      c.get("user").id,
+      label ? label.trim() : null,
+    );
+    return c.json(version, 201);
+  });
+
+  app.get("/api/documents/:id/versions/:versionId", async (c) => {
+    const version = await documents.getVersion(
+      c.req.param("id"),
+      c.req.param("versionId"),
+      c.get("user").id,
+    );
+    return version ? c.json(version) : c.json({ error: "版本不存在" }, 404);
+  });
+
+  app.post("/api/documents/:id/versions/:versionId/restore", async (c) => {
+    const restored = await documents.restoreVersion(
+      c.req.param("id"),
+      c.req.param("versionId"),
+      c.get("user").id,
+    );
+    return restored ? c.json({ ok: true, ...restored }) : c.json({ error: "版本不存在" }, 404);
   });
 
   app.onError((error, c) => {

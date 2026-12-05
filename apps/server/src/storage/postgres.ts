@@ -1,9 +1,25 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import type { UserDocumentState } from "@formd/shared";
-import { authSchema, documentsTable, foldersTable, userDocumentStatesTable } from "./schema.js";
+import type {
+  CollaboratorRole,
+  DocumentMember,
+  DocumentShareLink,
+  DocumentVersionMeta,
+  UserDocumentState,
+  VersionSource,
+} from "@formd/shared";
+import {
+  authSchema,
+  documentMembersTable,
+  documentShareLinksTable,
+  documentsTable,
+  documentVersionsTable,
+  foldersTable,
+  user,
+  userDocumentStatesTable,
+} from "./schema.js";
 import {
   folderRemoval,
   StorageConflict,
@@ -263,6 +279,376 @@ export function createPostgresStore(connectionString: string): AppStore {
           .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)));
         return parentId;
       });
+    },
+
+    async findUserByEmail(email) {
+      const normalized = email.trim().toLowerCase();
+      const [row] = await db
+        .select({
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          avatarColor: user.avatarColor,
+        })
+        .from(user)
+        .where(sql`lower(${user.email}) = ${normalized}`)
+        .limit(1);
+      return row ?? null;
+    },
+
+    async findUserById(id) {
+      const [row] = await db
+        .select({
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          avatarColor: user.avatarColor,
+        })
+        .from(user)
+        .where(eq(user.id, id))
+        .limit(1);
+      return row ?? null;
+    },
+
+    async listDocumentMembers(documentId) {
+      const rows = await db
+        .select({
+          documentId: documentMembersTable.documentId,
+          userId: documentMembersTable.userId,
+          role: documentMembersTable.role,
+          createdAt: documentMembersTable.createdAt,
+          updatedAt: documentMembersTable.updatedAt,
+          email: user.email,
+          name: user.name,
+          avatarColor: user.avatarColor,
+        })
+        .from(documentMembersTable)
+        .innerJoin(user, eq(documentMembersTable.userId, user.id))
+        .where(eq(documentMembersTable.documentId, documentId))
+        .orderBy(documentMembersTable.createdAt);
+      return rows.map(
+        (row): DocumentMember => ({
+          documentId: row.documentId,
+          userId: row.userId,
+          email: row.email,
+          name: row.name,
+          avatarColor: row.avatarColor,
+          role: row.role as CollaboratorRole,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        }),
+      );
+    },
+
+    async listUserMemberships(userId) {
+      const rows = await db
+        .select({
+          documentId: documentMembersTable.documentId,
+          role: documentMembersTable.role,
+        })
+        .from(documentMembersTable)
+        .where(eq(documentMembersTable.userId, userId));
+      const map = new Map<string, CollaboratorRole>();
+      for (const row of rows) map.set(row.documentId, row.role as CollaboratorRole);
+      return map;
+    },
+
+    async getDocumentMemberRole(documentId, userId) {
+      const [row] = await db
+        .select({ role: documentMembersTable.role })
+        .from(documentMembersTable)
+        .where(
+          and(
+            eq(documentMembersTable.documentId, documentId),
+            eq(documentMembersTable.userId, userId),
+          ),
+        )
+        .limit(1);
+      return row ? (row.role as CollaboratorRole) : null;
+    },
+
+    async upsertDocumentMember({ documentId, userId, role, invitedBy }) {
+      const now = new Date();
+      try {
+        await db
+          .insert(documentMembersTable)
+          .values({
+            documentId,
+            userId,
+            role,
+            invitedBy,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [documentMembersTable.documentId, documentMembersTable.userId],
+            set: { role, updatedAt: now },
+          });
+      } catch (error) {
+        if (pgErrorCode(error) === "23503") throw new StorageConflict("文档或用户不存在", 404);
+        throw error;
+      }
+      const [row] = await db
+        .select({
+          documentId: documentMembersTable.documentId,
+          userId: documentMembersTable.userId,
+          role: documentMembersTable.role,
+          createdAt: documentMembersTable.createdAt,
+          updatedAt: documentMembersTable.updatedAt,
+          email: user.email,
+          name: user.name,
+          avatarColor: user.avatarColor,
+        })
+        .from(documentMembersTable)
+        .innerJoin(user, eq(documentMembersTable.userId, user.id))
+        .where(
+          and(
+            eq(documentMembersTable.documentId, documentId),
+            eq(documentMembersTable.userId, userId),
+          ),
+        )
+        .limit(1);
+      if (!row) throw new StorageConflict("用户不存在", 404);
+      return {
+        documentId: row.documentId,
+        userId: row.userId,
+        email: row.email,
+        name: row.name,
+        avatarColor: row.avatarColor,
+        role: row.role as CollaboratorRole,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    },
+
+    async removeDocumentMember(documentId, userId) {
+      const deleted = await db
+        .delete(documentMembersTable)
+        .where(
+          and(
+            eq(documentMembersTable.documentId, documentId),
+            eq(documentMembersTable.userId, userId),
+          ),
+        )
+        .returning({ userId: documentMembersTable.userId });
+      return deleted.length > 0;
+    },
+
+    async listShareLinks(documentId) {
+      const rows = await db
+        .select()
+        .from(documentShareLinksTable)
+        .where(
+          and(
+            eq(documentShareLinksTable.documentId, documentId),
+            isNull(documentShareLinksTable.revokedAt),
+          ),
+        )
+        .orderBy(desc(documentShareLinksTable.createdAt));
+      return rows.map(
+        (row): DocumentShareLink => ({
+          id: row.id,
+          documentId: row.documentId,
+          token: row.token,
+          role: "viewer",
+          createdBy: row.createdBy,
+          expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+          revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
+          createdAt: row.createdAt.toISOString(),
+        }),
+      );
+    },
+
+    async createShareLink(link) {
+      try {
+        await db.insert(documentShareLinksTable).values({
+          id: link.id,
+          documentId: link.documentId,
+          token: link.token,
+          role: link.role,
+          createdBy: link.createdBy,
+          expiresAt: link.expiresAt ? new Date(link.expiresAt) : null,
+          revokedAt: link.revokedAt ? new Date(link.revokedAt) : null,
+          createdAt: new Date(link.createdAt),
+        });
+      } catch (error) {
+        if (pgErrorCode(error) === "23503") throw new StorageConflict("文档不存在", 404);
+        throw error;
+      }
+      return link;
+    },
+
+    async revokeShareLink(documentId, linkId) {
+      const updated = await db
+        .update(documentShareLinksTable)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(documentShareLinksTable.id, linkId),
+            eq(documentShareLinksTable.documentId, documentId),
+            isNull(documentShareLinksTable.revokedAt),
+          ),
+        )
+        .returning({ id: documentShareLinksTable.id });
+      return updated.length > 0;
+    },
+
+    async findActiveShareLinkByToken(token) {
+      const [row] = await db
+        .select()
+        .from(documentShareLinksTable)
+        .where(
+          and(
+            eq(documentShareLinksTable.token, token),
+            isNull(documentShareLinksTable.revokedAt),
+          ),
+        )
+        .limit(1);
+      if (!row) return null;
+      if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return null;
+      return {
+        id: row.id,
+        documentId: row.documentId,
+        token: row.token,
+        role: "viewer",
+        createdBy: row.createdBy,
+        expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+        revokedAt: null,
+        createdAt: row.createdAt.toISOString(),
+      };
+    },
+
+    async listDocumentVersions(documentId) {
+      const rows = await db
+        .select({
+          id: documentVersionsTable.id,
+          documentId: documentVersionsTable.documentId,
+          versionNumber: documentVersionsTable.versionNumber,
+          title: documentVersionsTable.title,
+          source: documentVersionsTable.source,
+          label: documentVersionsTable.label,
+          createdBy: documentVersionsTable.createdBy,
+          createdByName: user.name,
+          createdAt: documentVersionsTable.createdAt,
+        })
+        .from(documentVersionsTable)
+        .leftJoin(user, eq(documentVersionsTable.createdBy, user.id))
+        .where(eq(documentVersionsTable.documentId, documentId))
+        .orderBy(desc(documentVersionsTable.versionNumber));
+      return rows.map(
+        (row): DocumentVersionMeta => ({
+          id: row.id,
+          documentId: row.documentId,
+          versionNumber: row.versionNumber,
+          title: row.title,
+          source: row.source as VersionSource,
+          label: row.label,
+          createdBy: row.createdBy,
+          createdByName: row.createdByName ?? null,
+          createdAt: row.createdAt.toISOString(),
+        }),
+      );
+    },
+
+    async getDocumentVersion(documentId, versionId) {
+      const [row] = await db
+        .select({
+          id: documentVersionsTable.id,
+          documentId: documentVersionsTable.documentId,
+          versionNumber: documentVersionsTable.versionNumber,
+          title: documentVersionsTable.title,
+          state: documentVersionsTable.state,
+          source: documentVersionsTable.source,
+          label: documentVersionsTable.label,
+          createdBy: documentVersionsTable.createdBy,
+          createdByName: user.name,
+          createdAt: documentVersionsTable.createdAt,
+        })
+        .from(documentVersionsTable)
+        .leftJoin(user, eq(documentVersionsTable.createdBy, user.id))
+        .where(
+          and(
+            eq(documentVersionsTable.documentId, documentId),
+            eq(documentVersionsTable.id, versionId),
+          ),
+        )
+        .limit(1);
+      if (!row) return null;
+      return {
+        id: row.id,
+        documentId: row.documentId,
+        versionNumber: row.versionNumber,
+        title: row.title,
+        state: row.state,
+        source: row.source as VersionSource,
+        label: row.label,
+        createdBy: row.createdBy,
+        createdByName: row.createdByName ?? null,
+        createdAt: row.createdAt.toISOString(),
+      };
+    },
+
+    async createDocumentVersion(version) {
+      return db.transaction(async (tx) => {
+        const [latest] = await tx
+          .select({ maxNum: sql<number>`coalesce(max(${documentVersionsTable.versionNumber}), 0)` })
+          .from(documentVersionsTable)
+          .where(eq(documentVersionsTable.documentId, version.documentId));
+        const versionNumber = Number(latest?.maxNum ?? 0) + 1;
+        try {
+          await tx.insert(documentVersionsTable).values({
+            id: version.id,
+            documentId: version.documentId,
+            versionNumber,
+            title: version.title,
+            state: version.state,
+            source: version.source,
+            label: version.label,
+            createdBy: version.createdBy,
+            createdAt: new Date(version.createdAt),
+          });
+        } catch (error) {
+          if (pgErrorCode(error) === "23503") throw new StorageConflict("文档不存在", 404);
+          throw error;
+        }
+        let createdByName: string | null = null;
+        if (version.createdBy) {
+          const [author] = await tx
+            .select({ name: user.name })
+            .from(user)
+            .where(eq(user.id, version.createdBy))
+            .limit(1);
+          createdByName = author?.name ?? null;
+        }
+        return {
+          id: version.id,
+          documentId: version.documentId,
+          versionNumber,
+          title: version.title,
+          source: version.source,
+          label: version.label,
+          createdBy: version.createdBy,
+          createdByName,
+          createdAt: version.createdAt,
+        };
+      });
+    },
+
+    async pruneAutoVersions(documentId, keepCount) {
+      const autoRows = await db
+        .select({ id: documentVersionsTable.id })
+        .from(documentVersionsTable)
+        .where(
+          and(
+            eq(documentVersionsTable.documentId, documentId),
+            eq(documentVersionsTable.source, "auto"),
+          ),
+        )
+        .orderBy(desc(documentVersionsTable.versionNumber));
+      const toDelete = autoRows.slice(keepCount).map((r) => r.id);
+      if (toDelete.length > 0) {
+        await db.delete(documentVersionsTable).where(inArray(documentVersionsTable.id, toDelete));
+      }
     },
 
     close: () => pool.end(),
