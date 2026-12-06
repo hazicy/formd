@@ -4,7 +4,21 @@ import { defineConfig } from "vite";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
+  server: {
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      "/api": {
+        target: process.env.VITE_PROXY_TARGET || "http://49.235.191.34:3001",
+        changeOrigin: true,
+      },
+      "/sync": {
+        target: process.env.VITE_PROXY_TARGET || "http://49.235.191.34:3001",
+        changeOrigin: true,
+        ws: true,
+      },
+    },
+  },
   build: {
     rolldownOptions: {
       output: {
