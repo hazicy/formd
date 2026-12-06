@@ -14,6 +14,7 @@ import {
 import type { AuthService } from "./auth";
 import { buildCommentInbox } from "./comments";
 import type { DocumentService } from "./documents";
+import { searchDocuments } from "./search";
 import { HttpError, type AppStore } from "./storage/index";
 
 interface AppVariables {
@@ -164,6 +165,56 @@ export function createHttpApp(
     const parentId = await documents.deleteFolder(id, c.get("user").id);
 
     return c.json({ ok: true, parentId });
+  });
+
+  // Search
+  app.get("/api/search", requireAuth, async (c) => {
+    const q = c.req.query("q")?.trim() ?? "";
+    if (!q) return c.json([]);
+    if (q.length > 200) return c.json({ error: "搜索关键词过长" }, 400);
+
+    const pinned = parseBooleanQuery(c.req.query("pinned"));
+    const favorited = parseBooleanQuery(c.req.query("favorited"));
+    const rawScope = c.req.query("scope");
+    let scope: "all" | "owned" | "shared" | undefined;
+
+    if (rawScope !== undefined) {
+      if (rawScope === "all" || rawScope === "owned" || rawScope === "shared") {
+        scope = rawScope;
+      } else {
+        return c.json({ error: "无效的范围参数" }, 400);
+      }
+    }
+
+    const rawFolderId = c.req.query("folderId");
+    let folderId: string | null | undefined = undefined;
+
+    if (rawFolderId !== undefined) {
+      if (rawFolderId === "root" || rawFolderId === "") {
+        folderId = null;
+      } else if (isFolderId(rawFolderId)) {
+        folderId = rawFolderId;
+      } else {
+        return c.json({ error: "无效的目录参数" }, 400);
+      }
+    }
+
+    const rawLimit = c.req.query("limit");
+    const limit = rawLimit !== undefined ? Number.parseInt(rawLimit, 10) : undefined;
+
+    if (limit !== undefined && (!Number.isFinite(limit) || limit < 1)) {
+      return c.json({ error: "无效的 limit 参数" }, 400);
+    }
+
+    return c.json(
+      await searchDocuments(documents, c.get("user").id, q, {
+        pinned,
+        favorited,
+        folderId,
+        scope,
+        limit,
+      }),
+    );
   });
 
   // Comment inbox

@@ -254,6 +254,19 @@ export function useDocumentLibrary({
     }
   }
 
+  const searchDocuments = useCallback(
+    (query: string, signal?: AbortSignal) =>
+      client.documents.search(
+        {
+          q: query,
+          ...(currentFolderId ? { folderId: currentFolderId } : {}),
+          ...(view === "favorites" ? { favorited: true } : {}),
+        },
+        signal,
+      ),
+    [client, currentFolderId, view],
+  );
+
   return {
     docs,
     folders,
@@ -267,6 +280,7 @@ export function useDocumentLibrary({
     busy,
     recent,
     folderPath,
+    searchDocuments,
     toggleFavorite,
     togglePin,
     manageEntry,

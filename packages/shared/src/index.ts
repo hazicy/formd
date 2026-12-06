@@ -107,6 +107,18 @@ export function markdownFilename(title: string): string {
   return normalizeTitle(title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "-") + ".md";
 }
 
+export interface DocumentSearchMatch {
+  line: number;
+  text: string;
+}
+
+export interface DocumentSearchHit {
+  document: DocumentMeta;
+  titleMatch: boolean;
+  score: number;
+  matches: DocumentSearchMatch[];
+}
+
 export interface Folder {
   id: string;
   ownerId: string;

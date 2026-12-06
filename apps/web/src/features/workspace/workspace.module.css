@@ -704,3 +704,14 @@
   overflow: hidden;
   white-space: pre-wrap;
 }
+
+.search-snippet {
+  margin: 2px 0 0 23px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted, #6b7280);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 42ch;
+}

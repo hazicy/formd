@@ -4,6 +4,7 @@ import type {
   CommentInboxItem,
   DocumentMember,
   DocumentMeta,
+  DocumentSearchHit,
   DocumentShareLink,
   DocumentVersionDetail,
   DocumentVersionMeta,
@@ -35,6 +36,11 @@ export interface ListDocumentsParams {
   favorited?: boolean;
   folderId?: string | null;
   scope?: "all" | "owned" | "shared";
+}
+
+export interface SearchDocumentsParams extends ListDocumentsParams {
+  q: string;
+  limit?: number;
 }
 
 export class FormdApi {
@@ -93,6 +99,18 @@ export class FormdApi {
       const suffix = query.toString() ? `?${query}` : "";
 
       return this.request(`/api/documents${suffix}`);
+    },
+
+    search: (params: SearchDocumentsParams, signal?: AbortSignal): Promise<DocumentSearchHit[]> => {
+      const query = new URLSearchParams({ q: params.q });
+      if (params.pinned !== undefined) query.set("pinned", String(params.pinned));
+      if (params.favorited !== undefined) query.set("favorited", String(params.favorited));
+      if (params.folderId !== undefined)
+        query.set("folderId", params.folderId === null ? "root" : params.folderId);
+      if (params.scope !== undefined) query.set("scope", params.scope);
+      if (params.limit !== undefined) query.set("limit", String(params.limit));
+
+      return this.request(`/api/search?${query}`, { signal });
     },
 
     readContent: (id: string): Promise<{ content: string }> =>

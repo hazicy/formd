@@ -1,7 +1,7 @@
 import { Button, Input } from "../../ui";
-import { type DocumentMeta } from "@formd/shared";
+import { type DocumentMeta, type DocumentSearchHit } from "@formd/shared";
 import { Clock, FileText, FolderPlus, PanelLeft, Pin, Plus, Search, Star } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EntryMenu, type EntryCommand } from "./LibraryControls";
 import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
 import styles from "../workspace/workspace.module.css";
@@ -104,7 +104,7 @@ function LibraryToolbar({
           <Search size={17} aria-hidden="true" />
           <Input
             aria-label="搜索文档"
-            placeholder="搜索文档标题…"
+            placeholder="搜索文档标题或正文…"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />
@@ -125,6 +125,8 @@ function LibraryToolbar({
 
 function DocumentTable({
   docs,
+  searchHits,
+  searching,
   view,
   folderId,
   query,
@@ -139,6 +141,8 @@ function DocumentTable({
   onDownload,
 }: {
   docs: DocumentMeta[];
+  searchHits: DocumentSearchHit[] | null;
+  searching: boolean;
   view: DocumentView;
   folderId: string | null;
   query: string;
@@ -154,15 +158,28 @@ function DocumentTable({
 }) {
   const recentOrder = new Map(recent.map((id, index) => [id, index]));
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleDocuments = docs.filter(
-    (entry) =>
-      entry.title.toLowerCase().includes(normalizedQuery) &&
-      (!folderId || entry.folderId === folderId) &&
-      (view !== "favorites" || entry.isFavorited) &&
-      (view !== "recent" || recentOrder.has(entry.id)),
-  );
-  if (view === "recent")
-    visibleDocuments.sort((a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!);
+  const snippetById = new Map<string, string>();
+  let visibleDocuments: DocumentMeta[];
+
+  if (normalizedQuery && searchHits !== null) {
+    visibleDocuments = searchHits
+      .filter((hit) => view !== "recent" || recentOrder.has(hit.document.id))
+      .map((hit) => {
+        if (hit.matches[0]) snippetById.set(hit.document.id, hit.matches[0].text);
+
+        return hit.document;
+      });
+  } else {
+    visibleDocuments = docs.filter(
+      (entry) =>
+        entry.title.toLowerCase().includes(normalizedQuery) &&
+        (!folderId || entry.folderId === folderId) &&
+        (view !== "favorites" || entry.isFavorited) &&
+        (view !== "recent" || recentOrder.has(entry.id)),
+    );
+    if (view === "recent")
+      visibleDocuments.sort((a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!);
+  }
 
   return (
     <section className={styles["library-results"]} aria-label="工作空间文档">
@@ -184,6 +201,9 @@ function DocumentTable({
                   <FileText size={15} />
                   <span>{entry.title}</span>
                 </Button>
+                {snippetById.has(entry.id) && (
+                  <p className={styles["search-snippet"]}>{snippetById.get(entry.id)}</p>
+                )}
               </td>
               <td>{entry.folderId ? folderPath(entry.folderId) : "根目录"}</td>
               <td>
@@ -238,7 +258,7 @@ function DocumentTable({
           {!visibleDocuments.length && (
             <tr>
               <td className={styles["list-empty"]} colSpan={5}>
-                {loading
+                {loading || searching
                   ? "正在加载文档…"
                   : normalizedQuery
                     ? "没有匹配的文档"
@@ -269,6 +289,40 @@ export function DocumentLibrary({
   onDownload: (doc: DocumentMeta) => void;
   children: ReactNode;
 }) {
+  const { searchDocuments } = library;
+  const trimmedQuery = query.trim();
+  const [searchState, setSearchState] = useState<{
+    query: string;
+    hits: DocumentSearchHit[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!trimmedQuery) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void searchDocuments(trimmedQuery, controller.signal)
+        .then((hits) => {
+          if (!controller.signal.aborted) {
+            setSearchState({ query: trimmedQuery, hits });
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setSearchState({ query: trimmedQuery, hits: [] });
+          }
+        });
+    }, 150);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedQuery, searchDocuments]);
+
+  const searchHits =
+    trimmedQuery && searchState?.query === trimmedQuery ? searchState.hits : null;
+  const searching = Boolean(trimmedQuery) && searchHits === null;
+
   return (
     <>
       <LibraryToolbar
@@ -285,6 +339,8 @@ export function DocumentLibrary({
       {children}
       <DocumentTable
         docs={library.docs}
+        searchHits={searchHits}
+        searching={searching}
         query={query}
         view={library.view}
         folderId={library.currentFolderId}

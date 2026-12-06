@@ -12,7 +12,7 @@ import {
 } from "@formd/shared";
 import { z } from "zod";
 import { AgentSession } from "./agent-session";
-import { extractOutline, readLines, searchInMarkdown } from "./markdown";
+import { extractOutline, readLines } from "./markdown";
 
 export interface FormdMcpOptions {
   baseUrl: string;
@@ -119,42 +119,34 @@ export function createFormdMcpServer(options: FormdMcpOptions) {
     "search_documents",
     {
       description:
-        "Search across document titles and Markdown content without joining live rooms. Returns matching line numbers and snippets.",
+        "Full-text search across document titles and live Markdown content without joining live rooms. Returns ranked hits with matching line numbers and snippets.",
       inputSchema: {
-        query: z.string().min(1).max(200).describe("Case-insensitive search text."),
+        query: z.string().min(1).max(200).describe("Search query (supports multi-term and CJK)."),
         folder_id: z.union([folderIdSchema, z.null()]).optional(),
-        max_documents: z.number().int().min(1).max(50).optional().default(20),
+        scope: z.enum(["all", "owned", "shared"]).optional(),
+        limit: z.number().int().min(1).max(50).optional().default(20),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ query, folder_id, max_documents }) => {
-      const documents = await client.documents.list({ folderId: folder_id });
-      const needle = query.trim().toLowerCase();
-      const hits: Array<{
-        id: string;
-        title: string;
-        folderId: string | null;
-        titleMatch: boolean;
-        matches: Array<{ line: number; text: string }>;
-      }> = [];
+    async ({ query, folder_id, scope, limit }) => {
+      const hits = await client.documents.search({
+        q: query,
+        folderId: folder_id,
+        scope,
+        limit,
+      });
 
-      for (const doc of documents.slice(0, max_documents)) {
-        const titleMatch = doc.title.toLowerCase().includes(needle);
-        const { content } = await client.documents.readContent(doc.id);
-        const matches = searchInMarkdown(content, query, 5);
-
-        if (titleMatch || matches.length > 0) {
-          hits.push({
-            id: doc.id,
-            title: doc.title,
-            folderId: doc.folderId,
-            titleMatch,
-            matches,
-          });
-        }
-      }
-
-      return result({ query, results: hits });
+      return result({
+        query,
+        results: hits.map((hit) => ({
+          id: hit.document.id,
+          title: hit.document.title,
+          folderId: hit.document.folderId,
+          titleMatch: hit.titleMatch,
+          score: hit.score,
+          matches: hit.matches,
+        })),
+      });
     },
   );
 
