@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EEF2FF"/>
+    </linearGradient>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#0F172A" flood-opacity="0.12"/>
+    </filter>
+    <clipPath id="windowClip">
+      <rect x="60" y="44" width="1080" height="592" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1200" height="680" fill="url(#bg)"/>
+
+  <!-- Window frame -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="44" width="1080" height="592" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  </g>
+
+  <g clip-path="url(#windowClip)">
+    <!-- Top window bar -->
+    <rect x="60" y="44" width="1080" height="44" fill="#F8FAFC"/>
+    <line x1="60" y1="88" x2="1140" y2="88" stroke="#E2E8F0" stroke-width="1"/>
+    <circle cx="88" cy="66" r="6" fill="#F87171"/>
+    <circle cx="108" cy="66" r="6" fill="#FBBF24"/>
+    <circle cx="128" cy="66" r="6" fill="#34D399"/>
+
+    <!-- Breadcrumb -->
+    <text x="296" y="71" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B">Specs  /  </text>
+    <text x="348" y="71" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Q4 Architecture Spec</text>
+
+    <!-- Presence avatars in top bar -->
+    <circle cx="932" cy="66" r="12" fill="#10B981"/>
+    <text x="932" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">A</text>
+    <circle cx="952" cy="66" r="12" fill="#7C3AED" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="952" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">AI</text>
+    <rect x="976" y="54" width="64" height="24" rx="6" fill="#F1F5F9"/>
+    <text x="1008" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="500" fill="#334155">Share</text>
+    <rect x="1048" y="54" width="72" height="24" rx="6" fill="#0F172A"/>
+    <text x="1084" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">Saved</text>
+
+    <!-- Left Sidebar -->
+    <rect x="60" y="88" width="212" height="548" fill="#F8FAFC"/>
+    <line x1="272" y1="88" x2="272" y2="636" stroke="#E2E8F0" stroke-width="1"/>
+
+    <text x="84" y="122" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Formd</text>
+    <rect x="80" y="138" width="172" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="94" y="158" font-family="system-ui, sans-serif" font-size="12" fill="#94A3B8">Search docs &amp; content...</text>
+
+    <text x="84" y="198" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#94A3B8">WORKSPACE</text>
+    <text x="88" y="224" font-family="system-ui, sans-serif" font-size="13" fill="#475569">Home</text>
+    <text x="88" y="250" font-family="system-ui, sans-serif" font-size="13" fill="#475569">Inbox</text>
+    <rect x="224" y="238" width="20" height="16" rx="8" fill="#7C3AED"/>
+    <text x="234" y="250" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">2</text>
+
+    <text x="84" y="292" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#94A3B8">FOLDERS</text>
+    <text x="88" y="318" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Specs</text>
+    <rect x="76" y="328" width="180" height="30" rx="6" fill="#EEF2FF"/>
+    <text x="96" y="348" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#4F46E5">Q4 Architecture Spec</text>
+    <text x="96" y="376" font-family="system-ui, sans-serif" font-size="12.5" fill="#475569">Realtime Sync Protocol</text>
+    <text x="88" y="406" font-family="system-ui, sans-serif" font-size="13" fill="#475569">Design</text>
+    <text x="88" y="434" font-family="system-ui, sans-serif" font-size="13" fill="#475569">Meeting Notes</text>
+
+    <!-- Bottom Agent Token badge -->
+    <line x1="76" y1="584" x2="256" y2="584" stroke="#E2E8F0"/>
+    <circle cx="92" cy="610" r="11" fill="#10B981"/>
+    <text x="92" y="614" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">A</text>
+    <text x="112" y="614" font-family="system-ui, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Alice</text>
+    <rect x="196" y="598" width="58" height="22" rx="6" fill="#F3E8FF"/>
+    <text x="225" y="613" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#7C3AED">MCP Key</text>
+
+    <!-- Center Editor -->
+    <text x="312" y="142" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#0F172A"># Q4 Architecture Spec</text>
+    <text x="312" y="176" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#475569">Formd unifies Web, Mobile, VS Code, and AI Agents on</text>
+    <text x="312" y="198" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#475569">a single real-time Yjs document stream.</text>
+
+    <text x="312" y="242" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#0F172A">## 1. Local-First Offline Sync</text>
+    <text x="312" y="272" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#334155">- IndexedDB on Web, AsyncStorage on Mobile</text>
+    <text x="312" y="294" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#334155">- Automatic CRDT merge upon WebSocket reconnect</text>
+
+    <!-- Human cursor (Alice) -->
+    <line x1="692" y1="278" x2="692" y2="299" stroke="#10B981" stroke-width="2"/>
+    <rect x="692" y="262" width="46" height="17" rx="4" fill="#10B981"/>
+    <text x="715" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#FFFFFF">Alice</text>
+
+    <text x="312" y="344" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#0F172A">## 2. First-Class AI Agent Editing</text>
+
+    <!-- Agent selection highlight -->
+    <rect x="308" y="358" width="486" height="48" rx="6" fill="#F3E8FF" stroke="#C4B5FD" stroke-width="1"/>
+    <rect x="688" y="342" width="106" height="20" rx="5" fill="#7C3AED"/>
+    <text x="741" y="356" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#FFFFFF">Claude Agent</text>
+    <text x="318" y="378" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#5B21B6">Agents authenticate with scoped fmd_ API tokens,</text>
+    <text x="318" y="398" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#5B21B6">preview selections live, and reply in comment threads.</text>
+
+    <text x="312" y="446" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#0F172A">## 3. Full-Text Search</text>
+    <text x="312" y="476" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#475569">Single /api/search endpoint across titles &amp; live Yjs</text>
+    <text x="312" y="498" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" fill="#475569">content with CJK support and ranked snippets.</text>
+
+    <!-- Right Comments Panel -->
+    <rect x="836" y="88" width="304" height="548" fill="#FAFAFA"/>
+    <line x1="836" y1="88" x2="836" y2="636" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="860" y="122" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Comments</text>
+
+    <!-- Thread card -->
+    <rect x="854" y="140" width="268" height="218" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="868" y="154" width="240" height="24" rx="5" fill="#F8FAFC"/>
+    <text x="876" y="170" font-family="ui-monospace, monospace" font-size="11" fill="#64748B">"First-Class AI Agent Editing"</text>
+
+    <circle cx="880" cy="200" r="10" fill="#10B981"/>
+    <text x="880" y="204" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">A</text>
+    <text x="898" y="204" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#0F172A">Alice</text>
+    <text x="868" y="226" font-family="system-ui, sans-serif" font-size="12" fill="#334155">@Claude Agent tighten section 2</text>
+    <text x="868" y="244" font-family="system-ui, sans-serif" font-size="12" fill="#334155">and mention fmd_ token auth.</text>
+
+    <line x1="868" y1="262" x2="1108" y2="262" stroke="#F1F5F9"/>
+
+    <circle cx="880" cy="284" r="10" fill="#7C3AED"/>
+    <text x="880" y="288" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#FFFFFF">AI</text>
+    <text x="898" y="288" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#7C3AED">Claude Agent</text>
+    <text x="868" y="310" font-family="system-ui, sans-serif" font-size="12" fill="#334155">Done! Updated section 2 with</text>
+    <text x="868" y="328" font-family="system-ui, sans-serif" font-size="12" fill="#334155">live preview &amp; token details.</text>
+
+    <!-- Offline status pill -->
+    <rect x="854" y="582" width="268" height="36" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <circle cx="874" cy="600" r="4.5" fill="#10B981"/>
+    <text x="888" y="604" font-family="system-ui, sans-serif" font-size="12" font-weight="500" fill="#065F46">All changes synced · Offline ready</text>
+  </g>
+</svg>
