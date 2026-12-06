@@ -157,21 +157,29 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     void vscode.commands.executeCommand("setContext", "formd.empty", state === "ready" && isEmpty);
   }
 
+  private serverHost(baseUrl: string): string {
+    try {
+      return new URL(baseUrl).host;
+    } catch {
+      return baseUrl;
+    }
+  }
+
   async refresh(): Promise<DocumentMeta[]> {
     const generation = ++this.generation;
+    const client = this.client();
+    const host = this.serverHost(client.baseUrl);
 
     if (!this.auth.isAuthenticated()) {
       this.docs = [];
       this.folders = [];
-      this.view.description = undefined;
+      this.view.description = host;
       this.view.message = undefined;
       this.setState("unauthenticated");
       this.changes.fire(undefined);
 
       return this.docs;
     }
-
-    const client = this.client();
 
     try {
       const [docs, folders] = await Promise.all([client.documents.list(), client.folders.list()]);
@@ -180,7 +188,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.folders = folders;
       this.onRefresh?.(client.baseUrl, docs);
       const isEmpty = !docs.length && !folders.length;
-      this.view.description = undefined;
+      this.view.description = host;
       this.view.message = undefined;
       this.setState("ready", isEmpty);
       this.changes.fire(undefined);

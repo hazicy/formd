@@ -1,4 +1,5 @@
 import { createFormdAuthClient } from "@formd/client";
+import { Server } from "lucide-react-native";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -10,6 +11,15 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { ServerSettings } from "../library/ServerSettings";
+
+function formatServerHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
 
 export function AuthScreen({
   apiUrl,
@@ -24,6 +34,7 @@ export function AuthScreen({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [serverOpen, setServerOpen] = useState(false);
 
   async function handleSubmit() {
     setError("");
@@ -164,7 +175,20 @@ export function AuthScreen({
             {mode === "login" ? "还没有账号？立即注册" : "已有账号？返回登录"}
           </Text>
         </Pressable>
+
+        <View style={styles.serverRow}>
+          <View style={styles.serverInfo}>
+            <Server size={13} color="#666666" strokeWidth={1.9} />
+            <Text style={styles.serverHost} numberOfLines={1}>
+              {formatServerHost(apiUrl)}
+            </Text>
+          </View>
+          <Pressable onPress={() => setServerOpen(true)}>
+            <Text style={styles.serverAction}>切换服务器</Text>
+          </Pressable>
+        </View>
       </View>
+      {serverOpen && <ServerSettings onClose={() => setServerOpen(false)} />}
     </KeyboardAvoidingView>
   );
 }
@@ -229,5 +253,31 @@ const styles = StyleSheet.create({
   switchText: {
     color: "#555555",
     fontSize: 13,
+  },
+  serverRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 10,
+    marginTop: 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#e5e5e5",
+    gap: 8,
+  },
+  serverInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  serverHost: {
+    color: "#666666",
+    fontSize: 12,
+    flexShrink: 1,
+  },
+  serverAction: {
+    color: "#1f1f1f",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });

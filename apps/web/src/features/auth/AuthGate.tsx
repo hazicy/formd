@@ -1,6 +1,8 @@
+import { Server } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { formatBackendHost, useBackend } from "../../lib/backend";
 import { Button, Input } from "../../ui";
-import { authClient } from "./authClient";
+import { ServerSettingsDialog } from "./ServerSettingsDialog";
 import styles from "./auth.module.css";
 
 function isAllowedVscodeCallback(raw: string): boolean {
@@ -20,6 +22,7 @@ function isAllowedVscodeCallback(raw: string): boolean {
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {
+  const { url, authClient } = useBackend();
   const { data: session, isPending, refetch } = authClient.useSession();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -27,7 +30,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [serverOpen, setServerOpen] = useState(false);
   const vscodeAuthorized = useRef(false);
+  const serverHost = formatBackendHost(url);
 
   const params = new URLSearchParams(window.location.search);
   const vscodeCallback = params.get("vscode_callback");
@@ -54,7 +59,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
             <h1>Formd</h1>
             <p>正在检查登录状态…</p>
           </div>
+          <div className={styles.switch}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Server size={13} aria-hidden="true" />
+              {serverHost}
+            </span>
+            <button type="button" className={styles.link} onClick={() => setServerOpen(true)}>
+              切换服务器
+            </button>
+          </div>
         </div>
+        {serverOpen && <ServerSettingsDialog onClose={() => setServerOpen(false)} />}
       </div>
     );
   }
@@ -186,7 +201,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
             {mode === "login" ? "立即注册" : "返回登录"}
           </button>
         </div>
+        <div className={styles.switch} style={{ marginTop: 8 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }} title={url}>
+            <Server size={13} aria-hidden="true" />
+            {serverHost}
+          </span>
+          <button type="button" className={styles.link} onClick={() => setServerOpen(true)}>
+            切换服务器
+          </button>
+        </div>
       </div>
+      {serverOpen && <ServerSettingsDialog onClose={() => setServerOpen(false)} />}
     </div>
   );
 }

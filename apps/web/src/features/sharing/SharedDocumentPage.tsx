@@ -1,14 +1,14 @@
 import { FormdApi, type DocumentSession } from "@formd/client";
 import type { SharedDocumentView } from "@formd/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useBackend } from "../../lib/backend";
 import { Button } from "../../ui";
-import { API_BASE_URL } from "../auth/authClient";
 import { MarkdownEditor } from "../editor/MarkdownEditor";
 import styles from "./sharing.module.css";
 
-const publicClient = new FormdApi(API_BASE_URL, { credentials: "omit" });
-
 export function SharedDocumentPage({ token }: { token: string }) {
+  const { url } = useBackend();
+  const publicClient = useMemo(() => new FormdApi(url, { credentials: "omit" }), [url]);
   const [doc, setDoc] = useState<SharedDocumentView | null>(null);
   const [session, setSession] = useState<DocumentSession | null>(null);
   const [error, setError] = useState("");
@@ -36,7 +36,7 @@ export function SharedDocumentPage({ token }: { token: string }) {
       active = false;
       liveSession?.destroy();
     };
-  }, [token]);
+  }, [publicClient, token]);
 
   return (
     <div className={styles.sharedPage}>

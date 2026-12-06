@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { AuthGate } from "./features/auth/AuthGate";
+import { BackendProvider, useBackend } from "./lib/backend";
 
 const SharedDocumentPage = lazy(() =>
   import("./features/sharing/SharedDocumentPage").then((m) => ({
@@ -17,22 +18,31 @@ function readShareToken() {
   return new URLSearchParams(location.search).get("share")?.trim() || "";
 }
 
-export default function App() {
+function AppContent() {
+  const { url } = useBackend();
   const shareToken = readShareToken();
 
   if (shareToken) {
     return (
       <Suspense fallback={null}>
-        <SharedDocumentPage token={shareToken} />
+        <SharedDocumentPage key={url} token={shareToken} />
       </Suspense>
     );
   }
 
   return (
-    <AuthGate>
+    <AuthGate key={url}>
       <Suspense fallback={null}>
-        <Workspace />
+        <Workspace key={url} />
       </Suspense>
     </AuthGate>
+  );
+}
+
+export default function App() {
+  return (
+    <BackendProvider>
+      <AppContent />
+    </BackendProvider>
   );
 }

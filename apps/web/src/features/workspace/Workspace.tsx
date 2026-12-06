@@ -9,16 +9,12 @@ import { useDocumentEditor } from "../editor/useDocumentEditor";
 import { DocumentLibrary, LibraryHeader } from "../library/DocumentLibrary";
 import { ActionDialog } from "../library/LibraryControls";
 import { useDocumentLibrary } from "../library/useDocumentLibrary";
-import { API_BASE_URL, authClient } from "../auth/authClient";
+import { useBackend } from "../../lib/backend";
 import { createIndexedDbPersistence } from "../../lib/persistence";
+import { ServerSettingsDialog } from "../auth/ServerSettingsDialog";
 import { AgentTokensDialog } from "../tokens/AgentTokensDialog";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import styles from "./workspace.module.css";
-
-const client = new FormdApi(API_BASE_URL, {
-  credentials: "include",
-  persistence: createIndexedDbPersistence(),
-});
 
 type WorkspacePage = "inbox";
 
@@ -27,6 +23,15 @@ function readDocumentId() {
 }
 
 export function Workspace() {
+  const { url, authClient } = useBackend();
+  const client = useMemo(
+    () =>
+      new FormdApi(url, {
+        credentials: "include",
+        persistence: createIndexedDbPersistence(),
+      }),
+    [url],
+  );
   const { data: session } = authClient.useSession();
   const sessionProfile = useMemo(() => {
     const u = session?.user as
@@ -40,12 +45,13 @@ export function Workspace() {
   const user = profileOverride ?? sessionProfile!;
   useLayoutEffect(() => {
     client.user = user;
-  }, [user]);
+  }, [client, user]);
   const [documentId, setDocumentId] = useState(readDocumentId);
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -154,6 +160,8 @@ export function Workspace() {
         onManage={library.manageEntry}
         onDownload={editor.downloadMarkdown}
         onOpenTokens={() => setTokensOpen(true)}
+        serverUrl={url}
+        onOpenServer={() => setServerOpen(true)}
       />
       <main className={styles.main}>
         {documentId ? (
@@ -209,6 +217,7 @@ export function Workspace() {
           notify={setToast}
         />
       )}
+      {serverOpen && <ServerSettingsDialog onClose={() => setServerOpen(false)} />}
     </div>
   );
 }

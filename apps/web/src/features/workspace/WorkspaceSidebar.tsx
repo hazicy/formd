@@ -1,6 +1,7 @@
 import { Button, Input } from "../../ui";
 import { type Folder, type DocumentMeta, type PresenceUser } from "@formd/shared";
-import { SquarePen, FileText, House, Inbox, KeyRound, PanelLeftClose, Search } from "lucide-react";
+import { SquarePen, FileText, House, Inbox, KeyRound, PanelLeftClose, Search, Server } from "lucide-react";
+import { formatBackendHost } from "../../lib/backend";
 import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
 import { useState } from "react";
 import styles from "./workspace.module.css";
@@ -26,6 +27,8 @@ export function WorkspaceSidebar({
   onManage,
   onDownload,
   onOpenTokens,
+  serverUrl,
+  onOpenServer,
 }: {
   open: boolean;
   collapsed: boolean;
@@ -47,6 +50,8 @@ export function WorkspaceSidebar({
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
   onOpenTokens: () => void;
+  serverUrl: string;
+  onOpenServer: () => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -209,6 +214,14 @@ export function WorkspaceSidebar({
           <span className={styles["profile-name"]} title={user.name}>
             {user.name}
           </span>
+          <Button
+            className={styles["icon-action"]}
+            aria-label="服务器设置"
+            title={`服务器：${formatBackendHost(serverUrl)}（点击切换）`}
+            onClick={onOpenServer}
+          >
+            <Server size={15} />
+          </Button>
           <Button
             className={styles["icon-action"]}
             aria-label="Agent 令牌"

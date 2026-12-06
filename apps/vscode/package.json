@@ -409,6 +409,11 @@
           "group": "navigation@3"
         },
         {
+          "command": "formd.configureServer",
+          "when": "view == formd.documents",
+          "group": "1_settings@1"
+        },
+        {
           "command": "formd.clearRecent",
           "when": "view == formd.recent",
           "group": "navigation"
