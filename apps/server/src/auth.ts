@@ -11,15 +11,16 @@ export function createAuthService(
     baseURL?: string;
   },
 ) {
+  const secret = options.secret || process.env.BETTER_AUTH_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("BETTER_AUTH_SECRET must be set in production");
+  }
   const auth = betterAuth({
     database: store.authDatabase,
     ...(options.baseURL || process.env.BETTER_AUTH_URL
       ? { baseURL: options.baseURL || process.env.BETTER_AUTH_URL }
       : {}),
-    secret:
-      options.secret ||
-      process.env.BETTER_AUTH_SECRET ||
-      "formd-dev-secret-change-me-in-production-32bytes",
+    secret: secret || "formd-dev-secret-change-me-in-production-32bytes",
     trustedOrigins: options.trustedOrigins,
     emailAndPassword: {
       enabled: true,

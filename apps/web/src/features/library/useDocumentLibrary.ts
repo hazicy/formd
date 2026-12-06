@@ -31,7 +31,6 @@ export function useDocumentLibrary({
   const refreshVersion = useRef(0);
   const [folderId, setFolderId] = useState<string | null>(null);
   const [view, setView] = useState<DocumentView>("all");
-  const favorites = docs.filter((doc) => doc.isFavorited).map((doc) => doc.id);
   const [recent, setRecent] = useState(() => readStoredIds("formd.recent"));
   const [lastOpenedId, setLastOpenedId] = useState<string | undefined>(undefined);
   const [action, setAction] = useState<LibraryAction | null>(null);
@@ -242,7 +241,6 @@ export function useDocumentLibrary({
     setView,
     loading,
     busy,
-    favorites,
     recent,
     folderPath,
     toggleFavorite,

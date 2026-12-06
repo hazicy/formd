@@ -129,7 +129,6 @@ function DocumentTable({
   query,
   loading,
   busy,
-  favorites,
   recent,
   folderPath,
   onOpen,
@@ -144,7 +143,6 @@ function DocumentTable({
   query: string;
   loading: boolean;
   busy: boolean;
-  favorites: string[];
   recent: string[];
   folderPath: (id: string) => string;
   onOpen: (id: string) => void;
@@ -153,14 +151,13 @@ function DocumentTable({
   onManage: (doc: DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
 }) {
-  const favoriteIds = new Set(favorites);
   const recentOrder = new Map(recent.map((id, index) => [id, index]));
   const normalizedQuery = query.trim().toLowerCase();
   const visibleDocuments = docs.filter(
     (entry) =>
       entry.title.toLowerCase().includes(normalizedQuery) &&
       (!folderId || entry.folderId === folderId) &&
-      (view !== "favorites" || favoriteIds.has(entry.id)) &&
+      (view !== "favorites" || entry.isFavorited) &&
       (view !== "recent" || recentOrder.has(entry.id)),
   );
   if (view === "recent")
@@ -216,9 +213,9 @@ function DocumentTable({
                   </Button>
                   <Button
                     className={styles["favorite-action"]}
-                    aria-label={`${favoriteIds.has(entry.id) ? "取消收藏" : "收藏"} ${entry.title}`}
-                    aria-pressed={favoriteIds.has(entry.id)}
-                    title={favoriteIds.has(entry.id) ? "取消收藏" : "收藏"}
+                    aria-label={`${entry.isFavorited ? "取消收藏" : "收藏"} ${entry.title}`}
+                    aria-pressed={entry.isFavorited}
+                    title={entry.isFavorited ? "取消收藏" : "收藏"}
                     onClick={() => onFavorite(entry.id)}
                   >
                     <Star size={15} />
@@ -227,7 +224,7 @@ function DocumentTable({
                     name={entry.title}
                     busy={busy}
                     favorite={{
-                      active: favoriteIds.has(entry.id),
+                      active: entry.isFavorited,
                       toggle: () => onFavorite(entry.id),
                     }}
                     onManage={(command) => onManage(entry, command)}
@@ -292,7 +289,6 @@ export function DocumentLibrary({
         folderId={library.currentFolderId}
         loading={library.loading}
         busy={library.busy}
-        favorites={library.favorites}
         recent={library.recent}
         folderPath={library.folderPath}
         onOpen={onOpenDocument}

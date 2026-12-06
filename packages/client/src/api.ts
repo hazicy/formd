@@ -54,10 +54,6 @@ export class FormdApi {
     this.onUnauthorized = options.onUnauthorized;
   }
 
-  setToken(token?: string) {
-    this.token = token;
-  }
-
   private resolveToken(): string | undefined {
     return this.getTokenFn ? this.getTokenFn() : this.token;
   }

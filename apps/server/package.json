@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --external:@hono/node-server --external:hono --external:ws --external:yjs --external:base64-js --external:drizzle-orm --external:pg --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --external:@hono/node-server --external:hono --external:ws --external:yjs --external:base64-js --external:better-auth --external:drizzle-orm --external:pg --outfile=dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "tsx --test test/*.test.ts",
     "db:push": "drizzle-kit push"
