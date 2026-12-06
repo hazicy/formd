@@ -14,6 +14,7 @@ import type {
   PresenceUser,
   SharedDocumentView,
 } from "@formd/shared";
+import type { DocumentPersistence } from "./persistence";
 import { DocumentSession } from "./session";
 
 export class ApiError extends Error {
@@ -31,6 +32,7 @@ export interface FormdApiOptions {
   getToken?: () => string | undefined;
   credentials?: RequestCredentials;
   onUnauthorized?: () => void;
+  persistence?: DocumentPersistence;
 }
 
 export interface ListDocumentsParams {
@@ -52,6 +54,7 @@ export class FormdApi {
   private getTokenFn?: () => string | undefined;
   private credentials: RequestCredentials;
   private onUnauthorized?: () => void;
+  private persistence?: DocumentPersistence;
 
   constructor(baseUrl: string, options: FormdApiOptions = {}) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
@@ -60,6 +63,7 @@ export class FormdApi {
     this.getTokenFn = options.getToken;
     this.credentials = options.credentials ?? "include";
     this.onUnauthorized = options.onUnauthorized;
+    this.persistence = options.persistence;
   }
 
   private resolveToken(): string | undefined {
@@ -140,10 +144,17 @@ export class FormdApi {
         body: JSON.stringify({ folderId }),
       }),
 
-    delete: (id: string): Promise<{ ok: boolean }> =>
-      this.request(`/api/documents/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      }),
+    delete: async (id: string): Promise<{ ok: boolean }> => {
+      const result = await this.request<{ ok: boolean }>(
+        `/api/documents/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        },
+      );
+      void this.persistence?.delete?.(id)?.catch(() => {});
+
+      return result;
+    },
 
     setState: (
       id: string,
@@ -300,6 +311,7 @@ export class FormdApi {
       user ?? createGuestUser("web"),
       () => this.resolveToken(),
       shareToken,
+      shareToken ? undefined : this.persistence,
     );
   }
 }

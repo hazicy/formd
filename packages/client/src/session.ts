@@ -12,6 +12,8 @@ import {
   type RelativeSelection,
 } from "@formd/shared";
 
+import type { DocumentPersistence } from "./persistence";
+
 export type ConnectionStatus = "connecting" | "connected" | "offline" | "deleted" | "error";
 
 export type PersistenceStatus = "saving" | "saved" | "failed";
@@ -36,15 +38,19 @@ export class DocumentSession {
   private listeners = new Set<() => void>();
   private socket?: WebSocket;
   private timer?: ReturnType<typeof setTimeout>;
+  private saveTimer?: ReturnType<typeof setTimeout>;
+  private dirtyCache = false;
   private disposed = false;
   private ready = false;
   private sequence = 0;
   persistenceStatus: PersistenceStatus = "saving";
   private retry = 500;
   private remote = {};
+  private localCache = {};
   private baseUrl: string;
   private getToken?: () => string | undefined;
   private shareToken?: string;
+  private persistence?: DocumentPersistence;
   readonly id: string;
   constructor(
     baseUrl: string,
@@ -52,12 +58,14 @@ export class DocumentSession {
     user: PresenceUser,
     getToken?: () => string | undefined,
     shareToken?: string,
+    persistence?: DocumentPersistence,
   ) {
     if (!validPresenceUser(user)) throw new Error("Invalid presence profile");
     this.user = { ...user, name: user.name.trim() };
     this.baseUrl = baseUrl;
     this.getToken = getToken;
     this.shareToken = shareToken;
+    this.persistence = persistence;
     this.id = id;
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin !== this.remote) {
@@ -66,9 +74,43 @@ export class DocumentSession {
         if (this.ready && this.socket?.readyState === 1) this.sendUpdate(this.socket, update);
       }
 
+      if (origin !== this.localCache) {
+        this.scheduleCacheSave();
+      }
+
       this.emit();
     });
+    void this.hydrateFromCache();
     this.open();
+  }
+
+  private async hydrateFromCache() {
+    if (!this.persistence) return;
+
+    try {
+      const cached = await this.persistence.load(this.id);
+
+      if (cached && cached.byteLength > 0 && !this.disposed) {
+        Y.applyUpdate(this.doc, cached, this.localCache);
+      }
+    } catch {
+      /* ignore local cache read failures */
+    }
+  }
+
+  private scheduleCacheSave() {
+    if (!this.persistence || this.disposed) return;
+    this.dirtyCache = true;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flushCacheSave(), 300);
+  }
+
+  private flushCacheSave() {
+    if (!this.persistence || !this.dirtyCache) return;
+    this.dirtyCache = false;
+    clearTimeout(this.saveTimer);
+    const snapshot = Y.encodeStateAsUpdate(this.doc);
+    void this.persistence.save(this.id, snapshot).catch(() => {});
   }
 
   get isReadOnly(): boolean {
@@ -193,6 +235,9 @@ export class DocumentSession {
         }
 
         if (message.type === "deleted") {
+          this.dirtyCache = false;
+          clearTimeout(this.saveTimer);
+          void this.persistence?.delete?.(this.id)?.catch(() => {});
           this.clearPresence();
           this.setStatus("deleted");
           socket.close();
@@ -300,8 +345,10 @@ export class DocumentSession {
   }
 
   destroy() {
+    this.flushCacheSave();
     this.disposed = true;
     clearTimeout(this.timer);
+    clearTimeout(this.saveTimer);
     this.socket?.close();
     this.clearPresence();
     this.presenceListeners.clear();

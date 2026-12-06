@@ -10,12 +10,14 @@ import { DocumentLibrary, LibraryHeader } from "../library/DocumentLibrary";
 import { ActionDialog } from "../library/LibraryControls";
 import { useDocumentLibrary } from "../library/useDocumentLibrary";
 import { API_BASE_URL, authClient } from "../auth/authClient";
+import { createIndexedDbPersistence } from "../../lib/persistence";
 import { AgentTokensDialog } from "../tokens/AgentTokensDialog";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import styles from "./workspace.module.css";
 
 const client = new FormdApi(API_BASE_URL, {
   credentials: "include",
+  persistence: createIndexedDbPersistence(),
 });
 
 type WorkspacePage = "inbox";

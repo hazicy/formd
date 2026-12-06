@@ -21,6 +21,9 @@ import {
 } from "react";
 import { Alert } from "react-native";
 import { AuthScreen } from "../features/auth/AuthScreen";
+import { createAsyncStoragePersistence } from "./persistence";
+
+const mobilePersistence = createAsyncStoragePersistence();
 
 interface WorkspaceValue {
   apiUrl: string;
@@ -78,6 +81,7 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
       new FormdApi(apiUrl, {
         user: profile ?? undefined,
         token: token ?? undefined,
+        persistence: mobilePersistence,
         onUnauthorized: signOut,
       }),
     [apiUrl, profile, signOut, token],

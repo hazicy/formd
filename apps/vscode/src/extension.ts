@@ -9,6 +9,7 @@ import { DocumentComments } from "./collaboration/comments";
 import { PresenceController } from "./collaboration/presence";
 import { DraftStore } from "./documents/draft-store";
 import { createFileSystemProvider } from "./documents/file-system-provider";
+import { createVscodePersistence } from "./documents/persistence";
 import { DocumentSessions } from "./documents/session-manager";
 import { createConnectionStatus } from "./views/connection-status";
 import { DocumentsView } from "./views/documents-view";
@@ -25,11 +26,13 @@ export async function activate(context: vscode.ExtensionContext) {
   const auth = new VscodeAuthManager(context.secrets);
   await auth.init();
   const getProfile = createProfileResolver(() => auth.getUser());
+  const persistence = createVscodePersistence(context.globalStorageUri);
   const client = (server = getServerUrl()) =>
     new FormdApi(server, {
       user: getProfile(),
       getToken: () => auth.getToken(),
       onUnauthorized: () => void auth.handleUnauthorized(),
+      persistence,
     });
 
   const report = (error: unknown) => {
