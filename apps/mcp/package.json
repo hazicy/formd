@@ -1,0 +1,23 @@
+{
+  "name": "@formd/mcp",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "@formd/client": "workspace:*",
+    "@formd/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "base64-js": "^1.5.1",
+    "ws": "^8.18.3",
+    "yjs": "^13.6.27",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}

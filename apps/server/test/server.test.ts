@@ -477,7 +477,7 @@ test("MCP edits the live document without overwriting human changes", async () =
     await mcp.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ["--import", "tsx", fileURLToPath(new URL("../src/mcp/index.ts", import.meta.url))],
+        args: ["--import", "tsx", fileURLToPath(new URL("../../mcp/src/index.ts", import.meta.url))],
         env: {
           FORMD_API_URL: apiUrl,
           FORMD_AGENT_NAME: "Draft Agent",

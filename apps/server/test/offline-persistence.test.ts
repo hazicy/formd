@@ -1,36 +1,14 @@
-import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import type { AddressInfo } from "node:net";
 import test from "node:test";
 import WebSocket from "ws";
 import { FormdApi, type DocumentPersistence, type DocumentSession } from "@formd/client";
-import { toPresenceUser } from "@formd/shared";
 import { createFormdServer } from "../src/server";
+import { createAuthedClient, listen, until } from "./helpers";
 import { createMemoryStore } from "./memory-store";
 
 Object.defineProperty(globalThis, "WebSocket", {
   value: WebSocket,
   configurable: true,
 });
-
-async function listen(instance: Awaited<ReturnType<typeof createFormdServer>>) {
-  return new Promise<number>((resolve) => {
-    instance.server.listen(0, "127.0.0.1", () => {
-      resolve((instance.server.address() as AddressInfo).port);
-    });
-  });
-}
-
-async function until(condition: () => boolean, message: string, timeoutMs = 4000) {
-  const deadline = Date.now() + timeoutMs;
-
-  while (Date.now() < deadline) {
-    if (condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-
-  throw new Error(message);
-}
 
 function createMemoryPersistence(): DocumentPersistence & { store: Map<string, Uint8Array> } {
   const store = new Map<string, Uint8Array>();
@@ -49,31 +27,6 @@ function createMemoryPersistence(): DocumentPersistence & { store: Map<string, U
   };
 }
 
-async function createAuthedClient(
-  apiUrl: string,
-  name: string,
-  persistence: DocumentPersistence,
-) {
-  const email = `${name.toLowerCase()}-${randomUUID().slice(0, 8)}@example.com`;
-  const response = await fetch(`${apiUrl}/api/auth/sign-up/email`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: "http://localhost:5173" },
-    body: JSON.stringify({ email, password: "password123456", name }),
-  });
-  assert.equal(response.status, 200);
-  const body = (await response.json()) as {
-    user: { id: string; name: string; avatarColor?: string | null };
-  };
-  const token = response.headers.get("set-auth-token");
-  assert.ok(token);
-
-  return new FormdApi(apiUrl, {
-    token,
-    user: toPresenceUser(body.user, "web"),
-    persistence,
-  });
-}
-
 test("DocumentPersistence hydrates cached Yjs state, flushes on destroy, merges offline edits on reconnect, and clears on delete", async () => {
   const instance = await createFormdServer(createMemoryStore());
   const port = await listen(instance);
@@ -83,7 +36,7 @@ test("DocumentPersistence hydrates cached Yjs state, flushes on destroy, merges 
   let sessionB: DocumentSession | undefined;
 
   try {
-    const client = await createAuthedClient(apiUrl, "Alice", persistence);
+    const client = await createAuthedClient(apiUrl, "Alice", { persistence });
     const doc = await client.documents.create("Offline Doc", "Initial text.");
 
     // 1. Connect, edit, and destroy -> cache must be flushed immediately

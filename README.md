@@ -45,7 +45,7 @@ Most document tools treat AI as an afterthought bolted onto a browser editor. **
 | **Web** | React + CodeMirror 6 editor, full-text search, comments inbox, sharing, version history, one-click Agent MCP config | [`apps/web`](apps/web) |
 | **VS Code** | Native `formd:` virtual filesystem, instant keystroke sync without saving, incremental undo, remote cursors & follow mode | [`apps/vscode`](apps/vscode) |
 | **Mobile** | Expo / React Native (iOS & Android), native navigation, offline cache, mobile editing & preview | [`apps/mobile`](apps/mobile) |
-| **MCP Agent** | Standard stdio MCP server with 17 collaborative tools for discovery, fine-grained reading, batched editing, comments, and versions | [`apps/server/src/mcp`](apps/server/src/mcp) |
+| **MCP Agent** | Standard stdio MCP server with 17 collaborative tools for discovery, fine-grained reading, batched editing, comments, and versions | [`apps/mcp`](apps/mcp) |
 
 ---
 
@@ -59,7 +59,7 @@ Most document tools treat AI as an afterthought bolted onto a browser editor. **
   "mcpServers": {
     "formd": {
       "command": "pnpm",
-      "args": ["--filter", "@formd/server", "exec", "tsx", "src/mcp/index.ts"],
+      "args": ["--filter", "@formd/mcp", "start"],
       "env": {
         "FORMD_API_URL": "https://api.yourdomain.com",
         "FORMD_API_TOKEN": "fmd_xxxxxxxxxxxxxxxx",
@@ -93,7 +93,8 @@ flowchart LR
 
 ```text
 apps/
-  server/       Hono HTTP API, WebSocket rooms, full-text search, Better Auth, MCP server, Drizzle + PostgreSQL
+  server/       Hono HTTP API, WebSocket rooms, full-text search, Better Auth, Drizzle + PostgreSQL
+  mcp/          Standalone stdio MCP server for AI agents
   web/          Vite + React + CodeMirror 6 web client
   vscode/       VS Code extension (virtual filesystem, presence & follow, comments sync)
   mobile/       Expo / React Native mobile app

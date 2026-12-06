@@ -11,7 +11,7 @@ function buildMcpConfig(baseUrl: string, token: string, agentName: string) {
       mcpServers: {
         formd: {
           command: "pnpm",
-          args: ["--filter", "@formd/server", "exec", "tsx", "src/mcp/index.ts"],
+          args: ["--filter", "@formd/mcp", "start"],
           env: {
             FORMD_API_URL: baseUrl,
             FORMD_API_TOKEN: token,

@@ -45,7 +45,7 @@
 | **Web** | React + CodeMirror 6，单栏实时编辑、评论收件箱、分享与版本管理、一键生成 Agent MCP 配置 | [`apps/web`](apps/web) |
 | **VS Code** | 原生 `formd:` 虚拟文件系统，无需保存即实时同步、增量撤销、远端光标与成员跟随 | [`apps/vscode`](apps/vscode) |
 | **Mobile** | Expo / React Native（iOS & Android），原生导航、离线缓存、移动端编辑与预览 | [`apps/mobile`](apps/mobile) |
-| **MCP Agent** | 标准 stdio MCP 服务，17 个协作工具（发现/检索/大纲与按行读/批量编辑/评论/版本） | [`apps/server/src/mcp`](apps/server/src/mcp) |
+| **MCP Agent** | 标准 stdio MCP 服务，17 个协作工具（发现/检索/大纲与按行读/批量编辑/评论/版本） | [`apps/mcp`](apps/mcp) |
 
 ---
 
@@ -59,7 +59,7 @@
   "mcpServers": {
     "formd": {
       "command": "pnpm",
-      "args": ["--filter", "@formd/server", "exec", "tsx", "src/mcp/index.ts"],
+      "args": ["--filter", "@formd/mcp", "start"],
       "env": {
         "FORMD_API_URL": "https://api.yourdomain.com",
         "FORMD_API_TOKEN": "fmd_xxxxxxxxxxxxxxxx",
@@ -93,7 +93,8 @@ flowchart LR
 
 ```text
 apps/
-  server/       Hono HTTP API、WebSocket 协作房间、全文搜索、Better Auth、MCP 服务、Drizzle + PostgreSQL
+  server/       Hono HTTP API、WebSocket 协作房间、全文搜索、Better Auth、Drizzle + PostgreSQL
+  mcp/          独立 stdio MCP 服务，面向 AI Agent 协作
   web/          Vite + React + CodeMirror 6 Web 客户端
   vscode/       VS Code 扩展（虚拟文件系统、在线成员与跟随、评论同步）
   mobile/       Expo / React Native 移动端

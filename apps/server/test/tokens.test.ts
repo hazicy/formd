@@ -1,32 +1,9 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { ApiError, FormdApi } from "@formd/client";
 import { createFormdServer } from "../src/server";
+import { createAuthedClient, listen } from "./helpers";
 import { createMemoryStore } from "./memory-store";
-
-async function listen(instance: Awaited<ReturnType<typeof createFormdServer>>) {
-  return new Promise<number>((resolve) => {
-    instance.server.listen(0, "127.0.0.1", () => {
-      resolve((instance.server.address() as AddressInfo).port);
-    });
-  });
-}
-
-async function createAuthedClient(apiUrl: string, name: string) {
-  const email = `${name.toLowerCase()}-${randomUUID().slice(0, 8)}@example.com`;
-  const response = await fetch(`${apiUrl}/api/auth/sign-up/email`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: "http://localhost:5173" },
-    body: JSON.stringify({ email, password: "password123456", name }),
-  });
-  assert.equal(response.status, 200);
-  const token = response.headers.get("set-auth-token");
-  assert.ok(token);
-
-  return new FormdApi(apiUrl, { token });
-}
 
 test("agent API tokens authenticate HTTP requests, track usage, enforce isolation, and stop working once revoked", async () => {
   const instance = await createFormdServer(createMemoryStore());
