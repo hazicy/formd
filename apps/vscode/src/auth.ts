@@ -112,7 +112,7 @@ export class VscodeAuthManager implements vscode.Disposable {
         if (!token || returnedState !== state) {
           res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
           res.end("<h2>授权失败</h2><p>无效的登录回调参数，请重试。</p>");
-          finish(() => reject(new Error("无效的登录回调")));
+          finish(() => reject(new Error(vscode.l10n.t("Invalid sign-in callback"))));
           return;
         }
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -134,7 +134,9 @@ export class VscodeAuthManager implements vscode.Disposable {
       });
 
       const timer = setTimeout(() => {
-        finish(() => reject(new Error("浏览器登录超时，请重试")));
+        finish(() =>
+          reject(new Error(vscode.l10n.t("Browser sign-in timed out. Please try again."))),
+        );
       }, CALLBACK_TIMEOUT_MS);
 
       server.listen(0, "127.0.0.1", () => {

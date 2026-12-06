@@ -60,24 +60,6 @@ export async function activate(context: vscode.ExtensionContext) {
   const provider = createFileSystemProvider(sessions, changes.event);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("formd.signIn", async () => {
-      try {
-        await vscode.window.withProgress(
-          {
-            location: vscode.ProgressLocation.Notification,
-            title: "Formd: 正在等待浏览器完成登录…",
-          },
-          () => auth.signInWithBrowser(),
-        );
-        void vscode.window.showInformationMessage("Formd: 登录成功");
-      } catch (error) {
-        report(error);
-      }
-    }),
-    vscode.commands.registerCommand("formd.signOut", async () => {
-      await auth.signOut();
-      void vscode.window.showInformationMessage("Formd: 已退出登录");
-    }),
     auth,
     auth.onDidChangeAuth(() => {
       const profile = getProfile();
@@ -129,6 +111,7 @@ export async function activate(context: vscode.ExtensionContext) {
   for (const document of vscode.workspace.textDocuments) sessions.bind(document);
 
   const ctx: CommandContext = {
+    auth,
     client,
     getProfile,
     sessions,

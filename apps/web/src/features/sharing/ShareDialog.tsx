@@ -7,8 +7,13 @@ import type {
 } from "@formd/shared";
 import { Copy, Link2, Trash2, UserPlus, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, Input } from "../../ui";
+import { Button, Input, SelectField } from "../../ui";
 import styles from "./sharing.module.css";
+
+const ROLE_OPTIONS = [
+  { value: "editor", label: "可编辑" },
+  { value: "viewer", label: "仅查看" },
+];
 
 interface ShareDialogProps {
   client: FormdApi;
@@ -165,16 +170,15 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
                 disabled={busy}
                 required
               />
-              <select
-                className={styles.select}
-                aria-label="协作者角色"
+              <SelectField
+                label="协作者角色"
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as CollaboratorRole)}
+                options={ROLE_OPTIONS}
+                onChange={(next) => {
+                  if (next) setInviteRole(next as CollaboratorRole);
+                }}
                 disabled={busy}
-              >
-                <option value="editor">可编辑</option>
-                <option value="viewer">仅查看</option>
-              </select>
+              />
               <Button type="submit" disabled={busy || !email.trim()}>
                 <UserPlus size={14} />
                 <span>添加</span>
@@ -200,18 +204,16 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
                       <span className={styles.badge}>所有者</span>
                     ) : isOwner ? (
                       <>
-                        <select
-                          className={styles.select}
-                          aria-label={`${member.name} 的权限`}
+                        <SelectField
+                          label={`${member.name} 的权限`}
                           value={member.role}
-                          onChange={(e) =>
-                            void handleRoleChange(member.userId, e.target.value as CollaboratorRole)
-                          }
+                          options={ROLE_OPTIONS}
+                          onChange={(next) => {
+                            if (next)
+                              void handleRoleChange(member.userId, next as CollaboratorRole);
+                          }}
                           disabled={busy}
-                        >
-                          <option value="editor">可编辑</option>
-                          <option value="viewer">仅查看</option>
-                        </select>
+                        />
                         <Button
                           aria-label={`移除 ${member.name}`}
                           onClick={() => void handleRemoveMember(member.userId)}
