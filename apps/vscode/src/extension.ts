@@ -3,6 +3,7 @@ import WebSocket from "ws";
 import { FormdApi } from "@formd/client";
 import { VscodeAuthManager } from "./auth";
 import { registerCommands, createRegister, type CommandContext } from "./commands/index";
+import { createVersionContentProvider } from "./commands/versions";
 import { createProfileResolver, getServerUrl } from "./config";
 import { DocumentComments } from "./collaboration/comments";
 import { PresenceController } from "./collaboration/presence";
@@ -75,6 +76,7 @@ export async function activate(context: vscode.ExtensionContext) {
     recent,
     comments,
     createConnectionStatus(sessions),
+    createVersionContentProvider(),
     sessions.onDidDelete((uri) => {
       changes.fire([{ type: vscode.FileChangeType.Deleted, uri }]);
       void tree.refresh();

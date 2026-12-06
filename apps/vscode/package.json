@@ -101,6 +101,36 @@
         "icon": "$(sync)"
       },
       {
+        "command": "formd.togglePin",
+        "title": "%formd.togglePin%",
+        "category": "Formd",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "formd.toggleFavorite",
+        "title": "%formd.toggleFavorite%",
+        "category": "Formd",
+        "icon": "$(star-empty)"
+      },
+      {
+        "command": "formd.shareDocument",
+        "title": "%formd.shareDocument%",
+        "category": "Formd",
+        "icon": "$(link)"
+      },
+      {
+        "command": "formd.versionHistory",
+        "title": "%formd.versionHistory%",
+        "category": "Formd",
+        "icon": "$(history)"
+      },
+      {
+        "command": "formd.createVersion",
+        "title": "%formd.createVersion%",
+        "category": "Formd",
+        "icon": "$(save)"
+      },
+      {
         "command": "formd.openDocument",
         "title": "%formd.openDocument%",
         "category": "Formd",
@@ -404,6 +434,31 @@
           "command": "formd.openInBrowser",
           "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
           "group": "inline@1"
+        },
+        {
+          "command": "formd.togglePin",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "group": "1_state@1"
+        },
+        {
+          "command": "formd.toggleFavorite",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "group": "1_state@2"
+        },
+        {
+          "command": "formd.shareDocument",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "group": "1_state@3"
+        },
+        {
+          "command": "formd.versionHistory",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "group": "1_state@4"
+        },
+        {
+          "command": "formd.createVersion",
+          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "group": "1_state@5"
         },
         {
           "command": "formd.renameDocument",
