@@ -1,27 +1,86 @@
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import * as vscode from 'vscode';
-import { getWebUrl } from './config.js';
+import type { User } from '@formd/shared';
+import { getServerUrl, getWebUrl } from './config.js';
 
 const TOKEN_SECRET_KEY = 'formd.authToken';
 const CALLBACK_TIMEOUT_MS = 2 * 60 * 1000;
 
-export class VscodeAuthManager {
+export class VscodeAuthManager implements vscode.Disposable {
   private token: string | undefined;
+  private user: User | undefined;
+  private readonly changes = new vscode.EventEmitter<boolean>();
+  readonly onDidChangeAuth = this.changes.event;
 
   constructor(private readonly secrets: vscode.SecretStorage) {}
 
   async init(): Promise<void> {
     this.token = await this.secrets.get(TOKEN_SECRET_KEY);
+    if (this.token) {
+      await this.fetchSessionUser();
+    }
+    this.syncContext();
   }
 
   getToken(): string | undefined {
     return this.token;
   }
 
+  getUser(): User | undefined {
+    return this.user;
+  }
+
+  isAuthenticated(): boolean {
+    return Boolean(this.token);
+  }
+
+  async fetchSessionUser(): Promise<User | undefined> {
+    if (!this.token) {
+      this.user = undefined;
+      return undefined;
+    }
+    try {
+      const baseUrl = getServerUrl().replace(/\/$/, "");
+      const res = await fetch(`${baseUrl}/api/auth/get-session`, {
+        headers: { Authorization: `Bearer ${this.token}` },
+      });
+      if (res.status === 401) {
+        await this.signOut();
+        return undefined;
+      }
+      if (!res.ok) return this.user;
+      const data = (await res.json()) as { user?: User } | null;
+      if (!data?.user) {
+        await this.signOut();
+        return undefined;
+      }
+      this.user = data.user;
+      return this.user;
+    } catch {
+      return this.user;
+    }
+  }
+
   async signOut(): Promise<void> {
+    if (!this.token && !this.user) return;
     this.token = undefined;
+    this.user = undefined;
     await this.secrets.delete(TOKEN_SECRET_KEY);
+    this.syncContext();
+    this.changes.fire(false);
+  }
+
+  async handleUnauthorized(): Promise<void> {
+    await this.signOut();
+  }
+
+  private syncContext(): void {
+    void vscode.commands.executeCommand("setContext", "formd.authenticated", this.isAuthenticated());
+  }
+
+  dispose(): void {
+    this.changes.dispose();
   }
 
   async signInWithBrowser(): Promise<string> {
@@ -57,10 +116,17 @@ export class VscodeAuthManager {
           '<h2>已登录 Formd</h2><p>授权成功，请返回 VS Code 编辑器。</p><script>window.close()</script>',
         );
         this.token = token;
-        void this.secrets.store(TOKEN_SECRET_KEY, token).then(
-          () => finish(() => resolve(token)),
-          (err) => finish(() => reject(err)),
-        );
+        void this.secrets
+          .store(TOKEN_SECRET_KEY, token)
+          .then(() => this.fetchSessionUser())
+          .then(
+            () => {
+              this.syncContext();
+              this.changes.fire(true);
+              finish(() => resolve(token));
+            },
+            (err) => finish(() => reject(err)),
+          );
       });
 
       const timer = setTimeout(() => {

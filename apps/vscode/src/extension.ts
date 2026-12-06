@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import { randomUUID } from "node:crypto";
 import WebSocket from "ws";
 import { FormdApi } from "@formd/client";
 import { VscodeAuthManager } from "./auth.js";
@@ -19,16 +18,17 @@ Object.defineProperty(globalThis, "WebSocket", {
   configurable: true,
 });
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
   const changes = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
   const output = vscode.window.createOutputChannel("Formd");
-  const getProfile = createProfileResolver(context.globalState);
   const auth = new VscodeAuthManager(context.secrets);
-  void auth.init().then(() => tree.refresh());
+  await auth.init();
+  const getProfile = createProfileResolver(() => auth.getUser());
   const client = (server = getServerUrl()) =>
     new FormdApi(server, {
       user: getProfile(),
       getToken: () => auth.getToken(),
+      onUnauthorized: () => void auth.handleUnauthorized(),
     });
 
   const report = (error: unknown) => {
@@ -37,14 +37,11 @@ export function activate(context: vscode.ExtensionContext) {
   };
 
   const recent = new RecentView(context.globalState, () => client().baseUrl);
-  const tree = new DocumentsView(client, (server, docs) => recent.reconcile(server, docs));
+  const tree = new DocumentsView(client, auth, (server, docs) => recent.reconcile(server, docs));
+  void tree.refresh();
   const drafts = new DraftStore(vscode.Uri.joinPath(context.globalStorageUri, "drafts").fsPath);
 
-  const storedReactionActor = context.globalState.get<string>("formd.reactionActor");
-  const reactionActor = storedReactionActor ?? randomUUID();
-  if (!storedReactionActor) void context.globalState.update("formd.reactionActor", reactionActor);
-
-  const comments = new DocumentComments(reactionActor);
+  const comments = new DocumentComments(() => auth.getUser()?.id);
   const sessions: DocumentSessions = new DocumentSessions(
     client,
     drafts,
@@ -73,7 +70,6 @@ export function activate(context: vscode.ExtensionContext) {
           () => auth.signInWithBrowser(),
         );
         void vscode.window.showInformationMessage("Formd: 登录成功");
-        await tree.refresh();
       } catch (error) {
         report(error);
       }
@@ -81,7 +77,13 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("formd.signOut", async () => {
       await auth.signOut();
       void vscode.window.showInformationMessage("Formd: 已退出登录");
-      await tree.refresh();
+    }),
+    auth,
+    auth.onDidChangeAuth(() => {
+      const profile = getProfile();
+      if (profile) {
+        for (const entry of sessions.values()) entry.session.setUser(profile);
+      }
     }),
     sessions,
     changes,
@@ -112,7 +114,10 @@ export function activate(context: vscode.ExtensionContext) {
         event.affectsConfiguration("formd.displayName") ||
         event.affectsConfiguration("formd.cursorColor")
       ) {
-        for (const entry of sessions.values()) entry.session.setUser(getProfile());
+        const profile = getProfile();
+        if (profile) {
+          for (const entry of sessions.values()) entry.session.setUser(profile);
+        }
       }
       if (event.affectsConfiguration("formd.serverUrl")) {
         recent.refresh();

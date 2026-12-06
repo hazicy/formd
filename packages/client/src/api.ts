@@ -1,3 +1,4 @@
+import { createGuestUser } from "@formd/shared";
 import type {
   CollaboratorRole,
   DocumentMember,
@@ -259,12 +260,16 @@ export class FormdApi {
   };
 
   connect(id: string, user = this.user, options?: { shareToken?: string }): DocumentSession {
+    const shareToken = options?.shareToken;
+    if (!user && !shareToken) {
+      throw new Error("FormdApi.connect requires an authenticated PresenceUser");
+    }
     return new DocumentSession(
       this.baseUrl,
       id,
-      user,
+      user ?? createGuestUser("web"),
       () => this.resolveToken(),
-      options?.shareToken,
+      shareToken,
     );
   }
 }

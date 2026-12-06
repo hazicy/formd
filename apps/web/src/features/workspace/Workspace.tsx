@@ -1,21 +1,18 @@
 import { Button } from "../../ui";
 import { FormdApi, type CommentInboxItem } from "@formd/client";
-import { type PresenceUser } from "@formd/shared";
-import { useEffect, useState } from "react";
+import { toPresenceUser, type PresenceUser } from "@formd/shared";
+import { useEffect, useMemo, useState } from "react";
 import { CommentInbox } from "../comments/CommentInbox";
 import { DocumentEditor } from "../editor/DocumentEditor";
 import { useDocumentEditor } from "../editor/useDocumentEditor";
 import { DocumentLibrary, LibraryHeader } from "../library/DocumentLibrary";
 import { ActionDialog } from "../library/LibraryControls";
 import { useDocumentLibrary } from "../library/useDocumentLibrary";
-import { API_BASE_URL } from "../auth/authClient";
-import { loadProfile, saveProfile } from "../presence/profile";
+import { API_BASE_URL, authClient } from "../auth/authClient";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import styles from "./workspace.module.css";
 
-const initialProfile = loadProfile();
 const client = new FormdApi(API_BASE_URL, {
-  user: initialProfile,
   credentials: "include",
 });
 
@@ -26,7 +23,17 @@ function readDocumentId() {
 }
 
 export function Workspace() {
-  const [user, setUser] = useState(initialProfile);
+  const { data: session } = authClient.useSession();
+  const sessionProfile = useMemo(() => {
+    const u = session?.user as
+      | { id: string; name: string; avatarColor?: string | null }
+      | undefined;
+    if (!u) return null;
+    return toPresenceUser(u, "web");
+  }, [session?.user]);
+  const [profileOverride, setProfileOverride] = useState<PresenceUser | null>(null);
+  const user = profileOverride ?? sessionProfile!;
+  client.user = user;
   const [documentId, setDocumentId] = useState(readDocumentId);
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -81,10 +88,13 @@ export function Workspace() {
   }
 
   function updateProfile(profile: PresenceUser) {
-    setUser(profile);
+    setProfileOverride(profile);
     editor.updatePresence(profile);
     client.user = profile;
-    saveProfile(profile);
+    void authClient.updateUser({
+      name: profile.name,
+      avatarColor: profile.color,
+    } as { name: string });
   }
 
   const openSidebar = () => {

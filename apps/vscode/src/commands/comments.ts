@@ -28,8 +28,13 @@ export function registerCommentCommands(ctx: CommandContext) {
     if (thread) comments.resolve(thread, false);
   });
   register("formd.commentInbox", async () => {
+    const profile = ctx.getProfile();
+    if (!profile) {
+      void vscode.commands.executeCommand("formd.signIn");
+      return;
+    }
     const target = ctx.client();
-    const items = await target.documents.commentInbox(ctx.getProfile().name);
+    const items = await target.documents.commentInbox(profile.name);
     if (!items.length) {
       void vscode.window.showInformationMessage(vscode.l10n.t("No Formd mentions or replies."));
       return;

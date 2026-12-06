@@ -50,7 +50,7 @@ export class DocumentComments implements vscode.Disposable {
   private activeDocument = vscode.window.activeTextEditor?.document.uri.toString();
   private disposed = false;
 
-  constructor(private readonly reactionActor: string) {
+  constructor(private readonly getActorId: () => string | undefined) {
     this.activeEditorListener = vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor && editor.document.uri.scheme !== "comment")
         this.activeDocument = editor.document.uri.toString();
@@ -102,7 +102,7 @@ export class DocumentComments implements vscode.Disposable {
         target.id,
         target.message,
         reaction.label,
-        this.reactionActor,
+        this.getActorId() ?? "",
       );
     };
     this.controller.commentingRangeProvider = {
@@ -191,7 +191,7 @@ export class DocumentComments implements vscode.Disposable {
               const reactions = entry.session.comments.reactions(
                 record.id,
                 message,
-                this.reactionActor,
+                this.getActorId() ?? "",
               );
               if (
                 !comment.reactions ||

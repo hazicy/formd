@@ -37,6 +37,9 @@
   "view.documents": "Document Library",
   "view.recent": "Recently Opened",
   "view.recent.context": "Formd Recently Opened",
+  "formd.signIn": "Sign In (Browser)",
+  "formd.signOut": "Sign Out",
+  "welcome.documents.unauthenticated": "Sign in to Formd to browse and edit your collaborative documents.\n[Sign In](command:formd.signIn)\nOr [Configure Server](command:formd.configureServer) first.",
   "welcome.documents.empty": "No collaborative documents yet.\n[New Document](command:formd.createDocument)\nOr create a [New Folder](command:formd.createFolder) to organize your library.",
   "welcome.documents.disconnected": "Could not connect to the Formd server.\n[Configure Server](command:formd.configureServer)\nStart the backend or check your URL, then [Retry](command:formd.refreshDocuments).",
   "welcome.recent.empty": "Recently opened collaborative documents will appear here.\n[Open Document](command:formd.openDocument)"

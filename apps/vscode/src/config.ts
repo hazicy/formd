@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { createGuestUser, validPresenceUser, type PresenceUser } from "@formd/shared";
+import { toPresenceUser, type PresenceUser, type User } from "@formd/shared";
 
 export const DEFAULT_SERVER_URL = "http://localhost:3001";
 export const DEFAULT_WEB_URL = "http://localhost:5173";
@@ -20,20 +20,16 @@ export async function updateServerUrl(server: string): Promise<void> {
   await formdConfig().update("serverUrl", server, vscode.ConfigurationTarget.Global);
 }
 
-export function createProfileResolver(state: vscode.Memento): () => PresenceUser {
-  const stored = state.get<PresenceUser>("formd.profile");
-  const baseProfile = validPresenceUser(stored) ? stored : createGuestUser("vscode");
-  void state.update("formd.profile", baseProfile);
-
+export function createProfileResolver(getUser: () => User | undefined): () => PresenceUser | undefined {
   return () => {
+    const user = getUser();
+    if (!user) return undefined;
     const config = formdConfig();
-    const displayName = config.get<string>("displayName")?.trim().slice(0, 48);
-    const cursorColor = config.get<string>("cursorColor") || "";
-    return {
-      ...baseProfile,
-      name: displayName || baseProfile.name,
-      color: /^#[0-9a-fA-F]{6}$/.test(cursorColor) ? cursorColor : baseProfile.color,
-      client: "vscode",
-    };
+    const displayName = config.get<string>("displayName")?.trim();
+    const cursorColor = config.get<string>("cursorColor") || undefined;
+    return toPresenceUser(user, "vscode", {
+      name: displayName || undefined,
+      color: cursorColor,
+    });
   };
 }

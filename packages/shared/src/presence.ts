@@ -26,6 +26,39 @@ export interface ExcerptReplaced {
   memberId: string;
   range: RelativeSelection;
 }
+export interface PresenceIdentity {
+  id: string;
+  name: string;
+  avatarColor?: string | null;
+}
+
+function hashColor(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return PRESENCE_COLORS[hash % PRESENCE_COLORS.length];
+}
+
+export function toPresenceUser(
+  user: PresenceIdentity,
+  client: PresenceUser["client"],
+  overrides?: { name?: string; color?: string },
+): PresenceUser {
+  const name = (overrides?.name?.trim() || user.name.trim() || user.id).slice(0, 48);
+  const color =
+    overrides?.color && /^#[0-9a-fA-F]{6}$/.test(overrides.color)
+      ? overrides.color
+      : user.avatarColor && /^#[0-9a-fA-F]{6}$/.test(user.avatarColor)
+        ? user.avatarColor
+        : hashColor(user.id);
+  return {
+    id: user.id,
+    name,
+    color,
+    client,
+  };
+}
 export function createGuestUser(
   client: PresenceUser["client"] = "unknown",
   seed = Math.floor(Math.random() * 0xffffff),

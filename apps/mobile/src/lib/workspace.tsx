@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FormdApi, type CommentInboxItem } from "@formd/client";
-import { type DocumentMeta, type Folder, type PresenceUser } from "@formd/shared";
+import { toPresenceUser, type DocumentMeta, type Folder, type PresenceUser, type User } from "@formd/shared";
 import {
   createContext,
   useCallback,
@@ -14,7 +14,6 @@ import {
 } from "react";
 import { Alert } from "react-native";
 import { AuthScreen } from "../features/auth/AuthScreen";
-import { createDefaultMobileProfile, loadProfile, saveProfile } from "./profile";
 
 interface WorkspaceValue {
   apiUrl: string;
@@ -56,21 +55,28 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
   const tokenRef = useRef<string | undefined>(undefined);
   tokenRef.current = token ?? undefined;
 
+  const [authUser, setAuthUser] = useState<User | null>(null);
   const signOut = useCallback(() => {
     setToken(null);
+    setAuthUser(null);
     tokenRef.current = undefined;
     void AsyncStorage.removeItem("formd.authToken");
   }, []);
 
+  const profile = useMemo<PresenceUser | null>(
+    () => (authUser ? toPresenceUser(authUser, "mobile") : null),
+    [authUser],
+  );
+
   const client = useMemo(
     () =>
       new FormdApi(apiUrl, {
+        user: profile ?? undefined,
         getToken: () => tokenRef.current,
         onUnauthorized: signOut,
       }),
-    [apiUrl, signOut],
+    [apiUrl, profile, signOut],
   );
-  const [profile, setProfile] = useState<PresenceUser>(() => createDefaultMobileProfile());
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,20 +99,54 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
         setAuthReady(true);
       }
     });
-    void loadProfile().then((saved) => {
-      if (mounted.current) setProfile(saved);
-    });
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    const baseUrl = apiUrl.replace(/\/$/, "");
+    void fetch(`${baseUrl}/api/auth/get-session`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (res.status === 401) {
+          signOut();
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json()) as { user?: User } | null;
+        if (!data?.user) {
+          signOut();
+          return;
+        }
+        if (mounted.current) setAuthUser(data.user);
+      })
+      .catch(() => {});
+  }, [apiUrl, token, signOut]);
 
   const favoriteIds = useMemo(
     () => new Set(docs.filter((doc) => doc.isFavorited).map((doc) => doc.id)),
     [docs],
   );
 
-  const updateProfile = useCallback((next: PresenceUser) => {
-    setProfile(next);
-    void saveProfile(next);
-  }, []);
+  const updateProfile = useCallback(
+    (next: PresenceUser) => {
+      setAuthUser((prev) =>
+        prev ? { ...prev, name: next.name, avatarColor: next.color } : prev,
+      );
+      const currentToken = tokenRef.current;
+      if (!currentToken) return;
+      const baseUrl = apiUrl.replace(/\/$/, "");
+      void fetch(`${baseUrl}/api/auth/update-user`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${currentToken}`,
+        },
+        body: JSON.stringify({ name: next.name, avatarColor: next.color }),
+      }).catch(() => {});
+    },
+    [apiUrl],
+  );
 
   const toggleFavorite = useCallback(
     (docId: string) => {
@@ -177,7 +217,7 @@ API: ${apiUrl}`,
 
   // Keep the avatar badge fresh without showing the loading state.
   useEffect(() => {
-    const trimmed = profile.name.trim();
+    const trimmed = profile?.name.trim() ?? "";
     if (!trimmed) return;
     let cancelled = false;
     void client.documents
@@ -191,7 +231,7 @@ API: ${apiUrl}`,
     return () => {
       cancelled = true;
     };
-  }, [client, profile.name]);
+  }, [client, profile?.name]);
 
   const createDocument = useCallback(
     async (folderId: string | null) => {
@@ -272,7 +312,7 @@ API: ${apiUrl}`,
       refresh,
       favoriteIds,
       toggleFavorite,
-      profile,
+      profile: profile!,
       updateProfile,
       inboxItems,
       inboxLoading,
@@ -313,16 +353,17 @@ API: ${apiUrl}`,
     return (
       <AuthScreen
         apiUrl={apiUrl}
-        onAuthenticated={(nextToken, displayName) => {
+        onAuthenticated={(nextToken) => {
           tokenRef.current = nextToken;
           setToken(nextToken);
           void AsyncStorage.setItem("formd.authToken", nextToken);
-          if (displayName) {
-            updateProfile({ ...profile, name: displayName });
-          }
         }}
       />
     );
+  }
+
+  if (!profile) {
+    return null;
   }
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

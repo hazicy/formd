@@ -1,7 +1,6 @@
 import * as Y from "yjs";
 import { fromByteArray, toByteArray } from "base64-js";
 import {
-  createGuestUser,
   isDocumentRole,
   validPresenceUser,
   validRelativeSelection,
@@ -49,11 +48,12 @@ export class DocumentSession {
   constructor(
     baseUrl: string,
     id: string,
-    user?: PresenceUser,
+    user: PresenceUser,
     getToken?: () => string | undefined,
     shareToken?: string,
   ) {
-    this.user = user ?? createGuestUser("unknown", this.doc.clientID);
+    if (!validPresenceUser(user)) throw new Error("Invalid presence profile");
+    this.user = { ...user, name: user.name.trim() };
     this.baseUrl = baseUrl;
     this.getToken = getToken;
     this.shareToken = shareToken;

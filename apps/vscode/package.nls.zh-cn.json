@@ -37,6 +37,9 @@
   "view.documents": "文档库",
   "view.recent": "最近访问",
   "view.recent.context": "Formd 最近访问",
+  "formd.signIn": "登录（浏览器）",
+  "formd.signOut": "退出登录",
+  "welcome.documents.unauthenticated": "请先登录 Formd 以浏览和编辑协作文档。\n[登录 Formd](command:formd.signIn)\n或先[配置服务器](command:formd.configureServer)。",
   "welcome.documents.empty": "还没有协作文档。\n[新建文档](command:formd.createDocument)\n或先创建一个[新建文件夹](command:formd.createFolder)来整理文档库。",
   "welcome.documents.disconnected": "无法连接到 Formd 服务器。\n[配置服务器](command:formd.configureServer)\n请启动后端或检查地址后[重试](command:formd.refreshDocuments)。",
   "welcome.recent.empty": "打开协作文档后，会在这里显示最近访问记录。\n[打开文档](command:formd.openDocument)"

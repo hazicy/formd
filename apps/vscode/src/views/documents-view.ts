@@ -1,9 +1,11 @@
 import * as vscode from "vscode";
-import { FormdApi } from "@formd/client";
+import { ApiError, FormdApi } from "@formd/client";
 import { type Folder, type DocumentMeta } from "@formd/shared";
+import type { VscodeAuthManager } from "../auth.js";
 import { formatRelativeTime } from "../utils/format.js";
 
 type TreeEntry = Folder | DocumentMeta;
+type DocumentsViewState = "unauthenticated" | "offline" | "ready";
 const treeMime = "application/vnd.code.tree.formd.documents";
 type TreeDrag = { server: string; entries: readonly TreeEntry[] };
 
@@ -15,10 +17,12 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   private generation = 0;
   private disposed = false;
   private readonly timer: ReturnType<typeof setInterval>;
+  private readonly authSubscription: vscode.Disposable;
   readonly view: vscode.TreeView<TreeEntry>;
 
   constructor(
     private readonly client: () => FormdApi,
+    private readonly auth: VscodeAuthManager,
     private readonly onRefresh?: (server: string, docs: DocumentMeta[]) => void,
   ) {
     this.view = vscode.window.createTreeView("formd.documents", {
@@ -37,12 +41,12 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       },
     });
     this.timer = setInterval(() => {
-      if (this.view.visible) void this.refresh();
+      if (this.view.visible && this.auth.isAuthenticated()) void this.refresh();
     }, 5000);
     this.view.onDidChangeVisibility((event) => {
       if (event.visible) void this.refresh();
     });
-    void this.refresh();
+    this.authSubscription = this.auth.onDidChangeAuth(() => void this.refresh());
   }
   findDocument(id: string) {
     return this.docs.find((doc) => doc.id === id);
@@ -135,8 +139,23 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     }
   }
 
+  private setState(state: DocumentsViewState, isEmpty = false) {
+    void vscode.commands.executeCommand("setContext", "formd.documentsState", state);
+    void vscode.commands.executeCommand("setContext", "formd.empty", state === "ready" && isEmpty);
+  }
+
   async refresh(): Promise<DocumentMeta[]> {
     const generation = ++this.generation;
+    if (!this.auth.isAuthenticated()) {
+      this.docs = [];
+      this.folders = [];
+      this.view.description = undefined;
+      this.view.message = undefined;
+      this.setState("unauthenticated");
+      this.changes.fire(undefined);
+      return this.docs;
+    }
+
     const client = this.client();
     try {
       const [docs, folders] = await Promise.all([client.documents.list(), client.folders.list()]);
@@ -147,21 +166,23 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       const isEmpty = !docs.length && !folders.length;
       this.view.description = undefined;
       this.view.message = undefined;
-      void vscode.commands.executeCommand("setContext", "formd.connected", true);
-      void vscode.commands.executeCommand("setContext", "formd.disconnected", false);
-      void vscode.commands.executeCommand("setContext", "formd.empty", isEmpty);
+      this.setState("ready", isEmpty);
       this.changes.fire(undefined);
     } catch (error) {
       if (!this.disposed && generation === this.generation) {
         this.docs = [];
         this.folders = [];
-        this.view.description = vscode.l10n.t("Offline");
         this.view.message = undefined;
-        void vscode.commands.executeCommand("setContext", "formd.connected", false);
-        void vscode.commands.executeCommand("setContext", "formd.disconnected", true);
-        void vscode.commands.executeCommand("setContext", "formd.empty", false);
+        if (error instanceof ApiError && error.status === 401) {
+          this.view.description = undefined;
+          this.setState("unauthenticated");
+          void this.auth.handleUnauthorized();
+        } else {
+          this.view.description = vscode.l10n.t("Offline");
+          this.setState("offline");
+          console.error("Formd documents refresh:", error);
+        }
         this.changes.fire(undefined);
-        console.error("Formd documents refresh:", error);
       }
     }
     return this.docs;
@@ -169,6 +190,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   dispose() {
     this.disposed = true;
     clearInterval(this.timer);
+    this.authSubscription.dispose();
     this.changes.dispose();
     this.view.dispose();
   }

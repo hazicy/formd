@@ -43,13 +43,13 @@
       },
       {
         "command": "formd.signIn",
-        "title": "Sign In (Browser)",
+        "title": "%formd.signIn%",
         "category": "Formd",
         "icon": "$(sign-in)"
       },
       {
         "command": "formd.signOut",
-        "title": "Sign Out",
+        "title": "%formd.signOut%",
         "category": "Formd",
         "icon": "$(sign-out)"
       },
@@ -279,13 +279,18 @@
     "viewsWelcome": [
       {
         "view": "formd.documents",
+        "contents": "%welcome.documents.unauthenticated%",
+        "when": "formd.documentsState == 'unauthenticated'"
+      },
+      {
+        "view": "formd.documents",
         "contents": "%welcome.documents.empty%",
-        "when": "formd.connected && formd.empty"
+        "when": "formd.documentsState == 'ready' && formd.empty"
       },
       {
         "view": "formd.documents",
         "contents": "%welcome.documents.disconnected%",
-        "when": "formd.disconnected"
+        "when": "formd.documentsState == 'offline'"
       },
       {
         "view": "formd.recent",

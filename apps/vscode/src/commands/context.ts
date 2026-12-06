@@ -10,7 +10,7 @@ import type { RecentView } from "../views/recent-view.js";
 
 export interface CommandContext {
   client: (server?: string) => FormdApi;
-  getProfile: () => PresenceUser;
+  getProfile: () => PresenceUser | undefined;
   sessions: DocumentSessions;
   tree: DocumentsView;
   recent: RecentView;
