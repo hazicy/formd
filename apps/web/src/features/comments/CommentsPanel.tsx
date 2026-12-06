@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { MAX_COMMENT_LENGTH, resolveSelection, type DocumentSession } from "@formd/client";
+import { type DocumentSession } from "@formd/client";
+import { MAX_COMMENT_LENGTH, resolveSelection } from "@formd/shared";
 import { type RelativeSelection } from "@formd/shared";
 import styles from "./CommentsPanel.module.css";
 

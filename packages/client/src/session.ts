@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { fromByteArray, toByteArray } from "base64-js";
 import {
+  DocumentComments,
   isDocumentRole,
   validPresenceUser,
   validRelativeSelection,
@@ -10,7 +11,6 @@ import {
   type PresenceMember,
   type RelativeSelection,
 } from "@formd/shared";
-import { DocumentComments } from "./comments";
 
 export type ConnectionStatus = "connecting" | "connected" | "offline" | "deleted" | "error";
 

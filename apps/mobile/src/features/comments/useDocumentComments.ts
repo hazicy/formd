@@ -1,3 +1,4 @@
+import type { DocumentSession } from "@formd/client";
 import {
   captureCommentAnchor,
   extractCommentExcerpt,
@@ -7,9 +8,9 @@ import {
   type CommentHighlightSegment,
   type CommentMessage,
   type CommentThread,
-  type DocumentSession,
-} from "@formd/client";
-import type { PresenceMember, PresenceUser } from "@formd/shared";
+  type PresenceMember,
+  type PresenceUser,
+} from "@formd/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { TextRange } from "../editor/markdownOffsetMap";
 import type { CommentDraft } from "./types";

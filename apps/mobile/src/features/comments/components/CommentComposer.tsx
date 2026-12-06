@@ -1,4 +1,4 @@
-import { MAX_COMMENT_LENGTH } from "@formd/client";
+import { MAX_COMMENT_LENGTH } from "@formd/shared";
 import { AtSign, Send } from "lucide-react-native";
 import { useRef, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";

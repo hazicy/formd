@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { CollectionScreen, type CollectionKind } from "../../components/CollectionScreen";
+import { CollectionScreen, type CollectionKind } from "../../features/library/CollectionScreen";
 
 export default function CollectionRoute() {
   const { kind } = useLocalSearchParams<{ kind?: string }>();

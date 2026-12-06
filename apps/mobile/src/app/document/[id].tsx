@@ -1,1 +1,1 @@
-export { default } from "../../components/DocumentScreen";
+export { default } from "../../features/library/DocumentScreen";

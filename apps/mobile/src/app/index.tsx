@@ -1,1 +1,1 @@
-export { default } from "../components/HomeScreen";
+export { default } from "../features/library/HomeScreen";

@@ -1,4 +1,7 @@
 export * from "./presence";
+export * from "./selection";
+export * from "./comments";
+export * from "./commentRanges";
 
 export interface User {
   id: string;

@@ -5,11 +5,11 @@ import { ChevronLeft } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, KeyboardAvoidingView, Share, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { DocumentEditor } from "../features/editor";
-import { goBack } from "../lib/navigation";
-import { useWorkspace } from "../lib/workspace";
+import { DocumentEditor } from "../editor";
+import { goBack } from "../../lib/navigation";
+import { useWorkspace } from "../../lib/workspace";
 import { styles } from "./libraryStyles";
-import { Button, colors } from "./ui";
+import { Button, colors } from "../../components/ui";
 
 export default function DocumentScreen() {
   const { id, threadId } = useLocalSearchParams<{

@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { BackendContext, defaultBackend, normalizeBackend } from "../lib/backend";
+import { BackendContext, defaultBackend, normalizeBackend } from "../../lib/backend";
 import {
   Button,
   Dialog,
@@ -9,7 +9,7 @@ import {
   DialogTitle,
   colors,
   radius,
-} from "./ui";
+} from "../../components/ui";
 
 export function ServerSettings({ open = true, onClose }: { open?: boolean; onClose: () => void }) {
   const { url, save } = useContext(BackendContext);

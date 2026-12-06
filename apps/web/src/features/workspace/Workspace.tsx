@@ -1,5 +1,6 @@
 import { Button } from "../../ui";
-import { FormdApi, type CommentInboxItem } from "@formd/client";
+import { FormdApi } from "@formd/client";
+import { type CommentInboxItem } from "@formd/shared";
 import { toPresenceUser, type PresenceUser } from "@formd/shared";
 import { useEffect, useMemo, useState } from "react";
 import { CommentInbox } from "../comments/CommentInbox";

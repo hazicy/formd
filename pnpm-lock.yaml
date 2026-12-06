@@ -440,7 +440,14 @@ importers:
         specifier: ^13.6.27
         version: 13.6.33
 
-  packages/shared: {}
+  packages/shared:
+    dependencies:
+      base64-js:
+        specifier: ^1.5.1
+        version: 1.5.1
+      yjs:
+        specifier: ^13.6.27
+        version: 13.6.33
 
   packages/yjs-vscode:
     dependencies:

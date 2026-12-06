@@ -1,6 +1,6 @@
 import type * as Y from "yjs";
 import type { CommentThread } from "./comments";
-import { resolveSelection } from "./presence";
+import { resolveSelection } from "./selection";
 
 export type CommentHighlightTier = "normal" | "overlap" | "active";
 

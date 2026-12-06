@@ -1,13 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import WebSocket from "ws";
-import {
-  FormdApi,
-  createFormdAuthClient,
-  captureSelection,
-  resolveSelection,
-  type DocumentSession,
-} from "@formd/client";
+import { FormdApi, createFormdAuthClient, type DocumentSession } from "@formd/client";
+import { captureSelection, resolveSelection } from "@formd/shared";
 import { createFormdServer } from "../src/server.js";
 import { createMemoryStore } from "./memory-store.js";
 Object.defineProperty(globalThis, "WebSocket", {

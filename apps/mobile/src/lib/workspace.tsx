@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { FormdApi, type CommentInboxItem } from "@formd/client";
+import { FormdApi } from "@formd/client";
+import type { CommentInboxItem } from "@formd/shared";
 import { toPresenceUser, type DocumentMeta, type Folder, type PresenceUser, type User } from "@formd/shared";
 import {
   createContext,

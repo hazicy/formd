@@ -2,7 +2,7 @@ import { type DocumentMeta, type Folder } from "@formd/shared";
 import { FileText, Star } from "lucide-react-native";
 import { type ReactElement } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "./ui";
+import { colors, radius } from "../../components/ui";
 
 export function formatUpdatedAt(iso: string) {
   const date = new Date(iso);

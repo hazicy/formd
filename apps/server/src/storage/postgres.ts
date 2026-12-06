@@ -22,7 +22,7 @@ import {
 } from "./schema.js";
 import {
   folderRemoval,
-  StorageConflict,
+  HttpError,
   toUserDocumentState,
   validateFolder,
   type AppStore,
@@ -87,7 +87,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           set: { title, updatedAt, state, folderId },
         });
       } catch (error) {
-        if (pgErrorCode(error) === "23503") throw new StorageConflict("文件夹不存在", 404);
+        if (pgErrorCode(error) === "23503") throw new HttpError("文件夹不存在", 404);
         throw error;
       }
     },
@@ -196,7 +196,7 @@ export function createPostgresStore(connectionString: string): AppStore {
               },
             });
         } catch (error) {
-          if (pgErrorCode(error) === "23503") throw new StorageConflict("文档不存在", 404);
+          if (pgErrorCode(error) === "23503") throw new HttpError("文档不存在", 404);
           throw error;
         }
 
@@ -234,7 +234,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           await tx.select().from(foldersTable).where(eq(foldersTable.ownerId, ownerId))
         ).map(datesToIso);
         const previous = folders.find((entry) => entry.id === id);
-        if (!previous) throw new StorageConflict("文件夹不存在", 404);
+        if (!previous) throw new HttpError("文件夹不存在", 404);
         const folder = {
           ...previous,
           ...changes,
@@ -385,7 +385,7 @@ export function createPostgresStore(connectionString: string): AppStore {
             set: { role, updatedAt: now },
           });
       } catch (error) {
-        if (pgErrorCode(error) === "23503") throw new StorageConflict("文档或用户不存在", 404);
+        if (pgErrorCode(error) === "23503") throw new HttpError("文档或用户不存在", 404);
         throw error;
       }
       const [row] = await db
@@ -408,7 +408,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           ),
         )
         .limit(1);
-      if (!row) throw new StorageConflict("用户不存在", 404);
+      if (!row) throw new HttpError("用户不存在", 404);
       return {
         documentId: row.documentId,
         userId: row.userId,
@@ -472,7 +472,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           createdAt: new Date(link.createdAt),
         });
       } catch (error) {
-        if (pgErrorCode(error) === "23503") throw new StorageConflict("文档不存在", 404);
+        if (pgErrorCode(error) === "23503") throw new HttpError("文档不存在", 404);
         throw error;
       }
       return link;
@@ -608,7 +608,7 @@ export function createPostgresStore(connectionString: string): AppStore {
             createdAt: new Date(version.createdAt),
           });
         } catch (error) {
-          if (pgErrorCode(error) === "23503") throw new StorageConflict("文档不存在", 404);
+          if (pgErrorCode(error) === "23503") throw new HttpError("文档不存在", 404);
           throw error;
         }
         let createdByName: string | null = null;

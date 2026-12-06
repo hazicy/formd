@@ -1,4 +1,4 @@
-import type { CommentMessage } from "@formd/client";
+import type { CommentMessage } from "@formd/shared";
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 

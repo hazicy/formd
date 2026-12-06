@@ -1,4 +1,4 @@
-import type { CommentInboxItem } from "@formd/client";
+import type { CommentInboxItem } from "@formd/shared";
 import { PRESENCE_COLORS, type PresenceUser } from "@formd/shared";
 import { Check, MessageSquare, RefreshCw, Server, X } from "lucide-react-native";
 import { useState } from "react";
@@ -14,8 +14,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getAvatarInitial } from "../lib/profile";
-import { colors, radius } from "./ui";
+import { getAvatarInitial } from "../../lib/profile";
+import { colors, radius } from "../../components/ui";
 
 function formatRelativeTime(timestamp: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));

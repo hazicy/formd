@@ -10,5 +10,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "tsx --test src/*.test.ts"
   },
-  "dependencies": {}
+  "dependencies": {
+    "base64-js": "^1.5.1",
+    "yjs": "^13.6.27"
+  }
 }

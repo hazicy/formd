@@ -1,4 +1,4 @@
-import type { CommentThread } from "@formd/client";
+import type { CommentThread } from "@formd/shared";
 
 export function formatRelativeTime(timestamp: number, now: number = Date.now()): string {
   const diffSec = Math.max(0, Math.floor((now - timestamp) / 1000));

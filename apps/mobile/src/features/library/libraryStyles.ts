@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, radius } from "./ui";
+import { colors, radius } from "../../components/ui";
 
 export const styles = StyleSheet.create({
   flex: {

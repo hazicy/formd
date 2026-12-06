@@ -1,12 +1,16 @@
+import type {
+  ConnectionStatus,
+  DocumentSession,
+  FormdApi,
+  PersistenceStatus,
+} from "@formd/client";
 import {
   captureSelection,
   resolveSelection,
-  type ConnectionStatus,
-  type DocumentSession,
-  type FormdApi,
-  type PersistenceStatus,
-} from "@formd/client";
-import type { PresenceMember, PresenceUser, RelativeSelection } from "@formd/shared";
+  type PresenceMember,
+  type PresenceUser,
+  type RelativeSelection,
+} from "@formd/shared";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { EnrichedMarkdownTextInputInstance, StyleState } from "react-native-enriched-markdown";
 import { buildOffsetMap, markdownToApproxPlainText, type TextRange } from "./markdownOffsetMap";

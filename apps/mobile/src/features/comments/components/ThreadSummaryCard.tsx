@@ -1,4 +1,4 @@
-import type { CommentExcerpt, CommentThread } from "@formd/client";
+import type { CommentExcerpt, CommentThread } from "@formd/shared";
 import { CheckCircle2, ChevronRight, RotateCcw } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar, AvatarStack, colors, radius } from "../../../components/ui";

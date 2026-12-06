@@ -1,4 +1,4 @@
-import { isOwnCommentMessage, type CommentMessage, type CommentThread } from "@formd/client";
+import { isOwnCommentMessage, type CommentMessage, type CommentThread } from "@formd/shared";
 import type { PresenceUser } from "@formd/shared";
 import { useState, type ComponentRef, type RefObject } from "react";
 import { ScrollView, type ViewStyle } from "react-native";

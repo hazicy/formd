@@ -19,13 +19,15 @@ import {
   showTooltip,
   type DecorationSet,
 } from "@codemirror/view";
+import { type DocumentSession } from "@formd/client";
 import {
   captureSelection,
   captureCommentAnchor,
   resolveSelection,
-  type DocumentSession,
-} from "@formd/client";
-import { type ExcerptReplaced, type PresenceMember, type RelativeSelection } from "@formd/shared";
+  type ExcerptReplaced,
+  type PresenceMember,
+  type RelativeSelection,
+} from "@formd/shared";
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { markdownLive } from "./markdownLive";
 import styles from "./MarkdownEditor.module.css";

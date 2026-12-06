@@ -1,4 +1,4 @@
-import type { CommentExcerpt, CommentThread } from "@formd/client";
+import type { CommentExcerpt, CommentThread } from "@formd/shared";
 import type { PresenceUser } from "@formd/shared";
 import { Check, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react";

@@ -1,4 +1,5 @@
-import { type CommentInboxItem, type FormdApi, type DocumentSession } from "@formd/client";
+import { type FormdApi, type DocumentSession } from "@formd/client";
+import { type CommentInboxItem } from "@formd/shared";
 import {
   markdownFilename,
   type DocumentMeta,

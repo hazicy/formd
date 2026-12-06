@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type * as Y from "yjs";
-import { captureSelection, resolveSelection } from "@formd/client";
-import { MAX_CONTENT_LENGTH, type PresenceMember } from "@formd/shared";
+import {
+  captureSelection,
+  MAX_CONTENT_LENGTH,
+  resolveSelection,
+  type PresenceMember,
+} from "@formd/shared";
 
 export type ExcerptMessageType = "previewExcerpt" | "replaceExcerpt";
 

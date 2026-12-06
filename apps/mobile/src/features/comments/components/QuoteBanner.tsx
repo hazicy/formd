@@ -1,4 +1,4 @@
-import type { CommentExcerpt } from "@formd/client";
+import type { CommentExcerpt } from "@formd/shared";
 import { LocateFixed } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius } from "../../../components/ui";

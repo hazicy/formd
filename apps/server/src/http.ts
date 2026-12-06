@@ -14,7 +14,7 @@ import {
 import type { AuthService } from "./auth.js";
 import { buildCommentInbox } from "./comments.js";
 import type { DocumentService } from "./documents.js";
-import { StorageConflict, type AppStore } from "./storage/index.js";
+import { HttpError, type AppStore } from "./storage/index.js";
 
 interface AppVariables {
   jsonBody: Record<string, unknown>;
@@ -202,7 +202,7 @@ export function createHttpApp(
     return c.json(await documents.create(c.get("user").id, title, content, folderId), 201);
   });
 
-  app.use("/api/documents/:id", requireAuth, async (c, next) => {
+  const requireDocument = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
     const id = c.req.param("id");
     if (!id || !isDocumentId(id) || !documents.has(id)) {
       return c.json({ error: "文档不存在" }, 404);
@@ -210,13 +210,8 @@ export function createHttpApp(
     await next();
   });
 
-  app.use("/api/documents/:id/*", requireAuth, async (c, next) => {
-    const id = c.req.param("id");
-    if (!id || !isDocumentId(id) || !documents.has(id)) {
-      return c.json({ error: "文档不存在" }, 404);
-    }
-    await next();
-  });
+  app.use("/api/documents/:id", requireAuth, requireDocument);
+  app.use("/api/documents/:id/*", requireAuth, requireDocument);
 
   app.patch("/api/documents/:id", limitJsonBody, parseJsonBody, async (c) => {
     const { title, folderId } = c.get("jsonBody");
@@ -372,7 +367,7 @@ export function createHttpApp(
   });
 
   app.onError((error, c) => {
-    if (error instanceof StorageConflict) return c.json({ error: error.message }, error.status);
+    if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
     console.error(error);
     return c.json({ error: "服务器请求失败" }, 500);
   });

@@ -1,5 +1,6 @@
 import { Button } from "../../ui";
-import { type CommentInboxItem, type FormdApi } from "@formd/client";
+import { type FormdApi } from "@formd/client";
+import { type CommentInboxItem } from "@formd/shared";
 import { useEffect, useState } from "react";
 import styles from "../workspace/workspace.module.css";
 

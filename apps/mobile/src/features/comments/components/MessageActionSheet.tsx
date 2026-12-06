@@ -1,4 +1,4 @@
-import { COMMENT_REACTIONS } from "@formd/client";
+import { COMMENT_REACTIONS } from "@formd/shared";
 import { Pencil, Trash2 } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar, BottomSheet, colors, radius } from "../../../components/ui";

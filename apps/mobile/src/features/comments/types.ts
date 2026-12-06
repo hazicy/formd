@@ -1,4 +1,4 @@
-import type { CommentMessage } from "@formd/client";
+import type { CommentMessage } from "@formd/shared";
 import type { RelativeSelection } from "@formd/shared";
 
 export interface CommentDraft {

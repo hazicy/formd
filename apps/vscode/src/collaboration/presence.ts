@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { VscodeBinding } from "@formd/yjs-vscode";
-import { captureSelection, resolveSelection, type DocumentSession } from "@formd/client";
+import { type DocumentSession } from "@formd/client";
+import { captureSelection, resolveSelection } from "@formd/shared";
 import { type PresenceMember } from "@formd/shared";
 interface Entry {
   uri: vscode.Uri;

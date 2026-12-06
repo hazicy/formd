@@ -1,4 +1,4 @@
-import type { CommentExcerpt, CommentThread } from "@formd/client";
+import type { CommentExcerpt, CommentThread } from "@formd/shared";
 import type { PresenceUser } from "@formd/shared";
 import {
   Check,

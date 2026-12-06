@@ -49,7 +49,7 @@ export function toUserDocumentState(
   };
 }
 
-export class StorageConflict extends Error {
+export class HttpError extends Error {
   constructor(
     message: string,
     readonly status: 403 | 404 | 409 = 409,
@@ -62,10 +62,10 @@ export function validateFolder(folders: Folder[], folder: Folder) {
   const byId = new Map(folders.map((entry) => [entry.id, entry]));
   let parentId = folder.parentId;
   while (parentId !== null) {
-    if (parentId === folder.id) throw new StorageConflict("不能将文件夹移到自身或子文件夹中");
+    if (parentId === folder.id) throw new HttpError("不能将文件夹移到自身或子文件夹中");
     const parent = byId.get(parentId);
     if (!parent || parent.ownerId !== folder.ownerId)
-      throw new StorageConflict("父文件夹不存在", 404);
+      throw new HttpError("父文件夹不存在", 404);
     parentId = parent.parentId;
   }
   if (
@@ -77,7 +77,7 @@ export function validateFolder(folders: Folder[], folder: Folder) {
         entry.name === folder.name,
     )
   )
-    throw new StorageConflict("同级文件夹已存在同名文件夹");
+    throw new HttpError("同级文件夹已存在同名文件夹");
 }
 
 export interface AppStore {
@@ -151,7 +151,7 @@ export interface AppStore {
 
 export function folderRemoval(folders: Folder[], id: string, ownerId: string) {
   const folder = folders.find((entry) => entry.id === id && entry.ownerId === ownerId);
-  if (!folder) throw new StorageConflict("文件夹不存在", 404);
+  if (!folder) throw new HttpError("文件夹不存在", 404);
   const { parentId } = folder;
   const scoped = folders.filter((entry) => entry.ownerId === ownerId);
   const names = new Set(

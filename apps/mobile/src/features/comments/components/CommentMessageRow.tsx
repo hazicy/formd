@@ -1,4 +1,4 @@
-import { MAX_COMMENT_LENGTH, type CommentMessage } from "@formd/client";
+import { MAX_COMMENT_LENGTH, type CommentMessage } from "@formd/shared";
 import { MoreHorizontal } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Avatar, colors, radius } from "../../../components/ui";

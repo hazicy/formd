@@ -1,5 +1,6 @@
 import { usePreventRemove } from "expo-router/react-navigation";
-import { resolveSelection, type CommentThread, type FormdApi } from "@formd/client";
+import { type FormdApi } from "@formd/client";
+import { resolveSelection, type CommentThread } from "@formd/shared";
 import type { PresenceUser } from "@formd/shared";
 import { ChevronLeft, MessageSquare, Share2, Star, Trash2 } from "lucide-react-native";
 import {

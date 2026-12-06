@@ -6,14 +6,8 @@ import * as Y from "yjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fileURLToPath } from "node:url";
-import {
-  FormdApi,
-  createFormdAuthClient,
-  captureCommentAnchor,
-  resolveSelection,
-  type DocumentSession,
-} from "@formd/client";
-import { toPresenceUser } from "@formd/shared";
+import { FormdApi, createFormdAuthClient, type DocumentSession } from "@formd/client";
+import { captureCommentAnchor, resolveSelection, toPresenceUser } from "@formd/shared";
 import { createFormdServer } from "../src/server.js";
 import { createMemoryStore } from "./memory-store.js";
 Object.defineProperty(globalThis, "WebSocket", {

@@ -3,13 +3,13 @@ import { ChevronLeft, Trash2 } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { goBack, openDocument, switchLibraryTab } from "../lib/navigation";
-import { useWorkspace } from "../lib/workspace";
+import { goBack, openDocument, switchLibraryTab } from "../../lib/navigation";
+import { useWorkspace } from "../../lib/workspace";
 import { DocumentList, buildFolderNameMap } from "./DocumentList";
 import { LibraryDock, useCreateFolderDialog } from "./LibraryDock";
 import { styles } from "./libraryStyles";
 import { confirmDeleteFolder, isRecentDoc } from "./libraryUtils";
-import { colors } from "./ui";
+import { colors } from "../../components/ui";
 
 export type CollectionKind = "all" | "recent" | "uncategorized" | "folder";
 

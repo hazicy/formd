@@ -7,7 +7,7 @@ import type {
   UserDocumentState,
 } from "@formd/shared";
 import {
-  StorageConflict,
+  HttpError,
   folderRemoval,
   toUserDocumentState,
   validateFolder,
@@ -64,7 +64,7 @@ export function createMemoryStore(): AppStore {
 
     async upsertDocument(doc) {
       if (doc.folderId && !folders.has(doc.folderId))
-        throw new StorageConflict("文件夹不存在", 404);
+        throw new HttpError("文件夹不存在", 404);
       records.set(doc.id, { ...doc });
     },
 
@@ -98,7 +98,7 @@ export function createMemoryStore(): AppStore {
 
     async setUserDocumentState(userId, documentId, changes) {
       if (!records.has(documentId)) {
-        throw new StorageConflict("文档不存在", 404);
+        throw new HttpError("文档不存在", 404);
       }
       const key = stateKey(userId, documentId);
       const existing = states.get(key);
@@ -146,7 +146,7 @@ export function createMemoryStore(): AppStore {
 
     async updateFolder(id, ownerId, changes) {
       const previous = folders.get(id);
-      if (!previous || previous.ownerId !== ownerId) throw new StorageConflict("文件夹不存在", 404);
+      if (!previous || previous.ownerId !== ownerId) throw new HttpError("文件夹不存在", 404);
       const folder = {
         ...previous,
         ...changes,
@@ -226,9 +226,9 @@ export function createMemoryStore(): AppStore {
     },
 
     async upsertDocumentMember({ documentId, userId, role, invitedBy }) {
-      if (!records.has(documentId)) throw new StorageConflict("文档不存在", 404);
+      if (!records.has(documentId)) throw new HttpError("文档不存在", 404);
       const found = allUsers().find((u) => u.id === userId);
-      if (!found) throw new StorageConflict("用户不存在", 404);
+      if (!found) throw new HttpError("用户不存在", 404);
       const key = memberKey(documentId, userId);
       const existing = members.get(key);
       const now = new Date().toISOString();
@@ -264,7 +264,7 @@ export function createMemoryStore(): AppStore {
     },
 
     async createShareLink(link) {
-      if (!records.has(link.documentId)) throw new StorageConflict("文档不存在", 404);
+      if (!records.has(link.documentId)) throw new HttpError("文档不存在", 404);
       shareLinks.set(link.id, { ...link });
       return { ...link };
     },
@@ -301,7 +301,7 @@ export function createMemoryStore(): AppStore {
     },
 
     async createDocumentVersion(version) {
-      if (!records.has(version.documentId)) throw new StorageConflict("文档不存在", 404);
+      if (!records.has(version.documentId)) throw new HttpError("文档不存在", 404);
       const list = versions.get(version.documentId) ?? [];
       const maxNum = list.reduce((max, item) => Math.max(max, item.versionNumber), 0);
       const author = version.createdBy

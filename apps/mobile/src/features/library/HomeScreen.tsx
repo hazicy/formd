@@ -17,15 +17,15 @@ import {
 import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getAvatarInitial } from "../lib/profile";
-import { openDocument, switchLibraryTab } from "../lib/navigation";
-import { useWorkspace } from "../lib/workspace";
+import { getAvatarInitial } from "../../lib/profile";
+import { openDocument, switchLibraryTab } from "../../lib/navigation";
+import { useWorkspace } from "../../lib/workspace";
 import { DocumentList, buildFolderNameMap } from "./DocumentList";
 import { LibraryDock, useCreateFolderDialog } from "./LibraryDock";
 import { styles } from "./libraryStyles";
 import { ProfileInboxModal } from "./ProfileInboxModal";
 import { ServerSettings } from "./ServerSettings";
-import { colors } from "./ui";
+import { colors } from "../../components/ui";
 import { confirmDeleteFolder, formatHostLabel, isRecentDoc } from "./libraryUtils";
 
 export default function HomeScreen() {

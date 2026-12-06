@@ -1,6 +1,7 @@
 import { createGuestUser } from "@formd/shared";
 import type {
   CollaboratorRole,
+  CommentInboxItem,
   DocumentMember,
   DocumentMeta,
   DocumentShareLink,
@@ -10,7 +11,6 @@ import type {
   PresenceUser,
   SharedDocumentView,
 } from "@formd/shared";
-import type { CommentInboxItem } from "./comments";
 import { DocumentSession } from "./session";
 
 export class ApiError extends Error {

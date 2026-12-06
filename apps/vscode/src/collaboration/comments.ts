@@ -1,11 +1,11 @@
 import * as vscode from "vscode";
+import { type DocumentSession } from "@formd/client";
 import {
   COMMENT_REACTIONS,
   captureCommentAnchor,
   resolveSelection,
   type CommentMessage,
-  type DocumentSession,
-} from "@formd/client";
+} from "@formd/shared";
 import type { VscodeBinding } from "@formd/yjs-vscode";
 
 interface Entry {
