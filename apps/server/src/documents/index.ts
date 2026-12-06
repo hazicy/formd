@@ -1,62 +1,24 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import {
   normalizeTitle,
-  type CollaboratorRole,
-  type DocumentMember,
   type DocumentMeta,
   type DocumentRole,
-  type DocumentShareLink,
-  type DocumentVersionDetail,
-  type DocumentVersionMeta,
-  type SharedDocumentView,
   type UserDocumentState,
-  type VersionSource,
 } from "@formd/shared";
-import { createLocalSync, type DocumentSync } from "./sync";
+import { createLocalSync, type DocumentSync } from "../sync";
 import {
   HttpError,
   toUserDocumentState,
   type AppStore,
   type StoredDocumentMeta,
-} from "./storage/index";
+} from "../storage/index";
+import { createDocumentSharingOps } from "./sharing";
+import { createDocumentVersionsOps } from "./versions";
 
 const REMOTE_INSTANCE = Symbol("remote-instance");
 const AUTO_SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000;
 const MAX_AUTO_VERSIONS = 50;
-
-function decodeStateContent(state: Uint8Array): string {
-  const temp = new Y.Doc();
-
-  try {
-    Y.applyUpdate(temp, state);
-
-    return temp.getText("content").toString();
-  } finally {
-    temp.destroy();
-  }
-}
-
-function applyTextDiff(text: Y.Text, next: string) {
-  const current = text.toString();
-  if (current === next) return;
-  let start = 0;
-  while (start < current.length && start < next.length && current[start] === next[start]) start++;
-  let end = 0;
-
-  while (
-    end < current.length - start &&
-    end < next.length - start &&
-    current[current.length - end - 1] === next[next.length - end - 1]
-  ) {
-    end++;
-  }
-
-  const deleteLen = current.length - start - end;
-  const insertStr = next.slice(start, next.length - end);
-  if (deleteLen > 0) text.delete(start, deleteLen);
-  if (insertStr.length > 0) text.insert(start, insertStr);
-}
 
 interface DocumentEvents {
   onUpdate(id: string, update: Uint8Array, origin: unknown): void;
@@ -143,7 +105,7 @@ export async function createDocumentService(
         if (!prev) {
           lastAutoSnapshot.set(id, { at: nowMs, content });
         } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
-          await recordVersion(id, "auto", null, null);
+          await versionsOps.recordVersion(id, "auto", null, null);
           await store.pruneAutoVersions(id, MAX_AUTO_VERSIONS);
           lastAutoSnapshot.set(id, { at: nowMs, content });
         }
@@ -395,261 +357,17 @@ export async function createDocumentService(
     return result;
   }
 
-  async function listMembers(documentId: string, userId: string): Promise<DocumentMember[]> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    const role = await resolveRole(documentId, userId);
-    if (!role) throw new HttpError("无权访问此文档", 403);
-    const [owner, collaborators] = await Promise.all([
-      store.findUserById(meta.ownerId),
-      store.listDocumentMembers(documentId),
-    ]);
-    const list: DocumentMember[] = [];
-
-    if (owner) {
-      list.push({
-        documentId,
-        userId: owner.id,
-        email: owner.email,
-        name: owner.name,
-        avatarColor: owner.avatarColor ?? null,
-        role: "owner",
-        createdAt: meta.createdAt,
-        updatedAt: meta.updatedAt,
-      });
-    }
-
-    list.push(...collaborators);
-
-    return list;
-  }
-
-  async function addMember(
-    documentId: string,
-    actorId: string,
-    email: string,
-    role: CollaboratorRole,
-  ): Promise<DocumentMember> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理协作者", 403);
-    const target = await store.findUserByEmail(email);
-    if (!target) throw new HttpError("未找到该邮箱对应的注册用户", 404);
-    if (target.id === meta.ownerId) throw new HttpError("文档所有者无需添加为协作者", 409);
-
-    return store.upsertDocumentMember({
-      documentId,
-      userId: target.id,
-      role,
-      invitedBy: actorId,
-    });
-  }
-
-  async function updateMemberRole(
-    documentId: string,
-    actorId: string,
-    targetUserId: string,
-    role: CollaboratorRole,
-  ): Promise<DocumentMember> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理协作者", 403);
-    if (targetUserId === meta.ownerId) throw new HttpError("不能修改文档所有者的角色", 409);
-    const existing = await store.getDocumentMemberRole(documentId, targetUserId);
-    if (!existing) throw new HttpError("协作者不存在", 404);
-
-    return store.upsertDocumentMember({
-      documentId,
-      userId: targetUserId,
-      role,
-      invitedBy: actorId,
-    });
-  }
-
-  async function removeMember(
-    documentId: string,
-    actorId: string,
-    targetUserId: string,
-  ): Promise<boolean> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (targetUserId === meta.ownerId) throw new HttpError("不能移除文档所有者", 409);
-
-    if (meta.ownerId !== actorId && actorId !== targetUserId) {
-      throw new HttpError("无权移除此协作者", 403);
-    }
-
-    return store.removeDocumentMember(documentId, targetUserId);
-  }
-
-  async function listShareLinks(documentId: string, actorId: string): Promise<DocumentShareLink[]> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理分享链接", 403);
-
-    return store.listShareLinks(documentId);
-  }
-
-  async function createShareLink(
-    documentId: string,
-    actorId: string,
-    expiresAt: string | null = null,
-  ): Promise<DocumentShareLink> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以创建分享链接", 403);
-    const link: DocumentShareLink = {
-      id: randomUUID(),
-      documentId,
-      token: randomBytes(24).toString("base64url"),
-      role: "viewer",
-      createdBy: actorId,
-      expiresAt,
-      revokedAt: null,
-      createdAt: new Date().toISOString(),
-    };
-
-    return store.createShareLink(link);
-  }
-
-  async function revokeShareLink(
-    documentId: string,
-    actorId: string,
-    linkId: string,
-  ): Promise<{ revoked: boolean; token?: string }> {
-    const meta = metas.get(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以吊销分享链接", 403);
-    const links = await store.listShareLinks(documentId);
-    const target = links.find((l) => l.id === linkId);
-    const revoked = await store.revokeShareLink(documentId, linkId);
-
-    return { revoked, token: target?.token };
-  }
-
-  async function getSharedDocument(token: string): Promise<SharedDocumentView | null> {
-    const link = await store.findActiveShareLinkByToken(token);
-    if (!link) return null;
-    const meta = metas.get(link.documentId);
-    const ydoc = ydocs.get(link.documentId);
-    if (!meta || !ydoc) return null;
-
-    return {
-      id: meta.id,
-      title: meta.title,
-      content: ydoc.getText("content").toString(),
-      role: "viewer",
-      updatedAt: meta.updatedAt,
-    };
-  }
-
-  async function recordVersion(
-    documentId: string,
-    source: VersionSource,
-    label: string | null,
-    createdBy: string | null,
-  ): Promise<DocumentVersionMeta> {
-    const meta = metas.get(documentId);
-    const ydoc = ydocs.get(documentId);
-    if (!meta || !ydoc) throw new HttpError("文档不存在", 404);
-    const created = await store.createDocumentVersion({
-      id: randomUUID(),
-      documentId,
-      title: meta.title,
-      state: Y.encodeStateAsUpdate(ydoc),
-      source,
-      label,
-      createdBy,
-      createdAt: new Date().toISOString(),
-    });
-    lastAutoSnapshot.set(documentId, {
-      at: Date.now(),
-      content: ydoc.getText("content").toString(),
-    });
-
-    return created;
-  }
-
-  async function listVersions(documentId: string, userId: string): Promise<DocumentVersionMeta[]> {
-    const role = await resolveRole(documentId, userId);
-    if (!role) throw new HttpError("无权访问此文档", 403);
-
-    return store.listDocumentVersions(documentId);
-  }
-
-  async function createVersion(
-    documentId: string,
-    userId: string,
-    label: string | null = null,
-  ): Promise<DocumentVersionMeta> {
-    const role = await resolveRole(documentId, userId);
-    if (!role || role === "viewer") throw new HttpError("无权创建文档版本", 403);
-
-    return write(() => recordVersion(documentId, "manual", label, userId));
-  }
-
-  async function getVersion(
-    documentId: string,
-    versionId: string,
-    userId: string,
-  ): Promise<DocumentVersionDetail | null> {
-    const role = await resolveRole(documentId, userId);
-    if (!role) throw new HttpError("无权访问此文档", 403);
-    const version = await store.getDocumentVersion(documentId, versionId);
-    if (!version) return null;
-    const { state, ...meta } = version;
-
-    return {
-      ...meta,
-      content: decodeStateContent(state),
-    };
-  }
-
-  async function restoreVersion(
-    documentId: string,
-    versionId: string,
-    userId: string,
-  ): Promise<{ document: DocumentMeta; version: DocumentVersionMeta } | null> {
-    const role = await resolveRole(documentId, userId);
-    if (!role || role === "viewer") throw new HttpError("无权恢复文档版本", 403);
-
-    return write(async () => {
-      const meta = metas.get(documentId);
-      const ydoc = ydocs.get(documentId);
-      if (!meta || !ydoc) return null;
-      const target = await store.getDocumentVersion(documentId, versionId);
-      if (!target) return null;
-      const targetContent = decodeStateContent(target.state);
-      const currentContent = ydoc.getText("content").toString();
-
-      // Save a pre-restore safety snapshot if content or title differs from target
-      if (currentContent !== targetContent || meta.title !== target.title) {
-        await recordVersion(documentId, "restore", `恢复至 v${target.versionNumber} 前`, userId);
-      }
-
-      // Collaboration-safe diff replacement inside a Yjs transaction
-      ydoc.transact(() => {
-        applyTextDiff(ydoc.getText("content"), targetContent);
-      });
-
-      meta.title = target.title;
-      meta.updatedAt = new Date().toISOString();
-      await save(meta, ydoc);
-
-      const restoredVersion = await recordVersion(
-        documentId,
-        "restore",
-        `已恢复至 v${target.versionNumber}`,
-        userId,
-      );
-      const state = await store.getUserDocumentState(userId, documentId);
-
-      return {
-        document: mergeMeta(meta, state, role),
-        version: restoredVersion,
-      };
-    });
-  }
+  const sharingOps = createDocumentSharingOps({ store, metas, ydocs, resolveRole });
+  const versionsOps = createDocumentVersionsOps({
+    store,
+    metas,
+    ydocs,
+    lastAutoSnapshot,
+    resolveRole,
+    write,
+    save,
+    mergeMeta,
+  });
 
   return {
     entriesForUser,
@@ -663,18 +381,8 @@ export async function createDocumentService(
     update,
     setUserState,
     remove,
-    listMembers,
-    addMember,
-    updateMemberRole,
-    removeMember,
-    listShareLinks,
-    createShareLink,
-    revokeShareLink,
-    getSharedDocument,
-    listVersions,
-    createVersion,
-    getVersion,
-    restoreVersion,
+    ...sharingOps,
+    ...versionsOps,
     deleteFolder: (id: string, ownerId: string) =>
       write(async () => {
         const parentId = await store.deleteFolder(id, ownerId);
