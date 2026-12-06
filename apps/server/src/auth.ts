@@ -18,11 +18,12 @@ export function createAuthService(
     throw new Error("BETTER_AUTH_SECRET must be set in production");
   }
 
+  const baseURL = options.baseURL || process.env.BETTER_AUTH_URL;
+  const isHttps = baseURL?.startsWith("https://") || process.env.NODE_ENV === "production";
+
   const auth = betterAuth({
     database: store.authDatabase,
-    ...(options.baseURL || process.env.BETTER_AUTH_URL
-      ? { baseURL: options.baseURL || process.env.BETTER_AUTH_URL }
-      : {}),
+    ...(baseURL ? { baseURL } : {}),
     secret: secret || "formd-dev-secret-change-me-in-production-32bytes",
     trustedOrigins: options.trustedOrigins,
     emailAndPassword: {
@@ -37,6 +38,16 @@ export function createAuthService(
         },
       },
     },
+    ...(isHttps
+      ? {
+          advanced: {
+            defaultCookieAttributes: {
+              sameSite: "none",
+              secure: true,
+            },
+          },
+        }
+      : {}),
     plugins: [bearer()],
   });
 
