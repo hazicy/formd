@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import type { User } from "@formd/shared";
@@ -43,6 +44,20 @@ export function createAuthService(
     handler: (request: Request) => auth.handler(request),
 
     async getSession(headers: Headers): Promise<{ sessionId: string; user: User } | null> {
+      const authHeader = headers.get("authorization")?.trim();
+
+      if (authHeader?.toLowerCase().startsWith("bearer fmd_")) {
+        const rawToken = authHeader.slice(7).trim();
+        const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+        const resolved = await store.resolveApiToken(tokenHash);
+        if (!resolved) return null;
+
+        return {
+          sessionId: `token:${resolved.tokenId}`,
+          user: resolved.user,
+        };
+      }
+
       const result = await auth.api.getSession({ headers });
       if (!result) return null;
       const u = result.user as typeof result.user & {

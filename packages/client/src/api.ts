@@ -1,7 +1,9 @@
 import { createGuestUser } from "@formd/shared";
 import type {
+  ApiTokenMeta,
   CollaboratorRole,
   CommentInboxItem,
+  CreatedApiToken,
   DocumentMember,
   DocumentMeta,
   DocumentSearchHit,
@@ -268,6 +270,21 @@ export class FormdApi {
           body: JSON.stringify({}),
         },
       ),
+  };
+
+  readonly tokens = {
+    list: (): Promise<ApiTokenMeta[]> => this.request("/api/tokens"),
+
+    create: (name: string, expiresAt?: string | null): Promise<CreatedApiToken> =>
+      this.request("/api/tokens", {
+        method: "POST",
+        body: JSON.stringify({ name, ...(expiresAt !== undefined ? { expiresAt } : {}) }),
+      }),
+
+    revoke: (id: string): Promise<{ ok: boolean }> =>
+      this.request(`/api/tokens/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
   };
 
   connect(id: string, user = this.user, options?: { shareToken?: string }): DocumentSession {

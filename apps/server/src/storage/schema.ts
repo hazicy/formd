@@ -211,3 +211,21 @@ export const documentVersionsTable = pgTable(
     index("document_versions_doc_created_idx").on(table.documentId, table.createdAt),
   ],
 );
+
+export const apiTokensTable = pgTable(
+  "api_tokens",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    tokenPrefix: text("token_prefix").notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("api_tokens_user_id_idx").on(table.userId)],
+);

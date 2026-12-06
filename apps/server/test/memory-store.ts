@@ -40,6 +40,20 @@ export function createMemoryStore(): AppStore {
   >();
   const shareLinks = new Map<string, DocumentShareLink>();
   const versions = new Map<string, StoredDocumentVersion[]>();
+  const apiTokens = new Map<
+    string,
+    {
+      id: string;
+      userId: string;
+      name: string;
+      tokenHash: string;
+      tokenPrefix: string;
+      createdAt: string;
+      lastUsedAt: string | null;
+      expiresAt: string | null;
+      revokedAt: string | null;
+    }
+  >();
 
   const stateKey = (userId: string, documentId: string) => `${userId}:${documentId}`;
   const memberKey = (documentId: string, userId: string) => `${documentId}:${userId}`;
@@ -49,6 +63,10 @@ export function createMemoryStore(): AppStore {
     email: string;
     name: string;
     avatarColor?: string | null;
+    image?: string | null;
+    emailVerified?: boolean;
+    createdAt?: string | Date;
+    updatedAt?: string | Date;
   }
 
   function allUsers(): MemoryUserRecord[] {
@@ -368,6 +386,72 @@ export function createMemoryStore(): AppStore {
           list.filter((v) => !dropIds.has(v.id)),
         );
       }
+    },
+
+    async listApiTokens(userId) {
+      return [...apiTokens.values()]
+        .filter((token) => token.userId === userId && token.revokedAt === null)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(({ id, name, tokenPrefix, createdAt, lastUsedAt, expiresAt }) => ({
+          id,
+          name,
+          tokenPrefix,
+          createdAt,
+          lastUsedAt,
+          expiresAt,
+        }));
+    },
+
+    async createApiToken(input) {
+      apiTokens.set(input.id, {
+        ...input,
+        lastUsedAt: null,
+        revokedAt: null,
+      });
+
+      return {
+        id: input.id,
+        name: input.name,
+        tokenPrefix: input.tokenPrefix,
+        createdAt: input.createdAt,
+        lastUsedAt: null,
+        expiresAt: input.expiresAt,
+      };
+    },
+
+    async revokeApiToken(id, userId) {
+      const existing = apiTokens.get(id);
+      if (!existing || existing.userId !== userId || existing.revokedAt !== null) return false;
+      existing.revokedAt = new Date().toISOString();
+
+      return true;
+    },
+
+    async resolveApiToken(tokenHash) {
+      const record = [...apiTokens.values()].find((token) => token.tokenHash === tokenHash);
+      if (!record || record.revokedAt !== null) return null;
+      if (record.expiresAt && new Date(record.expiresAt).getTime() <= Date.now()) return null;
+      const owner = allUsers().find((u) => u.id === record.userId);
+      if (!owner) return null;
+      record.lastUsedAt = new Date().toISOString();
+
+      return {
+        tokenId: record.id,
+        user: {
+          id: owner.id,
+          email: owner.email,
+          name: owner.name,
+          avatarColor: owner.avatarColor ?? null,
+          image: owner.image ?? null,
+          emailVerified: owner.emailVerified ?? false,
+          createdAt: owner.createdAt
+            ? new Date(owner.createdAt).toISOString()
+            : new Date().toISOString(),
+          updatedAt: owner.updatedAt
+            ? new Date(owner.updatedAt).toISOString()
+            : new Date().toISOString(),
+        },
+      };
     },
 
     close: async () => {},

@@ -10,6 +10,7 @@ import { DocumentLibrary, LibraryHeader } from "../library/DocumentLibrary";
 import { ActionDialog } from "../library/LibraryControls";
 import { useDocumentLibrary } from "../library/useDocumentLibrary";
 import { API_BASE_URL, authClient } from "../auth/authClient";
+import { AgentTokensDialog } from "../tokens/AgentTokensDialog";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import styles from "./workspace.module.css";
 
@@ -42,6 +43,7 @@ export function Workspace() {
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [tokensOpen, setTokensOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -149,6 +151,7 @@ export function Workspace() {
         onOpenDocument={openDocument}
         onManage={library.manageEntry}
         onDownload={editor.downloadMarkdown}
+        onOpenTokens={() => setTokensOpen(true)}
       />
       <main className={styles.main}>
         {documentId ? (
@@ -196,6 +199,13 @@ export function Workspace() {
         <div className={styles.toast} role="status">
           {toast}
         </div>
+      )}
+      {tokensOpen && (
+        <AgentTokensDialog
+          client={client}
+          onClose={() => setTokensOpen(false)}
+          notify={setToast}
+        />
       )}
     </div>
   );

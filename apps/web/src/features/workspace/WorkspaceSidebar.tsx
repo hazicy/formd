@@ -1,6 +1,6 @@
 import { Button, Input } from "../../ui";
 import { type Folder, type DocumentMeta, type PresenceUser } from "@formd/shared";
-import { SquarePen, FileText, House, Inbox, PanelLeftClose, Search } from "lucide-react";
+import { SquarePen, FileText, House, Inbox, KeyRound, PanelLeftClose, Search } from "lucide-react";
 import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
 import { useState } from "react";
 import styles from "./workspace.module.css";
@@ -25,6 +25,7 @@ export function WorkspaceSidebar({
   onOpenDocument,
   onManage,
   onDownload,
+  onOpenTokens,
 }: {
   open: boolean;
   collapsed: boolean;
@@ -45,6 +46,7 @@ export function WorkspaceSidebar({
   onOpenDocument: (id: string) => void;
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
+  onOpenTokens: () => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -207,6 +209,14 @@ export function WorkspaceSidebar({
           <span className={styles["profile-name"]} title={user.name}>
             {user.name}
           </span>
+          <Button
+            className={styles["icon-action"]}
+            aria-label="Agent 令牌"
+            title="Agent 令牌与 MCP 配置"
+            onClick={onOpenTokens}
+          >
+            <KeyRound size={15} />
+          </Button>
         </div>
       </aside>
     </>

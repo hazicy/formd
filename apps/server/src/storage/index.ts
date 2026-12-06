@@ -1,6 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import {
   MAX_TITLE_LENGTH,
+  type ApiTokenMeta,
   type CollaboratorRole,
   type DocumentMember,
   type DocumentShareLink,
@@ -147,6 +148,20 @@ export interface AppStore {
     createdAt: string;
   }): Promise<DocumentVersionMeta>;
   pruneAutoVersions(documentId: string, keepCount: number): Promise<void>;
+
+  // Personal / Agent API tokens
+  listApiTokens(userId: string): Promise<ApiTokenMeta[]>;
+  createApiToken(input: {
+    id: string;
+    userId: string;
+    name: string;
+    tokenHash: string;
+    tokenPrefix: string;
+    expiresAt: string | null;
+    createdAt: string;
+  }): Promise<ApiTokenMeta>;
+  revokeApiToken(id: string, userId: string): Promise<boolean>;
+  resolveApiToken(tokenHash: string): Promise<{ tokenId: string; user: User } | null>;
 
   close(): Promise<void>;
 }

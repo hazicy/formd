@@ -107,6 +107,19 @@ export function markdownFilename(title: string): string {
   return normalizeTitle(title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "-") + ".md";
 }
 
+export interface ApiTokenMeta {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface CreatedApiToken extends ApiTokenMeta {
+  token: string;
+}
+
 export interface DocumentSearchMatch {
   line: number;
   text: string;
