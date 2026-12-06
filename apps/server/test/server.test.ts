@@ -13,6 +13,7 @@ import {
   resolveSelection,
   type DocumentSession,
 } from "@formd/client";
+import { toPresenceUser } from "@formd/shared";
 import { createFormdServer } from "../src/server.js";
 import { createMemoryStore } from "./memory-store.js";
 Object.defineProperty(globalThis, "WebSocket", {
@@ -44,7 +45,10 @@ async function createAuthedClient(baseUrl: string, email = "tester@example.com")
     name: "Tester",
   });
   assert.equal(res.error, null, res.error?.message);
-  return new FormdApi(baseUrl, { token: token || res.data?.token || undefined });
+  return new FormdApi(baseUrl, {
+    token: token || res.data?.token || undefined,
+    user: toPresenceUser(res.data.user, "web"),
+  });
 }
 
 test("deleting a folder preserves its docs and nested folders", async () => {
@@ -261,6 +265,7 @@ test("anchored comments and concurrent replies survive server restart", async ()
     const nextPort = await listen(restarted);
     const reopened = new FormdApi(`http://127.0.0.1:${nextPort}`, {
       token: client.token,
+      user: client.user,
     }).connect(doc.id);
     sessions.push(reopened);
     await until(() => reopened.status === "connected", "Reopened editor did not connect");
