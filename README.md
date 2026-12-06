@@ -5,8 +5,12 @@
 <h1 align="center">Formd</h1>
 
 <p align="center">
-  <strong>为人与 AI Agent 打造的跨端实时协作 Markdown 工作空间</strong><br />
-  Web · VS Code · Mobile (Expo) · MCP Agent — 共享同一份 Yjs 实时文档流
+  <strong>A real-time collaborative Markdown workspace built for humans and AI agents.</strong><br />
+  Web · VS Code · Mobile (Expo) · MCP Agent — unified on one Yjs document stream.
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
@@ -22,33 +26,33 @@
 
 ---
 
-## 为什么选择 Formd？
+## Why Formd?
 
-大多数文档工具只为浏览器里的人类设计。**Formd 从底层协议开始，就把 Web、VS Code、移动端与 AI Agent 视为平等的一等协作者**：
+Most document tools treat AI as an afterthought bolted onto a browser editor. **Formd treats Web, VS Code, Mobile, and AI Agents as equal first-class collaborators from the protocol up**:
 
-- **实时协作与在线感知**：基于 Yjs CRDT 与 WebSocket，多端并发编辑零冲突；实时显示协作者光标、选区与跟随意图。
-- **AI Agent 一等公民（MCP）**：通过标准 MCP 协议暴露 17 个细粒度工具——Agent 不仅能按大纲/行号精准读文档、带选区高亮预览地批量改稿，还能查 `@mention` 收件箱、在正文旁发起/回复/解决评论，并由长效 `fmd_` API 令牌安全鉴权。
-- **全端离线持久化**：`@formd/client` 统一封装离线缓存（Web IndexedDB / Mobile AsyncStorage / VS Code 本地存储），断网秒开、照常编辑，恢复连接后自动 CRDT 增量合并。
-- **实时全文搜索**：服务端 `/api/search` 直接检索实时 Yjs 正文与标题，支持多词与中英文混合搜索、权重排序与行级摘录，Web 与 MCP 共享同一入口。
-- **完整文档工作流**：嵌套文件夹、置顶/收藏、锚定评论与 `@mention` 收件箱、协作者角色权限（`owner` / `editor` / `viewer`）、只读公开分享链接、自动与手动版本历史回滚。
+- **Real-time CRDT Collaboration & Presence**: Powered by Yjs and WebSockets for conflict-free concurrent editing, live remote cursors, selections, and follow mode.
+- **First-Class AI Agents (MCP)**: Ships a dedicated Model Context Protocol (MCP) server with 17 fine-grained tools — agents can inspect outlines, read line ranges, apply batched excerpt edits with live selection previews, check `@mention` inboxes, and participate in anchored comment threads using scoped `fmd_` API tokens.
+- **Cross-Platform Offline Persistence**: `@formd/client` provides a unified `DocumentPersistence` layer (IndexedDB on Web, AsyncStorage on Mobile, local storage in VS Code) so documents open instantly offline and merge cleanly on reconnect.
+- **Live Full-Text Search**: A single `/api/search` endpoint queries live Yjs content and titles with multi-term and CJK support, relevance ranking, and line snippets — shared across Web and MCP.
+- **Complete Document Workflow**: Nested folders, pin/favorite, anchored comment threads & `@mention` inbox, role-based access (`owner` / `editor` / `viewer`), public read-only share links, and automatic/manual version history with live restore.
 
 ---
 
-## 多端体验
+## Clients
 
-| 客户端 | 定位与亮点 | 目录 |
+| Client | Highlights | Path |
 | --- | --- | --- |
-| **Web** | React + CodeMirror 6，单栏实时编辑、评论收件箱、分享与版本管理、一键生成 Agent MCP 配置 | [`apps/web`](apps/web) |
-| **VS Code** | 原生 `formd:` 虚拟文件系统，无需保存即实时同步、增量撤销、远端光标与成员跟随 | [`apps/vscode`](apps/vscode) |
-| **Mobile** | Expo / React Native（iOS & Android），原生导航、离线缓存、移动端编辑与预览 | [`apps/mobile`](apps/mobile) |
-| **MCP Agent** | 标准 stdio MCP 服务，17 个协作工具（发现/检索/大纲与按行读/批量编辑/评论/版本） | [`apps/server/src/mcp`](apps/server/src/mcp) |
+| **Web** | React + CodeMirror 6 editor, full-text search, comments inbox, sharing, version history, one-click Agent MCP config | [`apps/web`](apps/web) |
+| **VS Code** | Native `formd:` virtual filesystem, instant keystroke sync without saving, incremental undo, remote cursors & follow mode | [`apps/vscode`](apps/vscode) |
+| **Mobile** | Expo / React Native (iOS & Android), native navigation, offline cache, mobile editing & preview | [`apps/mobile`](apps/mobile) |
+| **MCP Agent** | Standard stdio MCP server with 17 collaborative tools for discovery, fine-grained reading, batched editing, comments, and versions | [`apps/server/src/mcp`](apps/server/src/mcp) |
 
 ---
 
-## AI Agent 接入（MCP）
+## Connect an AI Agent (MCP)
 
-1. 在 Web 端左下角点击 **钥匙图标（Agent 令牌）**，创建一枚长效 `fmd_` 令牌。
-2. 点击 **「复制 MCP 配置」**，粘贴到 Claude Code、Cursor 或任意支持 stdio MCP 的客户端：
+1. In the Web app, click the **Key icon (Agent Tokens)** in the bottom-left sidebar and create a named `fmd_` token.
+2. Click **Copy MCP Config** and paste it into Claude Code, Cursor, or any stdio MCP host:
 
 ```json
 {
@@ -66,17 +70,17 @@
 }
 ```
 
-**内置 MCP 工具一览**：
-- **发现与检索**：`list_folders` · `list_documents` · `search_documents`
-- **生命周期**：`create_folder` · `create_document` · `update_document` · `delete_document`
-- **细粒度阅读**：`read_document`（支持 `outline_only`、`start_line`/`end_line`、`join: false` 纯 HTTP 快读）
-- **实时协作编辑**：`edit_document`（支持单处或 `edits` 批量替换 + 选区高亮预览 + 冲突保护）· `close_document`
-- **评论与提及**：`list_comment_inbox` · `list_comments` · `create_comment` · `reply_comment` · `resolve_comment`
-- **版本快照**：`list_versions` · `create_version`
+**Built-in MCP Tools**:
+- **Discovery & Search**: `list_folders` · `list_documents` · `search_documents`
+- **Lifecycle**: `create_folder` · `create_document` · `update_document` · `delete_document`
+- **Fine-Grained Reading**: `read_document` (`outline_only`, `start_line`/`end_line`, or `join: false` fast HTTP read)
+- **Live Editing**: `edit_document` (single or batched `edits` with live selection preview & conflict protection) · `close_document`
+- **Comments & Mentions**: `list_comment_inbox` · `list_comments` · `create_comment` · `reply_comment` · `resolve_comment`
+- **Versions**: `list_versions` · `create_version`
 
 ---
 
-## 架构概览
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -89,85 +93,85 @@ flowchart LR
 
 ```text
 apps/
-  server/       Hono HTTP API、WebSocket 协作房间、全文搜索、Better Auth、MCP 服务、Drizzle + PostgreSQL
-  web/          Vite + React + CodeMirror 6 Web 客户端
-  vscode/       VS Code 扩展（虚拟文件系统、在线成员与跟随、评论同步）
-  mobile/       Expo / React Native 移动端
+  server/       Hono HTTP API, WebSocket rooms, full-text search, Better Auth, MCP server, Drizzle + PostgreSQL
+  web/          Vite + React + CodeMirror 6 web client
+  vscode/       VS Code extension (virtual filesystem, presence & follow, comments sync)
+  mobile/       Expo / React Native mobile app
 packages/
-  shared/       共享领域类型、输入校验、Yjs 评论与选区协议
-  client/       FormdApi HTTP 客户端、DocumentSession 实时会话、DocumentPersistence 离线接口
-  yjs-vscode/   VS Code 编辑器与 Y.Text 的增量双向绑定
+  shared/       Shared domain types, validation, Yjs comments & relative selection protocol
+  client/       FormdApi HTTP client, DocumentSession realtime sync, DocumentPersistence offline layer
+  yjs-vscode/   Incremental two-way binding between VS Code editor and Y.Text
 ```
 
 ---
 
-## 快速开始
+## Quick Start
 
-### 环境要求
+### Prerequisites
 - **Node.js** >= 22.12
 - **pnpm** 12.x
 - **PostgreSQL** 15+
 
-### 本地运行
+### Local Development
 
 ```bash
-# 1. 安装依赖
+# 1. Install dependencies
 pnpm install --frozen-lockfile
 
-# 2. 配置服务端环境变量（参考 apps/server/.env.example）
+# 2. Configure server environment (see apps/server/.env.example)
 cp apps/server/.env.example apps/server/.env
-# 编辑 apps/server/.env，填入 DATABASE_URL
+# Edit apps/server/.env and set DATABASE_URL
 
-# 3. 推送数据库表结构
+# 3. Push database schema
 pnpm --filter @formd/server run db:push
 
-# 4. 同时启动服务端（:3001）与 Web 端（:5173）
+# 4. Start server (:3001) and web app (:5173)
 pnpm run dev
 ```
 
-打开 <http://localhost:5173> 即可开始使用。
+Open <http://localhost:5173> to get started.
 
 ---
 
-## 部署
+## Deployment
 
-### Web（Vercel 一键部署）
+### Web (Vercel)
 
-仓库根目录已内置 [`vercel.json`](vercel.json)，直接将仓库导入 Vercel，无需修改 Root Directory，只需配置一个环境变量：
+The repository includes a root [`vercel.json`](vercel.json) configured for the pnpm monorepo. Import the repo into Vercel (no Root Directory change needed) and set:
 
-| 变量名 | 示例值 | 说明 |
+| Variable | Example | Description |
 | --- | --- | --- |
-| `VITE_API_URL` | `https://api.yourdomain.com` | 自部署 Formd Server 的公网 HTTPS 地址 |
+| `VITE_API_URL` | `https://api.yourdomain.com` | Public HTTPS URL of your self-hosted Formd server |
 
-### Server（自部署）
+### Server (Self-Hosted)
 
-构建并启动 `@formd/server`：
+Build and run `@formd/server`:
 
 ```bash
 pnpm --filter @formd/server run build
 node apps/server/dist/index.js
 ```
 
-生产环境所需环境变量：
+Required production environment variables:
 
-| 变量名 | 说明 |
+| Variable | Description |
 | --- | --- |
-| `NODE_ENV` | 设为 `production`（自动启用跨站 `SameSite=None; Secure` Cookie） |
-| `DATABASE_URL` | PostgreSQL 连接串 |
-| `BETTER_AUTH_SECRET` | 至少 32 字节的随机密钥 |
-| `BETTER_AUTH_URL` | 服务端公网 HTTPS 地址（如 `https://api.yourdomain.com`） |
-| `ALLOWED_ORIGINS` | 允许跨域的前端域名，逗号分隔（如 `https://formd.vercel.app`） |
+| `NODE_ENV` | Set to `production` (enables cross-site `SameSite=None; Secure` cookies) |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | Random secret (at least 32 bytes) |
+| `BETTER_AUTH_URL` | Public HTTPS URL of the server (e.g. `https://api.yourdomain.com`) |
+| `ALLOWED_ORIGINS` | Comma-separated allowed frontend origins (e.g. `https://formd.vercel.app`) |
 
 ---
 
-## 开发与校验
+## Verification
 
 ```bash
-pnpm run lint        # oxlint 代码与空行风格检查
-pnpm run typecheck   # 全仓库 TypeScript 类型检查
-pnpm run build       # 构建 Server、Web 与 VS Code 扩展
-pnpm test            # 运行单元与服务端集成测试
-pnpm run test:e2e    # Playwright 端到端测试
+pnpm run lint        # oxlint code & blank-line rules
+pnpm run typecheck   # TypeScript typecheck across all packages
+pnpm run build       # Build server, web, and VS Code extension
+pnpm test            # Unit and server integration tests
+pnpm run test:e2e    # Playwright end-to-end tests
 ```
 
 ---
