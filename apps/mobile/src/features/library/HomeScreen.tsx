@@ -61,16 +61,19 @@ export default function HomeScreen() {
   );
   const folderDocCounts = useMemo(() => {
     const counts = new Map<string, number>();
+
     for (const item of docs) {
       if (item.folderId) {
         counts.set(item.folderId, (counts.get(item.folderId) ?? 0) + 1);
       }
     }
+
     return counts;
   }, [docs]);
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
+
     return docs.filter((entry) => entry.title.toLowerCase().includes(q));
   }, [docs, query]);
 

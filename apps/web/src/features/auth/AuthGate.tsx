@@ -6,9 +6,11 @@ import styles from "./auth.module.css";
 function isAllowedVscodeCallback(raw: string): boolean {
   try {
     const url = new URL(raw);
+
     if (url.protocol === "vscode:" || url.protocol === "vscode-insiders:") {
       return true;
     }
+
     return (
       url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost")
     );
@@ -78,14 +80,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
     event.preventDefault();
     setError("");
     setBusy(true);
+
     try {
       if (mode === "login") {
         const res = await authClient.signIn.email({
           email: email.trim(),
           password,
         });
+
         if (res.error) {
           setError(res.error.message || "登录失败，请检查邮箱和密码");
+
           return;
         }
       } else {
@@ -94,11 +99,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
           password,
           name: name.trim() || email.trim().split("@")[0],
         });
+
         if (res.error) {
           setError(res.error.message || "注册失败，请检查输入信息");
+
           return;
         }
       }
+
       await refetch();
     } catch (err) {
       setError(String(err));

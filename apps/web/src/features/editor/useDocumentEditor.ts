@@ -17,6 +17,7 @@ export const statusLabels = {
   deleted: "文档已被删除",
   error: "同步失败 · 请备份内容",
 };
+
 export function useDocumentEditor({
   client,
   documentId,
@@ -45,18 +46,22 @@ export function useDocumentEditor({
   const pendingCommentTarget = useRef<CommentInboxItem | null>(null);
   const commentsOpen = commentPanel?.documentId === documentId;
   const commentDraft = commentsOpen ? commentPanel.draft : null;
+
   function setCommentDraft(draft: RelativeSelection | null) {
     setCommentPanel({ documentId, draft });
   }
+
   function openInboxComment(item: CommentInboxItem) {
     setCommentPanel({ documentId: item.documentId, draft: null });
     setCommentTarget(item);
     pendingCommentTarget.current = item;
   }
+
   function clearCommentTarget() {
     setCommentTarget(null);
     pendingCommentTarget.current = null;
   }
+
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const titleDirty = useRef(false);
   const titleVersion = useRef(0);
@@ -71,10 +76,12 @@ export function useDocumentEditor({
     const frame = requestAnimationFrame(() => {
       if (pendingCommentTarget.current !== commentTarget) return;
       pendingCommentTarget.current = null;
+
       if (commentTarget.anchor) {
         editorRef.current?.locateComment(commentTarget.anchor);
       }
     });
+
     return () => cancelAnimationFrame(frame);
   }, [commentTarget, documentSession, status]);
   useEffect(() => {
@@ -84,12 +91,15 @@ export function useDocumentEditor({
     sessionRef.current = active;
     // oxlint-disable-next-line react/set-state-in-effect -- syncs external document session lifecycle
     setActiveSession(active);
+
     const update = () => {
       setStatus(active.status);
       setSessionRole(active.role);
     };
+
     update();
     const unsubscribe = active.subscribe(update);
+
     return () => {
       unsubscribe();
       active.destroy();
@@ -99,13 +109,16 @@ export function useDocumentEditor({
   useEffect(() => {
     if (!titleDirty.current) setTitle(doc?.title || "");
   }, [doc?.title, documentId]);
+
   async function saveTitle() {
     if (!titleDirty.current || !doc) return;
     const id = doc.id;
     const version = titleVersion.current;
+
     try {
       const updated = await client.documents.rename(id, title);
       onDocumentUpdated(updated);
+
       if (location.hash.slice(1) === id && titleVersion.current === version) {
         titleDirty.current = false;
         setTitle(updated.title);
@@ -114,10 +127,12 @@ export function useDocumentEditor({
       reportError(String(e));
     }
   }
+
   const addComment = useCallback(
     (draft: RelativeSelection) => setCommentPanel({ documentId, draft }),
     [documentId],
   );
+
   async function downloadMarkdown(target: DocumentMeta) {
     try {
       const active = documentSession?.id === target.id ? documentSession : null;
@@ -135,6 +150,7 @@ export function useDocumentEditor({
       reportError(String(error));
     }
   }
+
   const role: DocumentRole = sessionRole ?? doc?.role ?? "owner";
   const isReadOnly = role === "viewer";
   const editable = !!doc && !isReadOnly && (status === "connected" || status === "offline");

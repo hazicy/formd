@@ -59,6 +59,7 @@ export function CommentContextDock({
       if (!canStep) return;
       const nextIdx = (currentIndex + delta + totalOpen) % totalOpen;
       const next = openThreads[nextIdx];
+
       if (next) {
         setReplyDraft("");
         onSelectThread(next);
@@ -112,6 +113,7 @@ export function CommentContextDock({
   function submitReply() {
     const trimmed = replyDraft.trim();
     if (!thread || !trimmed) return;
+
     try {
       onReply(thread.id, trimmed);
       setReplyDraft("");

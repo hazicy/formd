@@ -2,11 +2,13 @@ import { type FormdApi } from "@formd/client";
 import { type Folder, type DocumentMeta } from "@formd/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EntryCommand, LibraryAction } from "./LibraryControls";
+
 export type DocumentView = "all" | "recent" | "favorites";
 
 function readStoredIds(key: string): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+
     return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
@@ -47,12 +49,14 @@ export function useDocumentLibrary({
   const currentFolderId = currentFolder?.id ?? null;
   const selectedDocument = docs.find((doc) => doc.id === documentId);
   const openedDocumentId = selectedDocument?.id;
+
   if (openedDocumentId && openedDocumentId !== lastOpenedId) {
     setLastOpenedId(openedDocumentId);
     setRecent((previous) =>
       [openedDocumentId, ...previous.filter((id) => id !== openedDocumentId)].slice(0, 100),
     );
   }
+
   function toggleFavorite(id: string) {
     const target = docs.find((doc) => doc.id === id);
     if (!target) return;
@@ -62,6 +66,7 @@ export function useDocumentLibrary({
     );
     void mutateLibrary(() => client.documents.favorite(id, next));
   }
+
   function togglePin(id: string) {
     const target = docs.find((doc) => doc.id === id);
     if (!target) return;
@@ -71,24 +76,30 @@ export function useDocumentLibrary({
     );
     void mutateLibrary(() => client.documents.pin(id, next));
   }
+
   const byFolderId = new Map(folders.map((folder) => [folder.id, folder]));
+
   function folderAncestors(id: string) {
     const ancestors: Folder[] = [];
     const visited = new Set<string>();
     let folder = byFolderId.get(id);
+
     while (folder && !visited.has(folder.id)) {
       ancestors.push(folder);
       visited.add(folder.id);
       folder = byFolderId.get(folder.parentId ?? "");
     }
+
     return ancestors;
   }
+
   function folderPath(id: string) {
     return folderAncestors(id)
       .reverse()
       .map((folder) => folder.name)
       .join(" / ");
   }
+
   const folderOptions = [
     { value: "", label: "根目录" },
     ...folders.map((folder) => ({
@@ -96,8 +107,10 @@ export function useDocumentLibrary({
       label: folderPath(folder.id),
     })),
   ];
+
   async function runMutation(mutation: () => Promise<void>) {
     setBusy(true);
+
     try {
       await mutation();
     } catch (error) {
@@ -106,12 +119,14 @@ export function useDocumentLibrary({
       setBusy(false);
     }
   }
+
   function mutateLibrary(mutation: () => Promise<unknown>) {
     return runMutation(async () => {
       await mutation();
       await refresh();
     });
   }
+
   function createFolder() {
     setAction({
       title: "新建文件夹",
@@ -123,21 +138,26 @@ export function useDocumentLibrary({
         }),
     });
   }
+
   const refresh = useCallback(async () => {
     const version = ++refreshVersion.current;
+
     try {
       const [data, directories] = await Promise.all([
         client.documents.list(),
         client.folders.list(),
       ]);
+
       if (version === refreshVersion.current) {
         setFolders(directories);
         setDocuments(data);
         reportError("");
       }
+
       return data;
     } catch (e) {
       if (version === refreshVersion.current) reportError(String(e));
+
       return null;
     } finally {
       if (version === refreshVersion.current) setLoading(false);
@@ -147,6 +167,7 @@ export function useDocumentLibrary({
   useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 5000);
+
     return () => window.clearInterval(timer);
   }, [refresh]);
 
@@ -157,6 +178,7 @@ export function useDocumentLibrary({
       openDocument(created.id);
     });
   }
+
   function deleteDocument(target: DocumentMeta) {
     void runMutation(async () => {
       await client.documents.delete(target.id);
@@ -165,9 +187,11 @@ export function useDocumentLibrary({
         openDocument(docs.find((entry) => entry.id !== target.id)?.id ?? "");
     });
   }
+
   function manageEntry(entry: Folder | DocumentMeta, command: EntryCommand) {
     if ("parentId" in entry) {
       manageFolder(entry, command);
+
       return;
     }
 

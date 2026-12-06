@@ -21,6 +21,7 @@ export interface EditorAdapter {
 
 export function applyTextChanges(text: string, changes: readonly TextChange[]): string {
   let previous = text.length + 1;
+
   for (const change of [...changes].sort((a, b) => b.rangeOffset - a.rangeOffset)) {
     const { rangeOffset: start, rangeLength: length } = change;
     if (
@@ -35,6 +36,7 @@ export function applyTextChanges(text: string, changes: readonly TextChange[]): 
     text = text.slice(0, start) + change.text + text.slice(start + length);
     previous = start;
   }
+
   return text;
 }
 
@@ -43,20 +45,24 @@ export function deltaToChanges(delta: Y.YTextEvent["delta"]): TextChange[] {
   const result: TextChange[] = [];
   let index = 0;
   let span: TextChange | undefined;
+
   const flush = () => {
     if (span) result.push(span);
     span = undefined;
   };
+
   for (const op of delta) {
     if (op.retain !== undefined) {
       flush();
       index += op.retain;
     } else {
       span ??= { rangeOffset: index, rangeLength: 0, text: "" };
+
       if (op.delete !== undefined) {
         span.rangeLength += op.delete;
         index += op.delete;
       }
+
       if (op.insert !== undefined) {
         if (typeof op.insert !== "string")
           throw new Error("Only plain Y.Text content is supported");
@@ -64,7 +70,9 @@ export function deltaToChanges(delta: Y.YTextEvent["delta"]): TextChange[] {
       }
     }
   }
+
   flush();
+
   return result;
 }
 
@@ -91,6 +99,7 @@ export class YEditorBinding {
   private readonly sharedChanged = () => {
     this.schedule();
   };
+
   private readonly shadowChanged = (update: Uint8Array, origin: unknown) => {
     if (origin === this.localOrigin) Y.applyUpdate(this.sharedDoc, update, this);
   };
@@ -111,10 +120,12 @@ export class YEditorBinding {
       this.remoteOrigin,
     );
     this.text = this.shadow.getText(textName);
+
     if (editor.snapshot().text !== this.text.toString()) {
       this.shadow.destroy();
       throw new Error("Editor snapshot does not match the initial Yjs state");
     }
+
     this.revision = editor.snapshot().version;
     this.undoManager = new Y.UndoManager(sharedText, {
       trackedOrigins: new Set([this]),
@@ -123,6 +134,7 @@ export class YEditorBinding {
     this.shadow.on("update", this.shadowChanged);
     this.unsubscribe = editor.onChange((event) => {
       if (this.disposed || this.failed) return;
+
       if (this.pending) this.pending.events.push(event);
       else {
         try {
@@ -141,20 +153,25 @@ export class YEditorBinding {
   get viewText() {
     return this.text;
   }
+
   get isFailed() {
     return this.failed;
   }
+
   get content() {
     return this.text.toString();
   }
+
   exportState() {
     return Y.encodeStateAsUpdate(this.shadow);
   }
+
   private fail(error: unknown) {
     if (this.disposed || this.failed) return;
     this.failed = true;
     this.onError(error instanceof Error ? error : new Error(String(error)));
   }
+
   private applyLocal(event: EditorChange) {
     if (event.version <= this.revision) return;
     if (applyTextChanges(this.content, event.changes) !== event.text)
@@ -169,6 +186,7 @@ export class YEditorBinding {
       }
     }, this.localOrigin);
   }
+
   private schedule() {
     this.requested = true;
     if (this.disposed || this.failed || this.running) return;
@@ -186,29 +204,34 @@ export class YEditorBinding {
         if (this.requested && !this.disposed && !this.failed) this.schedule();
       });
   }
+
   async flush() {
     this.schedule();
     await this.running;
     if (this.failed)
       throw new Error("Collaboration binding stopped; export the editor draft before reopening");
   }
+
   async undo() {
     await this.flush();
     this.undoManager.stopCapturing();
     this.undoManager.undo();
     await this.flush();
   }
+
   async redo() {
     await this.flush();
     this.undoManager.redo();
     await this.flush();
   }
+
   stopCapturing() {
     this.undoManager.stopCapturing();
   }
 
   private async drain() {
     let rejected = 0;
+
     while (!this.disposed && !this.failed) {
       const base = this.editor.snapshot();
       if (base.text !== this.content) throw new Error("Editor changed without a content event");
@@ -216,6 +239,7 @@ export class YEditorBinding {
       const candidate = new Y.Doc();
       let changes: TextChange[] = [];
       let target: string;
+
       try {
         Y.applyUpdate(candidate, Y.encodeStateAsUpdate(this.shadow));
         const text = candidate.getText(this.textName);
@@ -227,24 +251,32 @@ export class YEditorBinding {
       } finally {
         candidate.destroy();
       }
+
       if (!changes.length) {
         Y.applyUpdate(this.shadow, update, this.remoteOrigin);
+
         return;
       }
+
       const pending = { events: [] as EditorChange[] };
       this.pending = pending;
       let applied = false;
+
       try {
         applied = await this.editor.applyEdits(changes, base.version);
       } finally {
         this.pending = undefined;
       }
+
       if (this.disposed) return;
+
       if (applied) {
         const [remote, ...local] = pending.events;
+
         if (!remote || remote.version !== base.version + 1 || remote.text !== target) {
           throw new Error("Remote edit acknowledgement did not match the editor revision");
         }
+
         Y.applyUpdate(this.shadow, update, this.remoteOrigin);
         this.revision = remote.version;
         for (const event of local) this.applyLocal(event);
@@ -260,6 +292,7 @@ export class YEditorBinding {
       }
     }
   }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;

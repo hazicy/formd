@@ -33,6 +33,7 @@ function sessionFor(id: string) {
     client: "agent",
   });
   sessions.set(id, session);
+
   return session;
 }
 
@@ -53,6 +54,7 @@ server.registerTool(
   async ({ query }) => {
     const search = query?.trim().toLowerCase();
     const documents = await client.documents.list();
+
     return result({
       documents: search
         ? documents.filter((doc) => doc.title.toLowerCase().includes(search))
@@ -92,6 +94,7 @@ server.registerTool(
   },
   async ({ id, expected, replacement, preview_ms }) => {
     await sessionFor(id).edit(expected, replacement, preview_ms);
+
     return result({ id, applied: true });
   },
 );
@@ -105,6 +108,7 @@ server.registerTool(
   async ({ id }) => {
     sessions.get(id)?.close();
     sessions.delete(id);
+
     return result({ id, closed: true });
   },
 );
@@ -113,5 +117,6 @@ server.server.onclose = () => {
   for (const session of sessions.values()) session.close();
   sessions.clear();
 };
+
 await server.connect(new StdioServerTransport());
 process.stdin.once("end", () => void server.close());

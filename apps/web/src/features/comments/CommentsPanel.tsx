@@ -30,6 +30,7 @@ export function CommentsPanel({
     const update = () => setThreads(session.comments.list());
     const unsubscribe = session.comments.subscribe(update);
     update();
+
     return unsubscribe;
   }, [session]);
 
@@ -38,6 +39,7 @@ export function CommentsPanel({
     const selection = resolveSelection(session.text, anchor);
     if (!selection || selection.anchor === selection.head) return quote || "原文已移除或为空";
     const from = Math.min(selection.anchor, selection.head);
+
     return session.text
       .toString()
       .slice(from, Math.min(from + 180, Math.max(selection.anchor, selection.head)));
@@ -48,6 +50,7 @@ export function CommentsPanel({
     const form = event.currentTarget;
     const body = String(new FormData(form).get("body") ?? "");
     if (!editable || !body.trim()) return;
+
     try {
       send(body);
       form.reset();

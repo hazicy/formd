@@ -34,6 +34,7 @@ export async function createFormdServer(
         shareToken,
       });
       if (!role) return { status: 403 };
+
       return {
         status: 200,
         role,
@@ -58,5 +59,6 @@ export async function createFormdServer(
 
   let shutdownPromise: Promise<void> | undefined;
   const close = () => (shutdownPromise ??= shutdown());
+
   return { app, server, close };
 }

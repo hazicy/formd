@@ -55,6 +55,7 @@ export default function DocumentScreen() {
     if (!pending || deletedRef.current) return;
     void renameDocument(pending.id, pending.title);
   }
+
   const saveTitleRef = useRef(saveTitle);
   useEffect(() => {
     saveTitleRef.current = saveTitle;
@@ -70,6 +71,7 @@ export default function DocumentScreen() {
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") saveTitleRef.current();
     });
+
     return () => sub.remove();
   }, []);
 

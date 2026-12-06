@@ -12,6 +12,7 @@ import * as Y from "yjs";
 const root = resolve(import.meta.dirname, "../../..");
 const temp = mkdtempSync(join(tmpdir(), "formd-vscode-test-"));
 const webUrl = "http://127.0.0.1:5175";
+
 async function fixtureServer(content: string) {
   const store = createMemoryStore();
   const doc = new Y.Doc();
@@ -30,8 +31,10 @@ async function fixtureServer(content: string) {
   const instance = await createFormdServer(store, [webUrl]);
   await new Promise<void>((resolve) => instance.server.listen(0, "127.0.0.1", resolve));
   const port = (instance.server.address() as { port: number }).port;
+
   return { ...instance, url: `http://127.0.0.1:${port}` };
 }
+
 const server = await fixtureServer("First server");
 const secondServer = await fixtureServer("Second server");
 const apiUrl = server.url;
@@ -42,18 +45,22 @@ const web = spawn(process.execPath, [vitePath, "--host", "127.0.0.1", "--port", 
   env: { ...process.env, VITE_API_URL: apiUrl },
   stdio: "inherit",
 });
+
 try {
   const deadline = Date.now() + 20000;
+
   while (true) {
     try {
       if ((await fetch(webUrl)).ok) break;
     } catch {
       /* wait for Vite */
     }
+
     if (Date.now() > deadline || web.exitCode !== null)
       throw new Error("Test Vite server failed to start");
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+
   const debugSocket = createServer();
   await new Promise<void>((resolve) => debugSocket.listen(0, "127.0.0.1", resolve));
   const debugPort = (debugSocket.address() as { port: number }).port;

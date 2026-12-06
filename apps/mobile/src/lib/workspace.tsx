@@ -48,6 +48,7 @@ const WorkspaceContext = createContext<WorkspaceValue | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
   if (!value) throw new Error("useWorkspace must be used inside WorkspaceProvider");
+
   return value;
 }
 
@@ -90,6 +91,7 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
   const mounted = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
     };
@@ -113,14 +115,19 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
       .then(async (res) => {
         if (res.status === 401) {
           signOut();
+
           return;
         }
+
         if (!res.ok) return;
         const data = (await res.json()) as { user?: User } | null;
+
         if (!data?.user) {
           signOut();
+
           return;
         }
+
         if (mounted.current) setAuthUser(data.user);
       })
       .catch(() => {});
@@ -228,6 +235,7 @@ API: ${apiUrl}`,
       .catch(() => {
         // Non-fatal
       });
+
     return () => {
       cancelled = true;
     };
@@ -238,9 +246,11 @@ API: ${apiUrl}`,
       try {
         const created = await client.documents.create("未命名文档", "", folderId);
         if (mounted.current) setDocuments((prev) => [created, ...prev]);
+
         return created;
       } catch (error) {
         Alert.alert("创建失败", String(error));
+
         return null;
       }
     },
@@ -252,9 +262,11 @@ API: ${apiUrl}`,
       try {
         const created = await client.folders.create(name);
         if (mounted.current) setFolders((prev) => [...prev, created]);
+
         return created;
       } catch (error) {
         Alert.alert("创建文件夹失败", String(error));
+
         return null;
       }
     },
@@ -266,9 +278,11 @@ API: ${apiUrl}`,
       try {
         await client.folders.delete(id);
         void refresh();
+
         return true;
       } catch (error) {
         Alert.alert("删除失败", String(error));
+
         return false;
       }
     },
@@ -293,9 +307,11 @@ API: ${apiUrl}`,
       try {
         await client.documents.delete(id);
         if (mounted.current) setDocuments((prev) => prev.filter((entry) => entry.id !== id));
+
         return true;
       } catch (error) {
         Alert.alert("删除失败", String(error));
+
         return false;
       }
     },

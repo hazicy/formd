@@ -69,25 +69,31 @@ export function createMemoryStore(): AppStore {
 
     async deleteDocument(id) {
       records.delete(id);
+
       for (const [key, entry] of states) {
         if (entry.documentId === id) states.delete(key);
       }
+
       for (const [key, entry] of members) {
         if (entry.documentId === id) members.delete(key);
       }
+
       for (const [key, entry] of shareLinks) {
         if (entry.documentId === id) shareLinks.delete(key);
       }
+
       versions.delete(id);
     },
 
     async listUserDocumentStates(userId) {
       const result = new Map<string, UserDocumentState>();
+
       for (const entry of states.values()) {
         if (entry.userId === userId) {
           result.set(entry.documentId, toUserDocumentState(entry));
         }
       }
+
       return result;
     },
 
@@ -99,6 +105,7 @@ export function createMemoryStore(): AppStore {
       if (!records.has(documentId)) {
         throw new HttpError("文档不存在", 404);
       }
+
       const key = stateKey(userId, documentId);
       const existing = states.get(key);
       const now = new Date().toISOString();
@@ -117,6 +124,7 @@ export function createMemoryStore(): AppStore {
 
       if (nextPinnedAt === null && nextFavoritedAt === null) {
         states.delete(key);
+
         return toUserDocumentState(null);
       }
 
@@ -128,6 +136,7 @@ export function createMemoryStore(): AppStore {
         updatedAt: now,
       };
       states.set(key, next);
+
       return toUserDocumentState(next);
     },
 
@@ -140,6 +149,7 @@ export function createMemoryStore(): AppStore {
     async createFolder(folder) {
       validateFolder([...folders.values()], folder);
       folders.set(folder.id, folder);
+
       return folder;
     },
 
@@ -153,22 +163,27 @@ export function createMemoryStore(): AppStore {
       };
       validateFolder([...folders.values()], folder);
       folders.set(id, folder);
+
       return folder;
     },
 
     async deleteFolder(id, ownerId) {
       const { parentId, moved } = folderRemoval([...folders.values()], id, ownerId);
       for (const folder of moved) folders.set(folder.id, folder);
+
       for (const doc of records.values()) {
         if (doc.folderId === id) doc.folderId = parentId;
       }
+
       folders.delete(id);
+
       return parentId;
     },
 
     async findUserByEmail(email) {
       const normalized = email.trim().toLowerCase();
       const found = allUsers().find((u) => u.email.toLowerCase() === normalized);
+
       return found
         ? {
             id: found.id,
@@ -181,6 +196,7 @@ export function createMemoryStore(): AppStore {
 
     async findUserById(id) {
       const found = allUsers().find((u) => u.id === id);
+
       return found
         ? {
             id: found.id,
@@ -194,6 +210,7 @@ export function createMemoryStore(): AppStore {
     async listDocumentMembers(documentId) {
       const usersById = new Map(allUsers().map((u) => [u.id, u]));
       const list: DocumentMember[] = [];
+
       for (const entry of members.values()) {
         if (entry.documentId !== documentId) continue;
         const found = usersById.get(entry.userId);
@@ -209,14 +226,17 @@ export function createMemoryStore(): AppStore {
           updatedAt: entry.updatedAt,
         });
       }
+
       return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
 
     async listUserMemberships(userId) {
       const map = new Map<string, CollaboratorRole>();
+
       for (const entry of members.values()) {
         if (entry.userId === userId) map.set(entry.documentId, entry.role);
       }
+
       return map;
     },
 
@@ -240,6 +260,7 @@ export function createMemoryStore(): AppStore {
         updatedAt: now,
       };
       members.set(key, next);
+
       return {
         documentId: next.documentId,
         userId: next.userId,
@@ -265,15 +286,19 @@ export function createMemoryStore(): AppStore {
     async createShareLink(link) {
       if (!records.has(link.documentId)) throw new HttpError("文档不存在", 404);
       shareLinks.set(link.id, { ...link });
+
       return { ...link };
     },
 
     async revokeShareLink(documentId, linkId) {
       const existing = shareLinks.get(linkId);
+
       if (!existing || existing.documentId !== documentId || existing.revokedAt !== null) {
         return false;
       }
+
       shareLinks.set(linkId, { ...existing, revokedAt: new Date().toISOString() });
+
       return true;
     },
 
@@ -281,13 +306,16 @@ export function createMemoryStore(): AppStore {
       for (const link of shareLinks.values()) {
         if (link.token !== token || link.revokedAt !== null) continue;
         if (link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now()) return null;
+
         return { ...link };
       }
+
       return null;
     },
 
     async listDocumentVersions(documentId) {
       const list = versions.get(documentId) ?? [];
+
       return [...list]
         .sort((a, b) => b.versionNumber - a.versionNumber)
         .map(({ state: _state, ...meta }) => ({ ...meta }));
@@ -296,6 +324,7 @@ export function createMemoryStore(): AppStore {
     async getDocumentVersion(documentId, versionId) {
       const list = versions.get(documentId) ?? [];
       const found = list.find((v) => v.id === versionId);
+
       return found ? { ...found, state: new Uint8Array(found.state) } : null;
     },
 
@@ -321,6 +350,7 @@ export function createMemoryStore(): AppStore {
       list.push(stored);
       versions.set(version.documentId, list);
       const { state: _state, ...meta } = stored;
+
       return { ...meta };
     },
 
@@ -331,6 +361,7 @@ export function createMemoryStore(): AppStore {
         .filter((v) => v.source === "auto")
         .sort((a, b) => b.versionNumber - a.versionNumber);
       const dropIds = new Set(autoSorted.slice(keepCount).map((v) => v.id));
+
       if (dropIds.size > 0) {
         versions.set(
           documentId,

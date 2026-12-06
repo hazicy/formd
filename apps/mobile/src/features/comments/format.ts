@@ -9,6 +9,7 @@ export function formatRelativeTime(timestamp: number, now: number = Date.now()):
   if (diffHour < 24) return `${diffHour} 小时前`;
   const diffDay = Math.floor(diffHour / 24);
   if (diffDay < 7) return `${diffDay} 天前`;
+
   return new Date(timestamp).toLocaleDateString("zh-CN", {
     month: "short",
     day: "numeric",
@@ -17,11 +18,13 @@ export function formatRelativeTime(timestamp: number, now: number = Date.now()):
 
 export function collectRecentAuthors(threads: readonly CommentThread[], max = 3): string[] {
   const names: string[] = [];
+
   for (const thread of threads) {
     for (const msg of thread.messages) {
       if (!names.includes(msg.author)) names.push(msg.author);
       if (names.length >= max) return names;
     }
   }
+
   return names;
 }

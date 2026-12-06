@@ -22,6 +22,7 @@ export function tokenizeMentions(text: string): MentionToken[] {
  */
 export function extractMentionQuery(text: string): string | null {
   const match = /(?:^|\s)@([^\s@]*)$/.exec(text);
+
   return match ? match[1] : null;
 }
 
@@ -31,11 +32,13 @@ export function applyMentionSelection(text: string, name: string): string {
 
 export function insertMentionTrigger(text: string): string {
   const needsSpace = text.length > 0 && !/\s$/.test(text);
+
   return `${text}${needsSpace ? " " : ""}@`;
 }
 
 export function filterMentionCandidates(candidates: readonly string[], query: string): string[] {
   const lowered = query.toLowerCase();
   if (!lowered) return [...candidates];
+
   return candidates.filter((name) => name.toLowerCase().includes(lowered));
 }

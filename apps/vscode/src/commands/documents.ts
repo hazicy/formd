@@ -12,6 +12,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const selected = await choose(ctx, doc, target);
     if (selected) return openMeta(ctx, selected, target.baseUrl);
   });
+
   const createDocument = async (folder?: Folder) => {
     const target = client();
     const title = await vscode.window.showInputBox({
@@ -24,11 +25,14 @@ export function registerDocumentCommands(ctx: CommandContext) {
     if (title === undefined) return;
     const doc = await target.documents.create(title, undefined, folder?.id);
     await tree.refresh();
+
     return openMeta(ctx, doc, target.baseUrl);
   };
+
   register("formd.createDocument", () => createDocument());
   register<Folder>("formd.createDocumentInFolder", async (folder) => {
     if (!folder || !("parentId" in folder)) return;
+
     return createDocument(folder);
   });
   register("formd.moveDocument", async (doc) => {
@@ -57,6 +61,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
+
     if (
       (await vscode.window.showWarningMessage(
         vscode.l10n.t("Permanently delete “{0}”?", selected.title),
@@ -88,11 +93,13 @@ export function registerDocumentCommands(ctx: CommandContext) {
     if (!selected) return;
     const links = await target.shareLinks.list(selected.id);
     const base = getWebUrl().replace(/\/$/, "");
+
     type ShareItem = vscode.QuickPickItem & {
       action: "create" | "copy" | "revoke";
       id?: string;
       url?: string;
     };
+
     const items: ShareItem[] = [
       {
         label: `$(add) ${vscode.l10n.t("Create Read-Only Share Link")}`,
@@ -100,6 +107,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
       },
       ...links.flatMap<ShareItem>((link) => {
         const url = `${base}/shared/${link.token}`;
+
         return [
           {
             label: `$(link) ${vscode.l10n.t("Copy Share Link")}`,
@@ -120,6 +128,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
       title: vscode.l10n.t("Share “{0}”", selected.title),
     });
     if (!picked) return;
+
     if (picked.action === "create") {
       const created = await target.shareLinks.create(selected.id);
       const url = `${base}/shared/${created.token}`;

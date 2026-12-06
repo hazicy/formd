@@ -34,6 +34,7 @@ export default function RootLayout() {
         setUrl(defaultBackend);
         Alert.alert("无法读取服务器设置", "本次先使用默认服务器。");
       });
+
     return () => {
       cancelled = true;
     };

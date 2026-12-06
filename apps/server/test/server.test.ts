@@ -10,19 +10,24 @@ import { FormdApi, createFormdAuthClient, type DocumentSession } from "@formd/cl
 import { captureCommentAnchor, resolveSelection, toPresenceUser } from "@formd/shared";
 import { createFormdServer } from "../src/server";
 import { createMemoryStore } from "./memory-store";
+
 Object.defineProperty(globalThis, "WebSocket", {
   value: WebSocket,
   configurable: true,
 });
+
 async function until(predicate: () => boolean | Promise<boolean>, message: string) {
   const deadline = Date.now() + 10000;
+
   while (!(await predicate())) {
     if (Date.now() > deadline) throw new Error(message);
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
+
 async function listen(instance: Awaited<ReturnType<typeof createFormdServer>>, port = 0) {
   await new Promise<void>((resolve) => instance.server.listen(port, "127.0.0.1", resolve));
+
   return (instance.server.address() as { port: number }).port;
 }
 
@@ -39,6 +44,7 @@ async function createAuthedClient(baseUrl: string, email = "tester@example.com")
     name: "Tester",
   });
   assert.equal(res.error, null, res.error?.message);
+
   return new FormdApi(baseUrl, {
     token: token || res.data?.token || undefined,
     user: toPresenceUser(res.data.user, "web"),
@@ -48,6 +54,7 @@ async function createAuthedClient(baseUrl: string, email = "tester@example.com")
 test("deleting a folder preserves its docs and nested folders", async () => {
   const store = createMemoryStore();
   const instance = await createFormdServer(store);
+
   try {
     const client = await createAuthedClient(`http://127.0.0.1:${await listen(instance)}`);
     const parent = await client.folders.create("上级");
@@ -91,17 +98,22 @@ test("sync confirms only persisted updates and retries failed saves", async () =
   let blocked = false;
   let writes = 0;
   let fail = false;
+
   store.upsertDocument = async (doc) => {
     writes++;
     if (blocked) await gate;
+
     if (fail) {
       fail = false;
       throw new Error("Storage unavailable");
     }
+
     await upsert(doc);
   };
+
   const instance = await createFormdServer(store);
   let session: DocumentSession | undefined;
+
   try {
     const port = await listen(instance);
     const client = await createAuthedClient(`http://127.0.0.1:${port}`);
@@ -142,18 +154,22 @@ test("save batches acknowledge only the newest sequence per connection", async (
   });
   let writing = false;
   let block = false;
+
   store.upsertDocument = async (doc) => {
     if (block) {
       writing = true;
       await gate;
     }
+
     await upsert(doc);
   };
+
   const instance = await createFormdServer(store);
   const source = new Y.Doc();
   const text = source.getText("content");
   let socket: WebSocket | undefined;
   let observer: DocumentSession | undefined;
+
   try {
     const port = await listen(instance);
     const client = await createAuthedClient(`http://127.0.0.1:${port}`);
@@ -207,6 +223,7 @@ test("anchored comments and concurrent replies survive server restart", async ()
   const server = await createFormdServer(store);
   let restarted: typeof server | undefined;
   const sessions: DocumentSession[] = [];
+
   try {
     const port = await listen(server);
     const client = await createAuthedClient(`http://127.0.0.1:${port}`);
@@ -289,6 +306,7 @@ test("HTTP API handles preflight, malformed JSON, and oversized bodies", async (
   const store = createMemoryStore();
   const origin = "http://localhost:5173";
   const instance = await createFormdServer(store, [origin]);
+
   try {
     const port = await listen(instance);
     const client = await createAuthedClient(`http://127.0.0.1:${port}`);
@@ -337,6 +355,7 @@ test("HTTP API handles preflight, malformed JSON, and oversized bodies", async (
 test("WebSocket sync allows same-origin requests and blocks untrusted origins", async () => {
   const store = createMemoryStore();
   const instance = await createFormdServer(store, ["http://localhost:5173"]);
+
   try {
     const port = await listen(instance);
     const client = await createAuthedClient(`http://127.0.0.1:${port}`);
@@ -364,6 +383,7 @@ test(
     const store = createMemoryStore();
     let instance = await createFormdServer(store);
     const sessions: DocumentSession[] = [];
+
     try {
       const port = await listen(instance);
       const api = await createAuthedClient(`http://127.0.0.1:${port}`);
@@ -448,6 +468,7 @@ test("MCP edits the live document without overwriting human changes", async () =
   const client = await createAuthedClient(apiUrl);
   const mcp = new Client({ name: "test", version: "1" });
   let human: DocumentSession | undefined;
+
   try {
     const doc = await client.documents.create("Agent editing", "Old sentence.\nHuman draft.");
     human = client.connect(doc.id);
@@ -519,6 +540,7 @@ test("MCP edits the live document without overwriting human changes", async () =
       const agent = live.members.find((member) => member.user.client === "agent");
       const selection = agent && resolveSelection(live.text, agent.selection);
       const caret = "New sentence.".length;
+
       return selection?.anchor === caret && selection.head === caret;
     }, "Agent cursor did not collapse at the end of the replacement");
     await until(() => flashSeen, "Replacement event did not reach the editor");
@@ -538,6 +560,7 @@ test("MCP edits the live document without overwriting human changes", async () =
     await until(() => {
       const agent = live.members.find((member) => member.user.client === "agent");
       const range = agent && resolveSelection(live.text, agent.selection);
+
       return range?.anchor === 0 && range.head === "New sentence.".length;
     }, "Second excerpt was not previewed");
     live.replace("Human sentence.\nHuman draft, updated.");

@@ -21,6 +21,7 @@ export class DraftStore {
   restore(key: DocumentKey, doc: Y.Doc) {
     const directory = this.directory(key);
     let updates: Buffer[];
+
     try {
       updates = readdirSync(directory)
         .filter((file) => file.endsWith(".yjs"))
@@ -29,8 +30,10 @@ export class DraftStore {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
       throw error;
     }
+
     if (!updates.length) return false;
     Y.applyUpdate(doc, Y.mergeUpdates(updates));
+
     return true;
   }
 
@@ -43,6 +46,7 @@ export class DraftStore {
     });
     renameSync(path + ".tmp", path);
     const index = join(directory, "doc.json");
+
     if (filename && !existsSync(index)) {
       const temporary = join(directory, this.writer + ".json.tmp");
       writeFileSync(
@@ -58,11 +62,13 @@ export class DraftStore {
 
   list(server: string): { key: DocumentKey; filename: string }[] {
     if (!existsSync(this.root)) return [];
+
     return readdirSync(this.root, { withFileTypes: true }).flatMap((entry) => {
       if (!entry.isDirectory()) return [];
       const index = join(this.root, entry.name, "doc.json");
       if (!existsSync(index)) return [];
       const doc = JSON.parse(readFileSync(index, "utf8"));
+
       return doc.server === server && typeof doc.id === "string" && typeof doc.filename === "string"
         ? [{ key: { server, documentId: doc.id }, filename: doc.filename }]
         : [];
@@ -71,6 +77,7 @@ export class DraftStore {
 
   read(key: DocumentKey) {
     const doc = new Y.Doc();
+
     try {
       if (this.restore(key, doc)) return doc.getText("content").toString();
     } finally {
@@ -80,6 +87,7 @@ export class DraftStore {
 
   private directory(identity: DocumentKey) {
     const key = createHash("sha256").update(documentKeyString(identity)).digest("hex");
+
     return join(this.root, key);
   }
 }
@@ -103,6 +111,7 @@ export class SessionDraft {
     } catch (error) {
       this.report(error, "restore");
     }
+
     session.doc.on("update", this.schedule);
   }
 
@@ -116,13 +125,16 @@ export class SessionDraft {
     clearTimeout(this.timer);
     this.timer = undefined;
     if (!this.dirty) return;
+
     try {
       this.store.save(this.key, this.session.doc, this.filename);
     } catch (error) {
       if (!this.failed) this.report(error, "save");
       this.failed = true;
+
       return;
     }
+
     this.dirty = false;
     this.failed = false;
     const first = !this.available;

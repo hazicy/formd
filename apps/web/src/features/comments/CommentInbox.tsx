@@ -20,11 +20,14 @@ export function CommentInbox({
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
+
     async function refresh() {
       if (pending) return;
       pending = true;
+
       try {
         const result = await client.documents.commentInbox(controller.signal);
+
         if (!controller.signal.aborted) {
           setItems(result);
           setFailed(false);
@@ -35,8 +38,10 @@ export function CommentInbox({
         pending = false;
       }
     }
+
     void refresh();
     const timer = window.setInterval(() => void refresh(), 5000);
+
     return () => {
       controller.abort();
       window.clearInterval(timer);

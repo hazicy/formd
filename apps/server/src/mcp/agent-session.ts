@@ -22,15 +22,18 @@ export class AgentSession {
       this.socket.on("message", (raw) => {
         try {
           const message = JSON.parse(raw.toString());
+
           switch (message.type) {
             case "sync":
             case "update":
               Y.applyUpdate(this.doc, toByteArray(message.data));
+
               if (message.type === "sync") {
                 this.socket.send(JSON.stringify({ type: "presence", user, selection: null }));
                 clearTimeout(timer);
                 resolve();
               }
+
               break;
             case "replaceExcerpt.result":
               this.pending.get(message.requestId)?.(message.error);
@@ -72,6 +75,7 @@ export class AgentSession {
   async read() {
     await this.ready;
     if (!this.active) throw new Error("Document connection closed.");
+
     return this.doc.getText("content").toString();
   }
 
@@ -100,6 +104,7 @@ export class AgentSession {
         if (error) reject(new Error(error));
         else resolve();
       };
+
       const timer = setTimeout(
         () => finish("Edit confirmation timed out. Read the latest document before retrying."),
         5000,
@@ -109,6 +114,7 @@ export class AgentSession {
         if (error) finish(error.message);
       });
     });
+
     return requestId;
   }
 

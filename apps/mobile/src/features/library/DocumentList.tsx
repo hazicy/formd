@@ -12,12 +12,14 @@ export function formatUpdatedAt(iso: string) {
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
+
   if (sameDay) {
     return `今天 ${date.toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     })}`;
   }
+
   return date.toLocaleDateString([], {
     month: "short",
     day: "numeric",
@@ -112,9 +114,11 @@ export function DocumentList({
 
 export function buildFolderNameMap(folders: readonly Folder[]) {
   const map = new Map<string, string>();
+
   for (const folder of folders) {
     map.set(folder.id, folder.name);
   }
+
   return map;
 }
 

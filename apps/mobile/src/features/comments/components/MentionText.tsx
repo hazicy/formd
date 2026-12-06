@@ -4,6 +4,7 @@ import { tokenizeMentions } from "../mentions";
 
 export function MentionText({ text, numberOfLines }: { text: string; numberOfLines?: number }) {
   const tokens = tokenizeMentions(text);
+
   return (
     <Text style={styles.body} numberOfLines={numberOfLines}>
       {tokens.map((token, idx) =>

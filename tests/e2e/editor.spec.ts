@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+
 test("edit with live Markdown, collaborate, export and delete a document", async ({
   page,
   context,
@@ -273,6 +274,7 @@ test("comments follow text edits, reload, and resolve across clients", async ({
       },
     })
   ).json();
+
   try {
     await page.goto(`/#${doc.id}`);
     const editor = page.getByRole("textbox", { name: "Markdown 编辑器" });

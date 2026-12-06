@@ -44,6 +44,7 @@ const presence = StateField.define<DecorationSet>({
     for (const effect of transaction.effects) {
       if (effect.is(setPresence)) return effect.value;
     }
+
     return value.map(transaction.changes);
   },
   provide: (field) => EditorView.decorations.from(field),
@@ -78,6 +79,7 @@ class RemoteCaret extends WidgetType {
     label.className = styles.label;
     label.style.backgroundColor = this.member.user.color;
     label.textContent = this.member.user.name;
+
     return caret;
   }
 }
@@ -96,6 +98,7 @@ function insert(view: EditorView, before: string, after: string) {
     userEvent: "input",
   });
   view.focus();
+
   return true;
 }
 
@@ -117,6 +120,7 @@ function selectionToolbar(onComment: (view: EditorView) => boolean) {
     dom.setAttribute("role", "group");
     dom.setAttribute("aria-label", "选区操作");
     dom.addEventListener("mousedown", (event) => event.preventDefault());
+
     const addButton = (text: string, label: string, run: () => void) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -126,14 +130,19 @@ function selectionToolbar(onComment: (view: EditorView) => boolean) {
       button.addEventListener("click", run);
       dom.append(button);
     };
+
     for (const [text, label, before, after] of selectionActions) {
       addButton(text, label, () => insert(view, before, after));
     }
+
     addButton("评论", "添加评论", () => onComment(view));
+
     return { dom };
   }
+
   return showTooltip.compute(["selection", EditorState.readOnly], (state) => {
     const { from, to, empty } = state.selection.main;
+
     return state.readOnly || empty ? null : { pos: from, end: to, above: true, create };
   });
 }
@@ -182,11 +191,13 @@ export const MarkdownEditor = forwardRef<
     const flashes = new Map<string, ExcerptReplaced>();
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
+
     const refreshPresence = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         const ranges: Range<Decoration>[] = [];
+
         for (const member of session.members) {
           if (member.id === session.connectionId) continue;
           const selection = resolveSelection(session.text, member.selection);
@@ -195,6 +206,7 @@ export const MarkdownEditor = forwardRef<
           const highlight = (flash && resolveSelection(session.text, flash.range)) || selection;
           const from = Math.min(highlight.anchor, highlight.head);
           const to = Math.max(highlight.anchor, highlight.head);
+
           if (from < to) {
             ranges.push(
               Decoration.mark({
@@ -205,6 +217,7 @@ export const MarkdownEditor = forwardRef<
               }).range(from, to),
             );
           }
+
           ranges.push(
             Decoration.widget({
               widget: new RemoteCaret(member, view.state.doc.lineAt(selection.head).number),
@@ -212,11 +225,13 @@ export const MarkdownEditor = forwardRef<
             }).range(selection.head),
           );
         }
+
         view.dispatch({
           effects: setPresence.of(Decoration.set(ranges, true)),
         });
       });
     };
+
     function addComment(view: EditorView) {
       if (view.state.readOnly) return false;
       const { from, to, empty } = view.state.selection.main;
@@ -228,8 +243,10 @@ export const MarkdownEditor = forwardRef<
       );
       if (!anchor) return false;
       onComment(anchor);
+
       return true;
     }
+
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
@@ -260,12 +277,14 @@ export const MarkdownEditor = forwardRef<
                 });
               }, origin);
             }
+
             if (update.docChanged || update.selectionSet || update.focusChanged) {
               const { anchor, head } = update.state.selection.main;
               session.setSelection(
                 update.view.hasFocus ? captureSelection(session.text, anchor, head) : null,
               );
             }
+
             if (update.docChanged) {
               const { length, lines } = update.state.doc;
               onDocumentSizeChange({ length, lines });
@@ -278,16 +297,20 @@ export const MarkdownEditor = forwardRef<
     editor.current = view;
     const { length, lines } = view.state.doc;
     onDocumentSizeChange({ length, lines });
+
     const sync: Parameters<typeof session.text.observe>[0] = (event, transaction) => {
       if (transaction.origin === origin) return;
       const changes: ChangeSpec[] = [];
       let offset = 0;
+
       for (const part of event.delta) {
         if (part.retain) offset += part.retain;
+
         if (part.delete) {
           changes.push({ from: offset, to: offset + part.delete });
           offset += part.delete;
         }
+
         if (typeof part.insert === "string") {
           changes.push({
             from: offset,
@@ -295,11 +318,13 @@ export const MarkdownEditor = forwardRef<
           });
         }
       }
+
       view.dispatch({
         changes,
         annotations: [fromSession.of(true), Transaction.addToHistory.of(false)],
       });
     };
+
     session.text.observe(sync);
     const unsubscribe = session.subscribePresence(refreshPresence);
     const unsubscribeExcerpts = session.subscribeExcerptReplaced((event) => {
@@ -317,6 +342,7 @@ export const MarkdownEditor = forwardRef<
       refreshPresence();
     });
     refreshPresence();
+
     return () => {
       session.text.unobserve(sync);
       unsubscribe();

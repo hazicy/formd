@@ -36,9 +36,11 @@ export interface PresenceIdentity {
 
 function hashColor(seed: string): string {
   let hash = 0;
+
   for (let i = 0; i < seed.length; i++) {
     hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   }
+
   return PRESENCE_COLORS[hash % PRESENCE_COLORS.length];
 }
 
@@ -57,6 +59,7 @@ export function toPresenceUser(
       : user.avatarColor && /^#[0-9a-fA-F]{6}$/.test(user.avatarColor)
         ? user.avatarColor
         : hashColor(user.id);
+
   return {
     id: user.id,
     name,
@@ -64,6 +67,7 @@ export function toPresenceUser(
     client,
   };
 }
+
 export function createGuestUser(
   client: PresenceUser["client"] = "unknown",
   seed = Math.floor(Math.random() * 0xffffff),
@@ -75,9 +79,11 @@ export function createGuestUser(
     client,
   };
 }
+
 export function validPresenceUser(value: unknown): value is PresenceUser {
   if (!value || typeof value !== "object") return false;
   const user = value as Record<string, unknown>;
+
   return (
     typeof user.id === "string" &&
     user.id.trim().length > 0 &&
@@ -90,10 +96,12 @@ export function validPresenceUser(value: unknown): value is PresenceUser {
     ["web", "vscode", "mobile", "agent", "unknown"].includes(String(user.client))
   );
 }
+
 export function validRelativeSelection(value: unknown): value is RelativeSelection | null {
   if (value === null) return true;
   if (!value || typeof value !== "object") return false;
   const selection = value as Record<string, unknown>;
+
   return ["anchor", "head"].every(
     (key) =>
       typeof selection[key] === "string" &&

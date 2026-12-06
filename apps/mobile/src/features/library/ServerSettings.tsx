@@ -26,16 +26,19 @@ export function ServerSettings({ open = true, onClose }: { open?: boolean; onClo
     if (pending.current) return;
 
     let next: string;
+
     try {
       next = draft.trim() === defaultBackend ? defaultBackend : normalizeBackend(draft);
     } catch (err) {
       setError((err as Error).message);
+
       return;
     }
 
     pending.current = true;
     setSaving(true);
     setError("");
+
     try {
       await save(next);
       onClose();

@@ -1,8 +1,27 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["@stylistic/eslint-plugin"],
   "categories": {
     "correctness": "warn"
+  },
+  "rules": {
+    "import/newline-after-import": "warn",
+    "@stylistic/lines-between-class-members": [
+      "warn",
+      "always",
+      { "exceptAfterSingleLine": true }
+    ],
+    "@stylistic/padding-line-between-statements": [
+      "warn",
+      { "blankLine": "always", "prev": "directive", "next": "*" },
+      { "blankLine": "any", "prev": "directive", "next": "directive" },
+      { "blankLine": "always", "prev": "*", "next": "return" },
+      { "blankLine": "always", "prev": "*", "next": ["function", "class", "interface", "type"] },
+      { "blankLine": "always", "prev": ["function", "class", "interface", "type"], "next": "*" },
+      { "blankLine": "always", "prev": "multiline-block-like", "next": "*" },
+      { "blankLine": "always", "prev": "*", "next": "multiline-block-like" }
+    ]
   },
   "ignorePatterns": ["dist/**", ".expo/**", "test-results/**", "playwright-report/**", ".tmp/**"]
 }

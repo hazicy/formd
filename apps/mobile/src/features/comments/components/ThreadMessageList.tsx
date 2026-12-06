@@ -42,6 +42,7 @@ export function ThreadMessageList({
       >
         {thread.messages.map((msg, idx) => {
           const isEditingThis = editing?.threadId === thread.id && editing.message === msg;
+
           return (
             <CommentMessageRow
               key={`${msg.createdAt}-${idx}`}

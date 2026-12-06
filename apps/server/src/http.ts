@@ -25,6 +25,7 @@ function parseBooleanQuery(value: string | undefined): boolean | undefined {
   if (value === undefined) return undefined;
   if (value === "true" || value === "1") return true;
   if (value === "false" || value === "0") return false;
+
   return undefined;
 }
 
@@ -61,8 +62,10 @@ export function createHttpApp(
   const parseJsonBody = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
     let body: Record<string, unknown> = {};
     const contentType = c.req.header("content-type")?.split(";")[0].trim();
+
     if (contentType?.toLowerCase() === "application/json") {
       const raw = await c.req.text();
+
       if (raw) {
         try {
           const parsed: unknown = JSON.parse(raw);
@@ -74,6 +77,7 @@ export function createHttpApp(
         }
       }
     }
+
     c.set("jsonBody", body);
     await next();
   });
@@ -93,6 +97,7 @@ export function createHttpApp(
     if (!token || token.length > 128) return c.json({ error: "分享链接无效或已过期" }, 404);
     const shared = await documents.getSharedDocument(token);
     if (!shared) return c.json({ error: "分享链接无效或已过期" }, 404);
+
     return c.json(shared);
   });
 
@@ -106,6 +111,7 @@ export function createHttpApp(
 
   app.post("/api/folders", requireAuth, limitJsonBody, parseJsonBody, async (c) => {
     const { name, parentId = null } = c.get("jsonBody");
+
     if (
       typeof name !== "string" ||
       !name.trim() ||
@@ -114,7 +120,9 @@ export function createHttpApp(
     ) {
       return c.json({ error: "无效的文件夹名称或父目录" }, 400);
     }
+
     const now = new Date().toISOString();
+
     return c.json(
       await store.createFolder({
         id: randomUUID(),
@@ -132,6 +140,7 @@ export function createHttpApp(
     const id = c.req.param("id");
     const { name, parentId } = c.get("jsonBody");
     if (!isFolderId(id)) return c.json({ error: "文件夹不存在" }, 404);
+
     if (
       (name === undefined && parentId === undefined) ||
       (name !== undefined &&
@@ -140,6 +149,7 @@ export function createHttpApp(
     ) {
       return c.json({ error: "无效的文件夹名称或父目录" }, 400);
     }
+
     return c.json(
       await store.updateFolder(id, c.get("user").id, {
         ...(name === undefined ? {} : { name: name.trim() }),
@@ -152,6 +162,7 @@ export function createHttpApp(
     const id = c.req.param("id");
     if (!isFolderId(id)) return c.json({ error: "文件夹不存在" }, 404);
     const parentId = await documents.deleteFolder(id, c.get("user").id);
+
     return c.json({ ok: true, parentId });
   });
 
@@ -159,6 +170,7 @@ export function createHttpApp(
   app.get("/api/comment-inbox", requireAuth, async (c) => {
     const user = c.get("user");
     const entries = await documents.entriesForUser(user.id);
+
     return c.json(buildCommentInbox(user.name, entries));
   });
 
@@ -168,6 +180,7 @@ export function createHttpApp(
     const favorited = parseBooleanQuery(c.req.query("favorited"));
     const rawScope = c.req.query("scope");
     let scope: "all" | "owned" | "shared" | undefined;
+
     if (rawScope !== undefined) {
       if (rawScope === "all" || rawScope === "owned" || rawScope === "shared") {
         scope = rawScope;
@@ -175,8 +188,10 @@ export function createHttpApp(
         return c.json({ error: "无效的范围参数" }, 400);
       }
     }
+
     const rawFolderId = c.req.query("folderId");
     let folderId: string | null | undefined = undefined;
+
     if (rawFolderId !== undefined) {
       if (rawFolderId === "root" || rawFolderId === "") {
         folderId = null;
@@ -186,11 +201,13 @@ export function createHttpApp(
         return c.json({ error: "无效的目录参数" }, 400);
       }
     }
+
     return c.json(await documents.list(c.get("user").id, { pinned, favorited, folderId, scope }));
   });
 
   app.post("/api/documents", requireAuth, limitJsonBody, parseJsonBody, async (c) => {
     const { title = "未命名文档", content = "", folderId = null } = c.get("jsonBody");
+
     if (
       typeof title !== "string" ||
       typeof content !== "string" ||
@@ -199,14 +216,17 @@ export function createHttpApp(
     ) {
       return c.json({ error: "标题或正文格式错误，正文最多 100 万字符" }, 400);
     }
+
     return c.json(await documents.create(c.get("user").id, title, content, folderId), 201);
   });
 
   const requireDocument = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
     const id = c.req.param("id");
+
     if (!id || !isDocumentId(id) || !documents.has(id)) {
       return c.json({ error: "文档不存在" }, 404);
     }
+
     await next();
   });
 
@@ -215,6 +235,7 @@ export function createHttpApp(
 
   app.patch("/api/documents/:id", limitJsonBody, parseJsonBody, async (c) => {
     const { title, folderId } = c.get("jsonBody");
+
     if (
       (title === undefined && folderId === undefined) ||
       (title !== undefined && typeof title !== "string") ||
@@ -222,15 +243,18 @@ export function createHttpApp(
     ) {
       return c.json({ error: "无效的标题或目录" }, 400);
     }
+
     const meta = await documents.update(c.req.param("id"), c.get("user").id, {
       ...(title === undefined ? {} : { title }),
       ...(folderId === undefined ? {} : { folderId }),
     });
+
     return meta ? c.json(meta) : c.json({ error: "文档不存在" }, 404);
   });
 
   app.patch("/api/documents/:id/state", limitJsonBody, parseJsonBody, async (c) => {
     const { pinned, favorited } = c.get("jsonBody");
+
     if (
       (pinned === undefined && favorited === undefined) ||
       (pinned !== undefined && typeof pinned !== "boolean") ||
@@ -238,10 +262,12 @@ export function createHttpApp(
     ) {
       return c.json({ error: "请提供有效的 pinned 或 favorited 布尔值" }, 400);
     }
+
     const meta = await documents.setUserState(c.get("user").id, c.req.param("id"), {
       pinned,
       favorited,
     });
+
     return meta ? c.json(meta) : c.json({ error: "文档不存在" }, 404);
   });
 
@@ -251,11 +277,13 @@ export function createHttpApp(
     if (!role) return c.json({ error: "无权访问此文档" }, 403);
     const ydoc = documents.getYDoc(id);
     if (!ydoc) return c.json({ error: "文档不存在" }, 404);
+
     return c.json({ content: ydoc.getText("content").toString(), role });
   });
 
   app.delete("/api/documents/:id", async (c) => {
     const deleted = await documents.remove(c.req.param("id"), c.get("user").id);
+
     return deleted ? c.json({ ok: true }) : c.json({ error: "文档不存在" }, 404);
   });
 
@@ -266,23 +294,28 @@ export function createHttpApp(
 
   app.post("/api/documents/:id/members", limitJsonBody, parseJsonBody, async (c) => {
     const { email, role } = c.get("jsonBody");
+
     if (typeof email !== "string" || !email.trim() || !isCollaboratorRole(role)) {
       return c.json({ error: "请提供有效的邮箱与协作者角色" }, 400);
     }
+
     const member = await documents.addMember(
       c.req.param("id"),
       c.get("user").id,
       email.trim(),
       role,
     );
+
     return c.json(member, 201);
   });
 
   app.patch("/api/documents/:id/members/:userId", limitJsonBody, parseJsonBody, async (c) => {
     const { role } = c.get("jsonBody");
+
     if (!isCollaboratorRole(role)) {
       return c.json({ error: "请提供有效的协作者角色" }, 400);
     }
+
     const documentId = c.req.param("id");
     const targetUserId = c.req.param("userId");
     const member = await documents.updateMemberRole(
@@ -292,6 +325,7 @@ export function createHttpApp(
       role,
     );
     collaboration?.disconnectUser(documentId, targetUserId);
+
     return c.json(member);
   });
 
@@ -301,6 +335,7 @@ export function createHttpApp(
     const removed = await documents.removeMember(documentId, c.get("user").id, targetUserId);
     if (!removed) return c.json({ error: "协作者不存在" }, 404);
     collaboration?.disconnectUser(documentId, targetUserId);
+
     return c.json({ ok: true });
   });
 
@@ -311,13 +346,16 @@ export function createHttpApp(
 
   app.post("/api/documents/:id/share-links", limitJsonBody, parseJsonBody, async (c) => {
     const { expiresAt = null } = c.get("jsonBody");
+
     if (
       expiresAt !== null &&
       (typeof expiresAt !== "string" || Number.isNaN(Date.parse(expiresAt)))
     ) {
       return c.json({ error: "无效的过期时间" }, 400);
     }
+
     const link = await documents.createShareLink(c.req.param("id"), c.get("user").id, expiresAt);
+
     return c.json(link, 201);
   });
 
@@ -330,6 +368,7 @@ export function createHttpApp(
     );
     if (!revoked) return c.json({ error: "分享链接不存在" }, 404);
     if (token) collaboration?.disconnectShareToken(documentId, token);
+
     return c.json({ ok: true });
   });
 
@@ -340,14 +379,17 @@ export function createHttpApp(
 
   app.post("/api/documents/:id/versions", limitJsonBody, parseJsonBody, async (c) => {
     const { label = null } = c.get("jsonBody");
+
     if (label !== null && (typeof label !== "string" || label.trim().length > MAX_TITLE_LENGTH)) {
       return c.json({ error: "无效的版本备注" }, 400);
     }
+
     const version = await documents.createVersion(
       c.req.param("id"),
       c.get("user").id,
       label ? label.trim() : null,
     );
+
     return c.json(version, 201);
   });
 
@@ -357,6 +399,7 @@ export function createHttpApp(
       c.req.param("versionId"),
       c.get("user").id,
     );
+
     return version ? c.json(version) : c.json({ error: "版本不存在" }, 404);
   });
 
@@ -366,12 +409,14 @@ export function createHttpApp(
       c.req.param("versionId"),
       c.get("user").id,
     );
+
     return restored ? c.json({ ok: true, ...restored }) : c.json({ error: "版本不存在" }, 404);
   });
 
   app.onError((error, c) => {
     if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
     console.error(error);
+
     return c.json({ error: "服务器请求失败" }, 500);
   });
 

@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as Y from "yjs";
 import { YEditorBinding, type EditorAdapter, type EditorChange } from "./binding";
+
 export * from "./binding";
 
 export class VscodeBinding extends YEditorBinding {
@@ -23,6 +24,7 @@ export class VscodeBinding extends YEditorBinding {
           };
           listener(change);
         });
+
         return () => subscription.dispose();
       },
       async applyEdits(changes, version) {
@@ -38,6 +40,7 @@ export class VscodeBinding extends YEditorBinding {
         );
         const edit = new vscode.WorkspaceEdit();
         edit.set(document.uri, edits);
+
         // VS Code captures the current TextDocument version when serializing this
         // WorkspaceEdit and rejects it if the main-thread document advanced.
         return vscode.workspace.applyEdit(edit);

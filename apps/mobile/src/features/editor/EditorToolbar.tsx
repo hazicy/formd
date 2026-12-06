@@ -23,6 +23,7 @@ function HeadingIcon({ active, level }: { active: boolean; level: number }) {
   if (!active) return <Heading size={ICON_SIZE} color={color} strokeWidth={2} />;
   if (level === 1) return <Heading1 size={ICON_SIZE} color={color} strokeWidth={2.2} />;
   if (level === 2) return <Heading2 size={ICON_SIZE} color={color} strokeWidth={2.2} />;
+
   return <Heading3 size={ICON_SIZE} color={color} strokeWidth={2.2} />;
 }
 

@@ -39,10 +39,13 @@ export function registerVersionCommands(ctx: CommandContext) {
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
     const versions = await target.versions.list(selected.id);
+
     if (!versions.length) {
       void vscode.window.showInformationMessage(vscode.l10n.t("No version history yet."));
+
       return;
     }
+
     const picked = await vscode.window.showQuickPick(
       versions.map((v) => ({
         label: `v${v.versionNumber}${v.label ? ` — ${v.label}` : ""}`,
@@ -71,6 +74,7 @@ export function registerVersionCommands(ctx: CommandContext) {
       vscode.l10n.t("Comparing v{0} with current document.", detail.versionNumber),
       restoreLabel,
     );
+
     if (choice === restoreLabel) {
       await target.versions.restore(selected.id, detail.id);
       void vscode.window.showInformationMessage(

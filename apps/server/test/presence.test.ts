@@ -5,21 +5,27 @@ import { FormdApi, createFormdAuthClient, type DocumentSession } from "@formd/cl
 import { captureSelection, resolveSelection } from "@formd/shared";
 import { createFormdServer } from "../src/server";
 import { createMemoryStore } from "./memory-store";
+
 Object.defineProperty(globalThis, "WebSocket", {
   value: WebSocket,
   configurable: true,
 });
+
 async function until(predicate: () => boolean) {
   const end = Date.now() + 10000;
+
   while (!predicate()) {
     if (Date.now() > end) throw new Error("Presence timed out");
     await new Promise((r) => setTimeout(r, 20));
   }
 }
+
 async function listen(instance: Awaited<ReturnType<typeof createFormdServer>>, port = 0) {
   await new Promise<void>((resolve) => instance.server.listen(port, "127.0.0.1", resolve));
+
   return (instance.server.address() as { port: number }).port;
 }
+
 test(
   "presence is document-scoped, uses stable relative cursors and removes disconnected/reconnected peers",
   { timeout: 30000 },
@@ -27,6 +33,7 @@ test(
     const store = createMemoryStore();
     let instance = await createFormdServer(store);
     const sessions: DocumentSession[] = [];
+
     try {
       const port = await listen(instance);
       const baseUrl = `http://127.0.0.1:${port}`;

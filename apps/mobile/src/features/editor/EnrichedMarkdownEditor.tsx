@@ -50,6 +50,7 @@ export function EnrichedMarkdownEditor({
 }) {
   const contextMenuItems = useMemo<ContextMenuItem[] | undefined>(() => {
     if (!editable || !onCommentSelection) return undefined;
+
     return [
       {
         text: "评论",

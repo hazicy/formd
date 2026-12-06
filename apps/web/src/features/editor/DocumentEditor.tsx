@@ -66,6 +66,7 @@ export function DocumentEditor({
   } = editor;
   const [shareOpen, setShareOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
+
   function toggleComments() {
     if (commentsOpen) closeComments();
     else {
@@ -73,13 +74,16 @@ export function DocumentEditor({
       setCommentDraft(null);
     }
   }
+
   function toggleVersions() {
     setVersionsOpen((open) => {
       const next = !open;
       if (next && commentsOpen) closeComments();
+
       return next;
     });
   }
+
   function openShareDialog() {
     setShareOpen(true);
   }

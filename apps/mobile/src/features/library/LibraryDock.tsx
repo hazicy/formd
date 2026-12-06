@@ -111,6 +111,7 @@ export function useCreateFolderDialog(): {
     setCreatingFolder(true);
     const created: Folder | null = await createFolder(trimmed);
     setCreatingFolder(false);
+
     if (created) {
       setNewFolderName("");
       setShowCreateFolder(false);

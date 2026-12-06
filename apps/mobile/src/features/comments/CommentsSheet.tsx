@@ -68,6 +68,7 @@ export function CommentsSheet({
       setDetailThreadId(initialDetailThreadId);
       setReplyDraft("");
     }
+
     prevVisibleRef.current = visible;
   }, [initialDetailThreadId, visible]);
 
@@ -82,6 +83,7 @@ export function CommentsSheet({
   const activeThreadTab: TabKind = useMemo(() => {
     if (!activeThreadId) return "open";
     const target = threads.find((t) => t.id === activeThreadId);
+
     return target?.resolved ? "resolved" : "open";
   }, [activeThreadId, threads]);
 
@@ -93,6 +95,7 @@ export function CommentsSheet({
     if (!activeThreadId) return base;
     const activeIndex = base.findIndex((t) => t.id === activeThreadId);
     if (activeIndex <= 0) return base;
+
     return [base[activeIndex], ...base.slice(0, activeIndex), ...base.slice(activeIndex + 1)];
   }, [activeThreadId, openThreads, resolvedThreads, tab]);
 
@@ -110,6 +113,7 @@ export function CommentsSheet({
   function submitReply(threadId: string) {
     const trimmed = replyDraft.trim();
     if (!trimmed) return;
+
     try {
       onReply(threadId, trimmed);
       setReplyDraft("");
@@ -301,6 +305,7 @@ export function CommentsSheet({
           ) : (
             visibleThreads.map((thread) => {
               const root = thread.messages[0];
+
               return (
                 <ThreadSummaryCard
                   key={thread.id}

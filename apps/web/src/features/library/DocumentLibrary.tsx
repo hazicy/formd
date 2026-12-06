@@ -48,6 +48,7 @@ function DocumentFilters({
     <div className={styles["view-filters"]} role="group" aria-label="文档筛选">
       {(Object.keys(documentViews) as DocumentView[]).map((key) => {
         const { icon: Icon, label } = documentViews[key];
+
         return (
           <Button key={key} aria-pressed={view === key} onClick={() => onChange(key)}>
             <Icon size={14} />

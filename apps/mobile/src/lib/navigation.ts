@@ -18,6 +18,7 @@ export type LibraryTab = "home" | "all" | "recent";
  */
 export function switchLibraryTab(current: LibraryTab | null, next: LibraryTab) {
   if (current === next) return;
+
   if (next === "home") {
     router.dismissTo("/");
   } else if (current === "home" || current === null) {

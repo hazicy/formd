@@ -27,6 +27,7 @@ export function createCollaboration() {
   const presence = new Map<WebSocket, PresenceMember>();
   const connectionAuth = new Map<WebSocket, ConnectionAuth>();
   const alive = new WeakMap<WebSocket, boolean>();
+
   function broadcastPresence(id: string) {
     const room = peers.get(id);
     if (!room) return;
@@ -36,6 +37,7 @@ export function createCollaboration() {
     });
     for (const peer of room) if (peer.readyState === WebSocket.OPEN) peer.send(message);
   }
+
   const wss = new WebSocketServer({
     noServer: true,
     maxPayload: 4 * 1024 * 1024,
@@ -46,11 +48,13 @@ export function createCollaboration() {
         ws.terminate();
         continue;
       }
+
       alive.set(ws, false);
       ws.ping();
     }
   }, 15000);
   heartbeat.unref();
+
   function bind(
     server: Server,
     getYDoc: (id: string) => Y.Doc | undefined,
@@ -67,25 +71,35 @@ export function createCollaboration() {
       const host = req.headers.host;
       const isSameOrigin =
         Boolean(host) && (origin === `http://${host}` || origin === `https://${host}`);
+
       if (origin && !isSameOrigin && !allowedOrigins.includes(origin)) {
         socket.destroy();
+
         return;
       }
+
       const url = new URL(req.url || "/", "http://localhost");
       const id = url.pathname.match(/^\/sync\/([a-zA-Z0-9_-]+)$/)?.[1];
+
       if (!id) {
         socket.destroy();
+
         return;
       }
+
       const headers = new Headers();
+
       for (const [key, value] of Object.entries(req.headers)) {
         if (typeof value === "string") headers.set(key, value);
         else if (Array.isArray(value)) headers.set(key, value.join(", "));
       }
+
       const queryToken = url.searchParams.get("token")?.trim();
+
       if (queryToken && !headers.has("authorization")) {
         headers.set("authorization", `Bearer ${queryToken}`);
       }
+
       const shareToken = url.searchParams.get("shareToken")?.trim() || undefined;
       void authenticateRequest(id, headers, shareToken)
         .then((authResult) => {
@@ -98,15 +112,20 @@ export function createCollaboration() {
                   : "404 Not Found";
             socket.write(`HTTP/1.1 ${statusText}\r\n\r\n`);
             socket.destroy();
+
             return;
           }
+
           wss.handleUpgrade(req, socket, head, (ws) => {
             const ydoc = getYDoc(id);
+
             if (!ydoc) {
               ws.send(JSON.stringify({ type: "deleted" }));
               ws.close();
+
               return;
             }
+
             const room = peers.get(id) || new Set<WebSocket>();
             peers.set(id, room);
             room.add(ws);
@@ -130,6 +149,7 @@ export function createCollaboration() {
             ws.on("message", (raw) => {
               try {
                 const message = JSON.parse(raw.toString());
+
                 if (message.type === "presence") {
                   if (
                     raw.toString().length > 4096 ||
@@ -146,8 +166,10 @@ export function createCollaboration() {
                     selection: message.selection,
                   });
                   broadcastPresence(id);
+
                   return;
                 }
+
                 if (isExcerptMessage(message.type)) {
                   if (connectionAuth.get(ws)?.role === "viewer") {
                     ws.send(
@@ -157,8 +179,10 @@ export function createCollaboration() {
                         message: "当前为只读权限，无法修改文档",
                       }),
                     );
+
                     return;
                   }
+
                   handleExcerptMessage(message, {
                     ydoc,
                     member: presence.get(ws),
@@ -170,10 +194,13 @@ export function createCollaboration() {
                     },
                     send: (payload) => ws.send(JSON.stringify(payload)),
                   });
+
                   return;
                 }
+
                 if (message.type !== "update" || typeof message.data !== "string")
                   throw new Error("Invalid update");
+
                 if (connectionAuth.get(ws)?.role === "viewer") {
                   ws.send(
                     JSON.stringify({
@@ -182,11 +209,14 @@ export function createCollaboration() {
                       message: "当前为只读权限，无法修改文档",
                     }),
                   );
+
                   return;
                 }
+
                 // Validate on a temporary document before mutating the shared document.
                 const update = toByteArray(message.data);
                 const candidate = new Y.Doc();
+
                 try {
                   Y.applyUpdate(candidate, Y.encodeStateAsUpdate(ydoc));
                   Y.applyUpdate(candidate, update);
@@ -195,10 +225,12 @@ export function createCollaboration() {
                 } finally {
                   candidate.destroy();
                 }
+
                 const { sequence } = message;
                 if (sequence !== undefined && (!Number.isSafeInteger(sequence) || sequence < 1))
                   throw new Error("Invalid update sequence");
                 Y.applyUpdate(ydoc, update, ws);
+
                 if (sequence !== undefined) {
                   confirmPersistence(id, ws, (saved) => {
                     if (ws.readyState !== WebSocket.OPEN) return;
@@ -228,6 +260,7 @@ export function createCollaboration() {
         .catch(() => socket.destroy());
     });
   }
+
   return {
     bind,
     onUpdate(id: string, update: Uint8Array, origin: unknown) {
@@ -243,6 +276,7 @@ export function createCollaboration() {
         peer.send(JSON.stringify({ type: "deleted" }));
         peer.close();
       }
+
       peers.delete(id);
     },
     disconnectUser(id: string, userId: string) {
@@ -264,6 +298,7 @@ export function createCollaboration() {
     close() {
       clearInterval(heartbeat);
       for (const client of wss.clients) client.terminate();
+
       return new Promise<void>((resolve) => wss.close(() => resolve()));
     },
   };

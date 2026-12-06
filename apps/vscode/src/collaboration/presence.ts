@@ -3,22 +3,26 @@ import type { VscodeBinding } from "@formd/yjs-vscode";
 import { type DocumentSession } from "@formd/client";
 import { captureSelection, resolveSelection } from "@formd/shared";
 import { type PresenceMember } from "@formd/shared";
+
 interface Entry {
   uri: vscode.Uri;
   session: DocumentSession;
   binding?: VscodeBinding;
 }
+
 interface Decorations {
   color: string;
   cursor: vscode.TextEditorDecorationType;
   range: vscode.TextEditorDecorationType;
 }
+
 export class PresenceController implements vscode.Disposable {
   private readonly status = vscode.window.createStatusBarItem(
     "formd.members",
     vscode.StatusBarAlignment.Left,
     99,
   );
+
   private subscriptions: vscode.Disposable[] = [];
   private attached = new Map<Entry, () => void>();
   private decorations = new Map<string, Decorations>();
@@ -49,6 +53,7 @@ export class PresenceController implements vscode.Disposable {
     );
     this.activateEditor();
   }
+
   attach(entry: Entry) {
     if (this.attached.has(entry)) return;
     const offPresence = entry.session.subscribePresence(() => {
@@ -61,33 +66,41 @@ export class PresenceController implements vscode.Disposable {
     });
     this.activateEditor();
   }
+
   detach(entry: Entry) {
     this.attached.get(entry)?.();
     this.attached.delete(entry);
+
     if (this.selected === entry) {
       this.selected = undefined;
       this.stopFollowing();
     }
+
     this.schedule();
   }
+
   private activateEditor() {
     const editor = vscode.window.activeTextEditor;
     const selected =
       editor &&
       [...this.entries()].find((entry) => entry.uri.toString() === editor.document.uri.toString());
+
     if (this.selected !== selected) {
       this.selected?.session.setSelection(null);
       this.following = undefined;
       this.selected = selected;
     }
+
     if (editor) void this.publishSelection(editor);
     this.schedule();
   }
+
   private async publishSelection(editor: vscode.TextEditor) {
     const entry = [...this.entries()].find(
       (entry) => entry.uri.toString() === editor.document.uri.toString(),
     );
     if (!entry?.binding || entry.session.status === "deleted") return;
+
     try {
       await entry.binding.flush();
       if (this.disposed || editor.document.isClosed || vscode.window.activeTextEditor !== editor)
@@ -104,9 +117,11 @@ export class PresenceController implements vscode.Disposable {
       /* binding error is already reported by the editor */
     }
   }
+
   getChildren(): PresenceMember[] {
     return [...(this.selected?.session.members || [])];
   }
+
   async showMembers() {
     const entry = this.selected;
     if (!entry) return;
@@ -114,6 +129,7 @@ export class PresenceController implements vscode.Disposable {
       (member) => {
         const self = member.id === entry.session.connectionId;
         const location = this.location(member.id);
+
         return {
           label: `$(account) ${member.user.name}${self ? vscode.l10n.t(" (you)") : ""}`,
           description: `${member.user.client === "vscode" ? "VS Code" : member.user.client === "web" ? "Web" : member.user.client === "agent" ? "Agent" : vscode.l10n.t("Other client")}${this.following === member.id ? vscode.l10n.t(" · Following") : ""}`,
@@ -148,10 +164,13 @@ export class PresenceController implements vscode.Disposable {
       matchOnDescription: true,
     });
     if (!picked || this.selected !== entry) return;
+
     if (!picked.member) {
       this.stopFollowing();
+
       return;
     }
+
     if (picked.member.id === entry.session.connectionId) return;
     const action = await vscode.window.showQuickPick(
       [
@@ -172,6 +191,7 @@ export class PresenceController implements vscode.Disposable {
     if (!action || this.selected !== entry) return;
     await this.jumpToMember(picked.member, action.follow);
   }
+
   location(id: string) {
     const entry = this.selected,
       member = entry?.session.members.find((member) => member.id === id);
@@ -184,11 +204,14 @@ export class PresenceController implements vscode.Disposable {
     if (!position) return null;
     const anchor = document.positionAt(position.anchor),
       head = document.positionAt(position.head);
+
     return { document, head, range: new vscode.Range(anchor, head) };
   }
+
   get followingId() {
     return this.following;
   }
+
   async jumpToMember(member: PresenceMember, follow = false) {
     const location = this.location(member.id);
     if (!location) return;
@@ -202,12 +225,14 @@ export class PresenceController implements vscode.Disposable {
     );
     this.schedule();
   }
+
   stopFollowing() {
     if (this.following) {
       this.following = undefined;
       this.schedule();
     }
   }
+
   private schedule() {
     if (this.disposed || this.renderPending) return;
     this.renderPending = true;
@@ -218,26 +243,32 @@ export class PresenceController implements vscode.Disposable {
         this.renderPending = false;
       });
   }
+
   private async render() {
     const entries = [...this.entries()];
+
     for (const entry of entries)
       try {
         await entry.binding?.flush();
       } catch {
         /* keep drafts visible */
       }
+
     if (this.disposed) return;
     const used = new Set<string>();
+
     for (const editor of vscode.window.visibleTextEditors) {
       const entry = entries.find(
         (entry) => entry.uri.toString() === editor.document.uri.toString(),
       );
       if (!entry?.binding) continue;
+
       for (const member of entry.session.members) {
         if (member.id === entry.session.connectionId) continue;
         const key = member.id;
         used.add(key);
         let style = this.decorations.get(key);
+
         if (style?.color !== member.user.color) {
           style?.cursor.dispose();
           style?.range.dispose();
@@ -258,6 +289,7 @@ export class PresenceController implements vscode.Disposable {
           };
           this.decorations.set(key, style);
         }
+
         const selection = resolveSelection(entry.binding.viewText, member.selection);
         const position = selection ? editor.document.positionAt(selection.head) : null;
         const hover = new vscode.MarkdownString().appendText(
@@ -298,12 +330,14 @@ export class PresenceController implements vscode.Disposable {
         );
       }
     }
+
     for (const [id, style] of this.decorations)
       if (!used.has(id)) {
         style.cursor.dispose();
         style.range.dispose();
         this.decorations.delete(id);
       }
+
     if (this.following) {
       const location = this.location(this.following);
       if (location) {
@@ -317,6 +351,7 @@ export class PresenceController implements vscode.Disposable {
       } else if (!this.selected?.session.members.some((member) => member.id === this.following))
         this.following = undefined;
     }
+
     if (this.selected) {
       const members = this.getChildren();
       const followed = members.find((member) => member.id === this.following);
@@ -331,6 +366,7 @@ export class PresenceController implements vscode.Disposable {
       tooltip.appendMarkdown(
         `**${vscode.l10n.t("Online members · {0} (including you)", members.length)}**\n\n`,
       );
+
       if (members.length) {
         tooltip.appendMarkdown(
           members
@@ -340,6 +376,7 @@ export class PresenceController implements vscode.Disposable {
       } else {
         tooltip.appendText(vscode.l10n.t("None"));
       }
+
       tooltip.appendMarkdown("\n\n---\n\n");
       tooltip.appendMarkdown(
         followed
@@ -352,14 +389,17 @@ export class PresenceController implements vscode.Disposable {
       this.status.hide();
     }
   }
+
   dispose() {
     this.disposed = true;
     clearTimeout(this.selectionTimer);
     for (const off of this.attached.values()) off();
+
     for (const style of this.decorations.values()) {
       style.cursor.dispose();
       style.range.dispose();
     }
+
     for (const sub of this.subscriptions) sub.dispose();
   }
 }

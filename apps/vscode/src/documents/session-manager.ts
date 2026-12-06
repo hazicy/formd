@@ -15,6 +15,7 @@ interface Entry {
   binding?: VscodeBinding;
   unsubscribe: () => void;
 }
+
 export class DocumentSessions implements vscode.Disposable {
   private readonly entries = new Map<string, Entry>();
   private readonly changed = new vscode.EventEmitter<void>();
@@ -37,6 +38,7 @@ export class DocumentSessions implements vscode.Disposable {
 
   getByUri(uri: vscode.Uri) {
     const key = keyFromUri(uri);
+
     return key && this.get(key);
   }
 
@@ -48,11 +50,14 @@ export class DocumentSessions implements vscode.Disposable {
     const key = keyFromUri(uri);
     if (!key) throw vscode.FileSystemError.FileNotFound(uri);
     const existing = this.get(key);
+
     if (existing) {
       if (existing.uri.toString() !== uri.toString())
         throw vscode.FileSystemError.FileExists(existing.uri);
+
       return existing;
     }
+
     const session = this.client(key.server).connect(key.documentId);
     const draft = new SessionDraft(
       this.drafts,
@@ -87,19 +92,23 @@ export class DocumentSessions implements vscode.Disposable {
       if (session.status === status && session.persistenceStatus === persistence) return;
       status = session.status;
       persistence = session.persistenceStatus;
+
       if (status === "deleted") {
         entry.draft.flush();
         entry.binding?.dispose();
         entry.binding = undefined;
         this.deleted.fire(entry.uri);
       }
+
       this.changed.fire();
       // Bound editors consume Y.Text deltas directly. File-change notifications
       // here would invoke VS Code's disk-conflict path for unsaved live input.
     });
     entry.unsubscribe = unsubscribeStatus;
+
     return entry;
   }
+
   async ready(session: DocumentSession) {
     if (session.status === "connected") return;
     if (session.status === "deleted" || session.status === "error")
@@ -117,6 +126,7 @@ export class DocumentSessions implements vscode.Disposable {
           stop();
           resolve();
         }
+
         if (session.status === "deleted" || session.status === "error") {
           clearTimeout(timer);
           stop();
@@ -125,10 +135,12 @@ export class DocumentSessions implements vscode.Disposable {
       });
     });
   }
+
   bind(document: vscode.TextDocument) {
     if (!keyFromUri(document.uri)) return;
     const entry = this.getOrCreate(document.uri);
     if (entry.binding || entry.session.status === "deleted") return;
+
     try {
       entry.binding = new VscodeBinding(
         entry.session.text,
@@ -155,11 +167,13 @@ export class DocumentSessions implements vscode.Disposable {
     if (document.uri.scheme !== "formd") return;
     const entry = this.getByUri(document.uri);
     if (!entry || entry.uri.toString() !== document.uri.toString()) return;
+
     try {
       await entry.binding?.flush();
     } catch (error) {
       this.output.appendLine(String(error));
     }
+
     if (
       this.get(entry.key) !== entry ||
       vscode.workspace.textDocuments.some(

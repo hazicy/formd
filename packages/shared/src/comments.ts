@@ -39,6 +39,7 @@ export function isOwnCommentMessage(
 function validMessage(value: unknown): value is CommentMessage {
   if (!value || typeof value !== "object") return false;
   const { author, authorId, body, createdAt } = value as CommentMessage;
+
   return (
     typeof author === "string" &&
     author.trim().length > 0 &&
@@ -72,6 +73,7 @@ export class DocumentComments {
   subscribe(listener: () => void): () => void {
     const handler = () => listener();
     this.threads.observeDeep(handler);
+
     return () => {
       this.threads.unobserveDeep(handler);
     };
@@ -79,6 +81,7 @@ export class DocumentComments {
 
   list(): CommentThread[] {
     const threads: CommentThread[] = [];
+
     for (const [id, thread] of this.threads) {
       if (!(thread instanceof Y.Map)) continue;
       const anchor = thread.get("anchor");
@@ -96,6 +99,7 @@ export class DocumentComments {
         if (!validMessage(edited)) return [message];
         this.edits.set(message, edited);
         this.originals.set(edited, message);
+
         return [edited];
       });
       if (!messages.length) continue;
@@ -112,6 +116,7 @@ export class DocumentComments {
         messages,
       });
     }
+
     return threads.sort(
       (a, b) => a.messages[0].createdAt - b.messages[0].createdAt || a.id.localeCompare(b.id),
     );
@@ -134,6 +139,7 @@ export class DocumentComments {
       thread.set("messages", messages);
       this.threads.set(id, thread);
     });
+
     return id;
   }
 
@@ -173,6 +179,7 @@ export class DocumentComments {
   reactions(id: string, message: CommentMessage, actor: string) {
     const target = this.reactionTarget(id, message);
     const counts = new Map<string, number>();
+
     if (target) {
       for (const key of target.thread.keys()) {
         if (!key.startsWith(target.prefix)) continue;
@@ -180,6 +187,7 @@ export class DocumentComments {
         counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
       }
     }
+
     return COMMENT_REACTIONS.map((label) => ({
       label,
       count: counts.get(label) ?? 0,
@@ -210,6 +218,7 @@ export class DocumentComments {
 
   private messageKey(messages: Y.Array<unknown>, index: number) {
     const { item } = Y.createRelativePositionFromTypeIndex(messages, index);
+
     return item && `${item.client}:${item.clock}`;
   }
 
@@ -221,6 +230,7 @@ export class DocumentComments {
       createdAt: Date.now(),
     };
     if (!validMessage(message)) throw new Error("Enter a comment of 1 to 4000 characters.");
+
     return message;
   }
 }

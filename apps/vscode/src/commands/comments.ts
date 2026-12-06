@@ -29,16 +29,22 @@ export function registerCommentCommands(ctx: CommandContext) {
   });
   register("formd.commentInbox", async () => {
     const profile = ctx.getProfile();
+
     if (!profile) {
       void vscode.commands.executeCommand("formd.signIn");
+
       return;
     }
+
     const target = ctx.client();
     const items = await target.documents.commentInbox();
+
     if (!items.length) {
       void vscode.window.showInformationMessage(vscode.l10n.t("No Formd mentions or replies."));
+
       return;
     }
+
     const picked = await vscode.window.showQuickPick(
       items.map((item) => ({
         label: `${item.reason === "mention" ? "$(mention)" : "$(comment-discussion)"} ${item.documentTitle}`,

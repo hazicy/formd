@@ -31,6 +31,7 @@ export function resolveCommentSegments(
   if (docLength === 0 || threads.length === 0) return [];
 
   const events: Array<{ pos: number; delta: 1 | -1; threadId: string }> = [];
+
   for (const thread of threads) {
     if (thread.resolved || !thread.anchor) continue;
     const resolved = resolveSelection(text, thread.anchor);
@@ -53,12 +54,14 @@ export function resolveCommentSegments(
 
   while (i < events.length) {
     const pos = events[i].pos;
+
     if (pos > cursor && active.size > 0) {
       const threadIds = [...active];
       const depth = threadIds.length;
       const tier: CommentHighlightTier =
         activeThreadId && active.has(activeThreadId) ? "active" : depth > 1 ? "overlap" : "normal";
       const prev = segments.at(-1);
+
       if (
         prev &&
         prev.end === cursor &&
@@ -80,11 +83,13 @@ export function resolveCommentSegments(
         });
       }
     }
+
     while (i < events.length && events[i].pos === pos) {
       if (events[i].delta === 1) active.add(events[i].threadId);
       else active.delete(events[i].threadId);
       i += 1;
     }
+
     cursor = pos;
   }
 
@@ -100,15 +105,19 @@ export function findThreadsAtOffset(
   offset: number,
 ): string[] {
   let boundaryMatch: string[] = [];
+
   for (const seg of segments) {
     if (offset >= seg.start && offset < seg.end) {
       return seg.threadIds;
     }
+
     if (offset === seg.end) {
       boundaryMatch = seg.threadIds;
     }
+
     if (seg.start > offset) break;
   }
+
   return boundaryMatch;
 }
 
@@ -124,11 +133,14 @@ export function extractCommentExcerpt(
   if (!thread.anchor) {
     return { text: "全文评论", state: "document" };
   }
+
   const selection = resolveSelection(text, thread.anchor);
+
   if (selection && selection.anchor !== selection.head) {
     const from = Math.min(selection.anchor, selection.head);
     const to = Math.max(selection.anchor, selection.head);
     const live = text.toString().slice(from, Math.min(to, from + maxLength));
+
     if (live.trim().length > 0) {
       return {
         text: to - from > maxLength ? `${live.trim()}…` : live.trim(),
@@ -136,11 +148,13 @@ export function extractCommentExcerpt(
       };
     }
   }
+
   if (thread.quote?.trim()) {
     return {
       text: thread.quote.trim().slice(0, maxLength),
       state: "deleted",
     };
   }
+
   return { text: "原文已移除", state: "deleted" };
 }

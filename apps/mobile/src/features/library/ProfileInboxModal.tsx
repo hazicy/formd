@@ -26,6 +26,7 @@ function formatRelativeTime(timestamp: number): string {
   if (diffHour < 24) return `${diffHour} 小时前`;
   const diffDay = Math.floor(diffHour / 24);
   if (diffDay < 7) return `${diffDay} 天前`;
+
   return new Date(timestamp).toLocaleDateString("zh-CN", {
     month: "short",
     day: "numeric",
@@ -62,9 +63,11 @@ export function ProfileInboxModal({
   function commitName() {
     if (nameDraft === null) return;
     const trimmed = nameDraft.trim().slice(0, 48);
+
     if (trimmed && trimmed !== profile.name) {
       onUpdateProfile({ ...profile, name: trimmed });
     }
+
     setNameDraft(null);
   }
 
@@ -140,6 +143,7 @@ export function ProfileInboxModal({
                 <View style={styles.swatches}>
                   {PRESENCE_COLORS.map((swatch) => {
                     const selected = profile.color === swatch;
+
                     return (
                       <Pressable
                         key={swatch}

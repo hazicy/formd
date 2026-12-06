@@ -17,9 +17,11 @@ export class VscodeAuthManager implements vscode.Disposable {
 
   async init(): Promise<void> {
     this.token = await this.secrets.get(TOKEN_SECRET_KEY);
+
     if (this.token) {
       await this.fetchSessionUser();
     }
+
     this.syncContext();
   }
 
@@ -38,24 +40,33 @@ export class VscodeAuthManager implements vscode.Disposable {
   async fetchSessionUser(): Promise<User | undefined> {
     if (!this.token) {
       this.user = undefined;
+
       return undefined;
     }
+
     try {
       const baseUrl = getServerUrl().replace(/\/$/, "");
       const res = await fetch(`${baseUrl}/api/auth/get-session`, {
         headers: { Authorization: `Bearer ${this.token}` },
       });
+
       if (res.status === 401) {
         await this.signOut();
+
         return undefined;
       }
+
       if (!res.ok) return this.user;
       const data = (await res.json()) as { user?: User } | null;
+
       if (!data?.user) {
         await this.signOut();
+
         return undefined;
       }
+
       this.user = data.user;
+
       return this.user;
     } catch {
       return this.user;
@@ -92,6 +103,7 @@ export class VscodeAuthManager implements vscode.Disposable {
 
     return new Promise<string>((resolve, reject) => {
       let settled = false;
+
       const finish = (fn: () => void) => {
         if (settled) return;
         settled = true;
@@ -102,19 +114,25 @@ export class VscodeAuthManager implements vscode.Disposable {
 
       const server = createServer((req, res) => {
         const url = new URL(req.url || "/", "http://127.0.0.1");
+
         if (url.pathname !== "/callback") {
           res.writeHead(404);
           res.end("Not found");
+
           return;
         }
+
         const returnedState = url.searchParams.get("state");
         const token = url.searchParams.get("token")?.trim();
+
         if (!token || returnedState !== state) {
           res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
           res.end("<h2>授权失败</h2><p>无效的登录回调参数，请重试。</p>");
           finish(() => reject(new Error(vscode.l10n.t("Invalid sign-in callback"))));
+
           return;
         }
+
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(
           "<h2>已登录 Formd</h2><p>授权成功，请返回 VS Code 编辑器。</p><script>window.close()</script>",

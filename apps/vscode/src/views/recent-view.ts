@@ -46,6 +46,7 @@ export class RecentView implements vscode.TreeDataProvider<RecentDocument>, vsco
       title: vscode.l10n.t("Open Document"),
       arguments: [doc],
     };
+
     return item;
   }
 

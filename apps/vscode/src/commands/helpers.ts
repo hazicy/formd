@@ -21,6 +21,7 @@ export async function choose(
   );
   const recentItems: (vscode.QuickPickItem & { doc?: DocumentMeta })[] = [];
   const otherItems: (vscode.QuickPickItem & { doc?: DocumentMeta })[] = [];
+
   for (const item of docs) {
     const entry = {
       label: `$(markdown) ${item.title}`,
@@ -33,7 +34,9 @@ export async function choose(
     if (recentOrder.has(item.id)) recentItems.push(entry);
     else otherItems.push(entry);
   }
+
   const items: (vscode.QuickPickItem & { doc?: DocumentMeta })[] = [];
+
   if (recentItems.length) {
     items.push({
       label: vscode.l10n.t("Recently Opened"),
@@ -41,6 +44,7 @@ export async function choose(
     });
     items.push(...recentItems);
   }
+
   if (otherItems.length) {
     if (recentItems.length) {
       items.push({
@@ -48,13 +52,16 @@ export async function choose(
         kind: vscode.QuickPickItemKind.Separator,
       });
     }
+
     items.push(...otherItems);
   }
+
   const picked = await vscode.window.showQuickPick(items, {
     title: vscode.l10n.t("Open Formd Document"),
     placeHolder: vscode.l10n.t("Search Formd documents by title or folder path"),
     matchOnDescription: true,
   });
+
   return picked?.doc;
 }
 
@@ -64,11 +71,13 @@ export async function openDocument(ctx: CommandContext, key: DocumentKey, filena
   const document = await vscode.workspace.openTextDocument(uri);
   ctx.sessions.bind(document);
   await vscode.window.showTextDocument(document);
+
   return uri;
 }
 
 export async function openMeta(ctx: CommandContext, doc: DocumentMeta, server: string) {
   const uri = await openDocument(ctx, { server, documentId: doc.id }, markdownFilename(doc.title));
   if (server === ctx.client().baseUrl) ctx.recent.visit(doc);
+
   return uri;
 }

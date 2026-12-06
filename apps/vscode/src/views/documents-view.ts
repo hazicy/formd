@@ -5,8 +5,11 @@ import type { VscodeAuthManager } from "../auth";
 import { formatRelativeTime } from "../utils/format";
 
 type TreeEntry = Folder | DocumentMeta;
+
 type DocumentsViewState = "unauthenticated" | "offline" | "ready";
+
 const treeMime = "application/vnd.code.tree.formd.documents";
+
 type TreeDrag = { server: string; entries: readonly TreeEntry[] };
 
 export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode.Disposable {
@@ -48,6 +51,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     });
     this.authSubscription = this.auth.onDidChangeAuth(() => void this.refresh());
   }
+
   findDocument(id: string) {
     return this.docs.find((doc) => doc.id === id);
   }
@@ -55,6 +59,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   getChildren(entry?: TreeEntry): TreeEntry[] {
     if (entry && !("parentId" in entry)) return [];
     const parentId = entry?.id ?? null;
+
     return [
       ...this.folders.filter((folder) => folder.parentId === parentId),
       ...this.docs.filter((doc) => doc.folderId === parentId),
@@ -75,8 +80,10 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       tooltip.appendMarkdown(`$(folder) **${doc.name}**`);
       tooltip.appendMarkdown(`\n\n${vscode.l10n.t("{0} items", count)}`);
       item.tooltip = tooltip;
+
       return item;
     }
+
     const item = new vscode.TreeItem(doc.title, vscode.TreeItemCollapsibleState.None);
     item.id = doc.id;
     item.contextValue = "formdDocument";
@@ -94,8 +101,10 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       title: vscode.l10n.t("Open Document"),
       arguments: [doc],
     };
+
     return item;
   }
+
   private async moveEntries(
     target: TreeEntry | undefined,
     drag: TreeDrag | undefined,
@@ -107,22 +116,26 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     const destination = target?.id ?? null;
     const folders = new Map(this.folders.map((folder) => [folder.id, folder]));
     const ancestors = new Set<string>();
+
     for (let id = destination; id !== null;) {
       const folder = folders.get(id);
       if (!folder || ancestors.has(id)) return;
       ancestors.add(id);
       id = folder.parentId;
     }
+
     if (drag.entries.some((entry) => "parentId" in entry && ancestors.has(entry.id))) {
       void vscode.window.showWarningMessage(
         vscode.l10n.t("Cannot move a folder into itself or one of its subfolders."),
       );
+
       return;
     }
 
     try {
       for (const entry of drag.entries) {
         if (token.isCancellationRequested || this.client().baseUrl !== drag.server) break;
+
         if ("parentId" in entry) {
           const folder = folders.get(entry.id);
           if (folder && folder.parentId !== destination)
@@ -146,6 +159,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
 
   async refresh(): Promise<DocumentMeta[]> {
     const generation = ++this.generation;
+
     if (!this.auth.isAuthenticated()) {
       this.docs = [];
       this.folders = [];
@@ -153,10 +167,12 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.view.message = undefined;
       this.setState("unauthenticated");
       this.changes.fire(undefined);
+
       return this.docs;
     }
 
     const client = this.client();
+
     try {
       const [docs, folders] = await Promise.all([client.documents.list(), client.folders.list()]);
       if (this.disposed || generation !== this.generation) return this.docs;
@@ -173,6 +189,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
         this.docs = [];
         this.folders = [];
         this.view.message = undefined;
+
         if (error instanceof ApiError && error.status === 401) {
           this.view.description = undefined;
           this.setState("unauthenticated");
@@ -182,11 +199,14 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
           this.setState("offline");
           console.error("Formd documents refresh:", error);
         }
+
         this.changes.fire(undefined);
       }
     }
+
     return this.docs;
   }
+
   dispose() {
     this.disposed = true;
     clearInterval(this.timer);

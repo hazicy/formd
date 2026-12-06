@@ -4,6 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { Users, Check, X } from "lucide-react";
 import { type DocumentSession } from "@formd/client";
 import { PRESENCE_COLORS, type PresenceUser } from "@formd/shared";
+
 export function PresencePanel({
   session,
   user,
@@ -18,6 +19,7 @@ export function PresencePanel({
     () => session.members,
   );
   const [name, setName] = useState(user.name);
+
   function rename() {
     const trimmed = name.trim().slice(0, 48);
     if (trimmed) {
@@ -25,6 +27,7 @@ export function PresencePanel({
       onUserChange({ ...user, name: trimmed });
     } else setName(user.name);
   }
+
   return (
     <Popover.Root>
       <Popover.Trigger

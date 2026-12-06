@@ -5,6 +5,7 @@ import { createMemoryStore } from "./memory-store";
 
 async function startServer() {
   const store = createMemoryStore();
+
   return createFormdServer(store, ["http://localhost:5173"]);
 }
 
@@ -22,11 +23,13 @@ async function signUpEmail(
     token?: string;
     user?: { id: string; email: string; name: string };
   };
+
   return { status: res.status, token: token || body.token || "", body };
 }
 
 test("Better Auth email+password lifecycle: sign-up, sign-in, get-session, sign-out", async () => {
   const { app, close } = await startServer();
+
   try {
     const unauth = await app.request("/api/documents");
     assert.equal(unauth.status, 401);
@@ -90,6 +93,7 @@ test("Better Auth email+password lifecycle: sign-up, sign-in, get-session, sign-
 
 test("per-user pin/favorite isolation, sorting, filtering, and ownership guard", async () => {
   const { app, close } = await startServer();
+
   try {
     const userA = await signUpEmail(app, {
       email: "a@example.com",

@@ -14,6 +14,7 @@ export function createFileSystemProvider(
     stat: (uri) => {
       const entry = sessions.getOrCreate(uri);
       if (entry.session.status === "deleted") throw vscode.FileSystemError.FileNotFound(uri);
+
       return {
         type: vscode.FileType.File,
         ctime: 0,
@@ -33,6 +34,7 @@ export function createFileSystemProvider(
       // Preserve the exact state returned to VS Code; a remote update may arrive
       // before onDidOpenTextDocument. The binding rebases from this snapshot.
       entry.initialState = Y.encodeStateAsUpdate(entry.session.doc);
+
       return encoder.encode(entry.session.text.toString());
     },
     writeFile: async (uri, _bytes) => {

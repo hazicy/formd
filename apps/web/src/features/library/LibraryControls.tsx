@@ -28,6 +28,7 @@ export function ActionDialog({ action, close }: { action: LibraryAction; close: 
   const [name, setName] = useState(action.initialName ?? "");
   const [destination, setDestination] = useState(action.destination?.initialValue ?? "");
   const naming = action.initialName !== undefined;
+
   return (
     <Modal title={action.title} description={action.description} onClose={close}>
       <form
@@ -135,6 +136,7 @@ export function FolderTree({
   const data = useMemo(() => {
     const items = new Map<string, Folder | DocumentMeta>([[ROOT, ROOT_FOLDER]]);
     const children = new Map<string, string[]>();
+
     for (const entry of [...folders, ...docs]) {
       items.set(entry.id, entry);
       const parent = ("parentId" in entry ? entry.parentId : entry.folderId) ?? ROOT;
@@ -142,6 +144,7 @@ export function FolderTree({
       siblings.push(entry.id);
       children.set(parent, siblings);
     }
+
     return { items, children };
   }, [folders, docs]);
 
@@ -149,6 +152,7 @@ export function FolderTree({
     rootItemId: ROOT,
     getItemName: (item) => {
       const entry = item.getItemData();
+
       return "name" in entry ? entry.name : entry.title;
     },
     isItemFolder: (item) => data.children.has(item.getId()),
@@ -204,6 +208,7 @@ export function FolderTree({
             <span>{item.getItemName()}</span>
           </Button>
         );
+
         return (
           <div key={item.getId()} className={styles["tree-entry-row"]} role="presentation">
             {row}

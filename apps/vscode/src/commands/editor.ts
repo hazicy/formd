@@ -8,12 +8,15 @@ export function registerEditorCommands(ctx: CommandContext) {
   register("formd.recoverDraft", async () => {
     const { baseUrl } = client();
     const available = drafts.list(baseUrl);
+
     if (!available.length) {
       void vscode.window.showInformationMessage(
         vscode.l10n.t("No local Formd drafts for this server."),
       );
+
       return;
     }
+
     const picked = await vscode.window.showQuickPick(
       available.map((draft) => ({
         label: `$(history) ${draft.filename}`,
@@ -43,10 +46,13 @@ export function registerEditorCommands(ctx: CommandContext) {
     );
     if (!action) return;
     const { key, filename } = picked.draft;
+
     if (action.resume) {
       await openDocument(ctx, key, filename);
+
       return;
     }
+
     sessions.get(key)?.draft.flush();
     const content = drafts.read(key);
     if (content !== undefined)

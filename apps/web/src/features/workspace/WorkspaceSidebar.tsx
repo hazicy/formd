@@ -176,6 +176,7 @@ export function WorkspaceSidebar({
               <div className={styles["section-label"]}>最近访问</div>
               {recent.map((id) => {
                 const doc = documentsById.get(id);
+
                 return (
                   doc && (
                     <Button

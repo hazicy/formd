@@ -55,6 +55,7 @@ function statusMeta(status: ConnectionStatus, persistenceStatus: PersistenceStat
 
 function initialChar(name: string) {
   const trimmed = name.trim();
+
   return trimmed ? trimmed.slice(0, 1).toUpperCase() : "?";
 }
 
@@ -129,6 +130,7 @@ export function PresencePill({
               {members.map((member) => {
                 const isSelf = member.id === connectionId;
                 const canJump = !isSelf && Boolean(member.selection);
+
                 return (
                   <Pressable
                     key={member.id}

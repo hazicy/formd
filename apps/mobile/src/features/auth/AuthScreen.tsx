@@ -28,11 +28,15 @@ export function AuthScreen({
   async function handleSubmit() {
     setError("");
     const trimmedEmail = email.trim();
+
     if (!trimmedEmail || password.length < 6) {
       setError("请输入有效邮箱和至少 6 位密码");
+
       return;
     }
+
     setBusy(true);
+
     try {
       let capturedToken = "";
       const auth = createFormdAuthClient(apiUrl, {
@@ -40,20 +44,27 @@ export function AuthScreen({
           if (token) capturedToken = token;
         },
       });
+
       if (mode === "login") {
         const res = await auth.signIn.email({
           email: trimmedEmail,
           password,
         });
+
         if (res.error) {
           setError(res.error.message || "登录失败");
+
           return;
         }
+
         const token = capturedToken || res.data?.token;
+
         if (!token) {
           setError("未获取到登录凭证");
+
           return;
         }
+
         onAuthenticated(token, res.data?.user?.name);
       } else {
         const displayName = name.trim() || trimmedEmail.split("@")[0];
@@ -62,15 +73,21 @@ export function AuthScreen({
           password,
           name: displayName,
         });
+
         if (res.error) {
           setError(res.error.message || "注册失败");
+
           return;
         }
+
         const token = capturedToken || res.data?.token;
+
         if (!token) {
           setError("未获取到登录凭证");
+
           return;
         }
+
         onAuthenticated(token, res.data?.user?.name || displayName);
       }
     } catch (err) {

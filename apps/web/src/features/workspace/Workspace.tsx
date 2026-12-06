@@ -30,6 +30,7 @@ export function Workspace() {
       | { id: string; name: string; avatarColor?: string | null }
       | undefined;
     if (!u) return null;
+
     return toPresenceUser(u, "web");
   }, [session?.user]);
   const [profileOverride, setProfileOverride] = useState<PresenceUser | null>(null);
@@ -63,11 +64,13 @@ export function Workspace() {
   useEffect(() => {
     const syncDocumentId = () => setDocumentId(readDocumentId());
     window.addEventListener("hashchange", syncDocumentId);
+
     return () => window.removeEventListener("hashchange", syncDocumentId);
   }, []);
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 2500);
+
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -104,6 +107,7 @@ export function Workspace() {
     setSidebarCollapsed(false);
     setSidebarOpen(true);
   };
+
   const errorNotice = error && (
     <div className={styles.error} role="alert">
       <span>{error}</span>

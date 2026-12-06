@@ -57,6 +57,7 @@ export function useEnrichedDocumentSession(
 
   const charCount = useMemo(() => {
     if (plainText.length > 0 || markdown.length === 0) return plainText.length;
+
     return markdownToApproxPlainText(markdown).length;
   }, [markdown, plainText]);
 
@@ -77,6 +78,7 @@ export function useEnrichedDocumentSession(
 
       if (relativeSelectionRef.current) {
         const resolved = resolveSelection(active.text, relativeSelectionRef.current);
+
         if (resolved) {
           const mdRange: TextRange = {
             start: Math.min(resolved.anchor, resolved.head),
@@ -97,6 +99,7 @@ export function useEnrichedDocumentSession(
     };
 
     active.doc.on("update", handleDocUpdate);
+
     if (active.text.length > 0) {
       applyRemoteMarkdown(active.text.toString());
     }
@@ -116,10 +119,12 @@ export function useEnrichedDocumentSession(
       unsubscribe();
       unsubscribePresence();
       active.destroy();
+
       if (sessionRef.current === active) {
         sessionRef.current = null;
         setSession(null);
       }
+
       if (presenceTimerRef.current) {
         clearTimeout(presenceTimerRef.current);
         presenceTimerRef.current = null;
@@ -192,6 +197,7 @@ export function useEnrichedDocumentSession(
       setPlainSelection(nextPlainSel);
       editorRef.current?.focus();
       editorRef.current?.setSelection(nextPlainSel.start, nextPlainSel.end);
+
       return true;
     },
     [editorRef],
@@ -212,11 +218,13 @@ export function useEnrichedDocumentSession(
         : markdownToApproxPlainText(markdownRef.current);
     const start = Math.max(0, Math.min(target.start, target.end, text.length));
     const end = Math.max(start, Math.min(Math.max(target.start, target.end), text.length));
+
     return text.slice(start, end);
   }, []);
 
   const mapPlainRangeToMarkdown = useCallback((range: TextRange): TextRange => {
     const currentMap = buildOffsetMap(markdownRef.current, plainTextRef.current);
+
     return currentMap.plainRangeToMarkdown(range);
   }, []);
 

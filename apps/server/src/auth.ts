@@ -12,9 +12,11 @@ export function createAuthService(
   },
 ) {
   const secret = options.secret || process.env.BETTER_AUTH_SECRET;
+
   if (!secret && process.env.NODE_ENV === "production") {
     throw new Error("BETTER_AUTH_SECRET must be set in production");
   }
+
   const auth = betterAuth({
     database: store.authDatabase,
     ...(options.baseURL || process.env.BETTER_AUTH_URL
@@ -46,6 +48,7 @@ export function createAuthService(
       const u = result.user as typeof result.user & {
         avatarColor?: string | null;
       };
+
       return {
         sessionId: result.session.id,
         user: {

@@ -9,6 +9,7 @@ import {
   type EditorChange,
   type TextChange,
 } from "./binding";
+
 class FakeEditor implements EditorAdapter {
   text: string;
   version = 1;
@@ -19,44 +20,55 @@ class FakeEditor implements EditorAdapter {
   constructor(text: string) {
     this.text = text;
   }
+
   snapshot() {
     return { text: this.text, version: this.version };
   }
+
   onChange(listener: (event: EditorChange) => void) {
     this.listeners.add(listener);
+
     return () => {
       this.listeners.delete(listener);
     };
   }
+
   edit(changes: readonly TextChange[]) {
     this.text = applyTextChanges(this.text, changes);
     this.version++;
     const event = { ...this.snapshot(), changes };
     for (const listener of this.listeners) listener(event);
   }
+
   async applyEdits(changes: readonly TextChange[], version: number) {
     this.attempts.push(changes);
     await this.beforeApply?.();
     if (this.version !== version) return false;
     this.edit(changes);
     await this.afterApply?.();
+
     return true;
   }
 }
+
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((r) => {
     resolve = r;
   });
+
   return { promise, resolve };
 }
+
 async function until(predicate: () => boolean) {
   for (let n = 0; n < 100; n++) {
     if (predicate()) return;
     await new Promise((r) => setTimeout(r, 5));
   }
+
   throw new Error("Timed out");
 }
+
 function fixture(initial = "abc") {
   const doc = new Y.Doc();
   const text = doc.getText("content");
@@ -64,6 +76,7 @@ function fixture(initial = "abc") {
   const editor = new FakeEditor(initial);
   const errors: Error[] = [];
   const binding = new YEditorBinding(text, editor, (error) => errors.push(error));
+
   return {
     doc,
     text,
@@ -76,6 +89,7 @@ function fixture(initial = "abc") {
     },
   };
 }
+
 test("Y.Text deltas combine replacements without touching retained text", () => {
   assert.deepEqual(
     deltaToChanges([
@@ -97,6 +111,7 @@ test("Y.Text deltas combine replacements without touching retained text", () => 
 });
 test("local multi-cursor edits and UTF-16 offsets sync without saving; remote edits do not echo", async () => {
   const f = fixture("A😀B\nline");
+
   try {
     let updates = 0;
     f.doc.on("update", () => updates++);
@@ -122,12 +137,14 @@ test("input during an in-flight remote edit rejects stale offsets then merges bo
   const f = fixture();
   const gate = deferred();
   let first = true;
+
   f.editor.beforeApply = async () => {
     if (first) {
       first = false;
       await gate.promise;
     }
   };
+
   try {
     f.text.insert(0, "R");
     await until(() => f.editor.attempts.length === 1);
@@ -148,12 +165,14 @@ test("input after the remote change event but before its promise resolves is ret
   const f = fixture();
   const gate = deferred();
   let first = true;
+
   f.editor.afterApply = async () => {
     if (first) {
       first = false;
       await gate.promise;
     }
   };
+
   try {
     f.text.insert(0, "R");
     await until(() => f.editor.text === "Rabc");
@@ -173,12 +192,14 @@ test("identical user and pending remote insertions remain two independent CRDT e
   const f = fixture();
   const gate = deferred();
   let first = true;
+
   f.editor.beforeApply = async () => {
     if (first) {
       first = false;
       await gate.promise;
     }
   };
+
   try {
     f.text.insert(0, "X");
     await until(() => f.editor.attempts.length === 1);
@@ -195,6 +216,7 @@ test("identical user and pending remote insertions remain two independent CRDT e
 });
 test("undo and redo only change this binding’s local edits", async () => {
   const f = fixture();
+
   try {
     f.editor.edit([{ rangeOffset: 3, rangeLength: 0, text: "local" }]);
     f.binding.stopCapturing();
@@ -219,6 +241,7 @@ test("changes arriving between filesystem read and document binding are applied"
   text.insert(0, "new:");
   const errors: Error[] = [];
   const binding = new YEditorBinding(text, editor, (e) => errors.push(e), initial);
+
   try {
     await binding.flush();
     assert.equal(editor.text, "new:old");

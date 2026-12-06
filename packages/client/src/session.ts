@@ -24,6 +24,7 @@ export class DocumentSession {
     () => this.user.name,
     () => this.user.id,
   );
+
   members: readonly PresenceMember[] = [];
   connectionId = "";
   user: PresenceUser;
@@ -64,42 +65,54 @@ export class DocumentSession {
         this.persistenceStatus = "saving";
         if (this.ready && this.socket?.readyState === 1) this.sendUpdate(this.socket, update);
       }
+
       this.emit();
     });
     this.open();
   }
+
   get isReadOnly(): boolean {
     return this.role === "viewer";
   }
+
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
+
     return () => {
       this.listeners.delete(listener);
     };
   }
+
   subscribePresence(listener: () => void): () => void {
     this.presenceListeners.add(listener);
+
     return () => {
       this.presenceListeners.delete(listener);
     };
   }
+
   subscribeExcerptReplaced(listener: (event: ExcerptReplaced) => void) {
     this.excerptListeners.add(listener);
+
     return () => {
       this.excerptListeners.delete(listener);
     };
   }
+
   private emitPresence() {
     for (const listener of this.presenceListeners) listener();
   }
+
   isRemoteOrigin(origin: unknown) {
     return origin === this.remote;
   }
+
   setUser(user: PresenceUser) {
     if (!validPresenceUser(user)) throw new Error("Invalid presence profile");
     this.user = { ...user, name: user.name.trim() };
     this.sendPresence();
   }
+
   setSelection(selection: RelativeSelection | null) {
     if (!validRelativeSelection(selection)) return;
     if (this.selection?.anchor === selection?.anchor && this.selection?.head === selection?.head)
@@ -107,6 +120,7 @@ export class DocumentSession {
     this.selection = selection;
     this.sendPresence();
   }
+
   private sendUpdate(socket: WebSocket, update: Uint8Array) {
     this.persistenceStatus = "saving";
     socket.send(
@@ -117,12 +131,14 @@ export class DocumentSession {
       }),
     );
   }
+
   retryPersistence() {
     if (this.ready && this.socket?.readyState === 1) {
       this.sendUpdate(this.socket, Y.encodeStateAsUpdate(this.doc));
       this.emit();
     }
   }
+
   private sendPresence() {
     if (this.ready && this.socket?.readyState === 1)
       this.socket.send(
@@ -133,18 +149,22 @@ export class DocumentSession {
         }),
       );
   }
+
   private clearPresence() {
     this.members = [];
     this.connectionId = "";
     this.emitPresence();
   }
+
   private emit() {
     for (const listener of this.listeners) listener();
   }
+
   private setStatus(status: ConnectionStatus) {
     this.status = status;
     this.emit();
   }
+
   private open() {
     if (this.disposed) return;
     this.ready = false;
@@ -158,28 +178,36 @@ export class DocumentSession {
       this.baseUrl.replace(/^http/, "ws") + `/sync/${encodeURIComponent(this.id)}${suffix}`,
     );
     this.socket = socket;
+
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data));
+
         if (message.type === "saved" || message.type === "saveFailed") {
           if (message.sequence === this.sequence) {
             this.persistenceStatus = message.type === "saved" ? "saved" : "failed";
             this.emit();
           }
+
           return;
         }
+
         if (message.type === "deleted") {
           this.clearPresence();
           this.setStatus("deleted");
           socket.close();
+
           return;
         }
+
         if (message.type === "error") {
           this.clearPresence();
           this.setStatus("error");
           socket.close();
+
           return;
         }
+
         if (message.type === "excerpt.replaced") {
           const { id, memberId } = message;
           const range: unknown = message.range;
@@ -190,8 +218,10 @@ export class DocumentSession {
             validRelativeSelection(range)
           )
             for (const listener of this.excerptListeners) listener({ id, memberId, range });
+
           return;
         }
+
         if (message.type === "presence") {
           if (Array.isArray(message.members)) {
             this.members = message.members.filter(
@@ -202,21 +232,27 @@ export class DocumentSession {
             );
             this.emitPresence();
           }
+
           return;
         }
+
         if (message.type === "sync" || message.type === "update") {
           Y.applyUpdate(this.doc, toByteArray(message.data), this.remote);
+
           if (message.type === "sync") {
             if (!isDocumentRole(message.role)) {
               throw new Error("Invalid document role in sync message");
             }
+
             this.connectionId = typeof message.selfId === "string" ? message.selfId : "";
             this.role = message.role;
+
             if (this.role === "viewer") {
               this.persistenceStatus = "saved";
             } else {
               this.sendUpdate(socket, Y.encodeStateAsUpdate(this.doc));
             }
+
             this.ready = true;
             this.sendPresence();
             this.retry = 500;
@@ -228,10 +264,12 @@ export class DocumentSession {
         socket.close();
       }
     };
+
     socket.onerror = () => {
       this.clearPresence();
       if (this.status !== "deleted") this.setStatus("offline");
     };
+
     socket.onclose = () => {
       this.ready = false;
       this.clearPresence();
@@ -241,6 +279,7 @@ export class DocumentSession {
       this.retry = Math.min(this.retry * 2, 10000);
     };
   }
+
   replace(next: string) {
     if (this.role === "viewer") return;
     const current = this.text.toString();
@@ -259,6 +298,7 @@ export class DocumentSession {
       this.text.insert(start, next.slice(start, next.length - end));
     });
   }
+
   destroy() {
     this.disposed = true;
     clearTimeout(this.timer);

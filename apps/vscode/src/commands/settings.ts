@@ -15,6 +15,7 @@ export function registerWorkspaceCommands(ctx: CommandContext) {
       validateInput: (value) => {
         try {
           const url = new URL(value);
+
           return ["http:", "https:"].includes(url.protocol)
             ? undefined
             : vscode.l10n.t("Use an http:// or https:// URL");

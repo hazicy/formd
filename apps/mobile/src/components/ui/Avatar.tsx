@@ -5,9 +5,11 @@ import { colors } from "./tokens";
 
 export function colorForName(name: string): string {
   let hash = 0;
+
   for (let i = 0; i < name.length; i += 1) {
     hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
   }
+
   return PRESENCE_COLORS[hash % PRESENCE_COLORS.length];
 }
 
@@ -49,10 +51,12 @@ export function AvatarStack({
   size?: number;
 }) {
   const unique: string[] = [];
+
   for (const name of names) {
     if (!unique.includes(name)) unique.push(name);
     if (unique.length >= max) break;
   }
+
   if (unique.length === 0) return null;
 
   return (

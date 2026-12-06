@@ -6,6 +6,7 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 export function isRecentDoc(doc: DocumentMeta) {
   const ts = new Date(doc.updatedAt).getTime();
   if (Number.isNaN(ts)) return false;
+
   return Date.now() - ts <= SEVEN_DAYS_MS;
 }
 

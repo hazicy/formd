@@ -41,6 +41,7 @@ export function toUserDocumentState(
 ): UserDocumentState {
   const pinnedAt = state?.pinnedAt ?? null;
   const favoritedAt = state?.favoritedAt ?? null;
+
   return {
     isPinned: pinnedAt !== null,
     pinnedAt,
@@ -61,12 +62,14 @@ export class HttpError extends Error {
 export function validateFolder(folders: Folder[], folder: Folder) {
   const byId = new Map(folders.map((entry) => [entry.id, entry]));
   let parentId = folder.parentId;
+
   while (parentId !== null) {
     if (parentId === folder.id) throw new HttpError("不能将文件夹移到自身或子文件夹中");
     const parent = byId.get(parentId);
     if (!parent || parent.ownerId !== folder.ownerId) throw new HttpError("父文件夹不存在", 404);
     parentId = parent.parentId;
   }
+
   if (
     folders.some(
       (entry) =>
@@ -160,15 +163,20 @@ export function folderRemoval(folders: Folder[], id: string, ownerId: string) {
   const reserved = new Set([...names, ...children.map((child) => child.name)]);
   const moved = children.map((child) => {
     let { name } = child;
+
     if (names.has(name)) {
       let index = 2;
+
       do {
         const suffix = ` (${index++})`;
         name = child.name.slice(0, MAX_TITLE_LENGTH - suffix.length) + suffix;
       } while (reserved.has(name));
+
       reserved.add(name);
     }
+
     return { ...child, name, parentId, updatedAt: new Date().toISOString() };
   });
+
   return { parentId, moved };
 }

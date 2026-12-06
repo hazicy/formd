@@ -52,6 +52,7 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
@@ -62,10 +63,12 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
     if (!email.trim()) return;
     setBusy(true);
     setError("");
+
     try {
       const added = await client.members.add(documentId, email.trim(), inviteRole);
       setMembers((prev) => {
         const exists = prev.some((m) => m.userId === added.userId);
+
         return exists ? prev.map((m) => (m.userId === added.userId ? added : m)) : [...prev, added];
       });
       setEmail("");
@@ -80,6 +83,7 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
   async function handleRoleChange(userId: string, nextRole: CollaboratorRole) {
     setBusy(true);
     setError("");
+
     try {
       const updated = await client.members.updateRole(documentId, userId, nextRole);
       setMembers((prev) => prev.map((m) => (m.userId === userId ? updated : m)));
@@ -94,6 +98,7 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
   async function handleRemoveMember(userId: string) {
     setBusy(true);
     setError("");
+
     try {
       await client.members.remove(documentId, userId);
       setMembers((prev) => prev.filter((m) => m.userId !== userId));
@@ -108,6 +113,7 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
   async function handleCreateLink() {
     setBusy(true);
     setError("");
+
     try {
       const created = await client.shareLinks.create(documentId);
       setLinks((prev) => [created, ...prev]);
@@ -122,6 +128,7 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
   async function handleRevokeLink(linkId: string) {
     setBusy(true);
     setError("");
+
     try {
       await client.shareLinks.revoke(documentId, linkId);
       setLinks((prev) => prev.filter((l) => l.id !== linkId));
@@ -249,6 +256,7 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
               <div className={styles.list}>
                 {links.map((link) => {
                   const shareUrl = `${location.origin}${location.pathname}?share=${encodeURIComponent(link.token)}`;
+
                   return (
                     <div key={link.id} className={styles.row}>
                       <span className={styles.linkUrl} title={shareUrl}>

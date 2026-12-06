@@ -22,6 +22,7 @@ async function signUp(
   });
   assert.equal(res.status, 200);
   const data = (await res.json()) as { token: string; user: { id: string } };
+
   return { token: data.token, userId: data.user.id };
 }
 
@@ -31,14 +32,17 @@ function nextMessage(ws: WebSocket): Promise<Record<string, unknown>> {
       cleanup();
       resolve(JSON.parse(raw.toString()) as Record<string, unknown>);
     };
+
     const onError = (err: Error) => {
       cleanup();
       reject(err);
     };
+
     const cleanup = () => {
       ws.off("message", onMessage);
       ws.off("error", onError);
     };
+
     ws.on("message", onMessage);
     ws.on("error", onError);
   });

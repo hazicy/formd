@@ -18,6 +18,7 @@ async function signUp(baseUrl: string, email: string, name: string) {
   });
   assert.equal(res.status, 200);
   const data = (await res.json()) as { token: string; user: { id: string } };
+
   return { token: data.token, userId: data.user.id };
 }
 
@@ -94,6 +95,7 @@ test("version history creation, viewer guard, and live Yjs restore", async () =>
     await new Promise<void>((resolve) => {
       ws.on("message", (raw) => {
         const msg = JSON.parse(raw.toString()) as { type: string; data?: string };
+
         if (msg.type === "sync" && msg.data) {
           Y.applyUpdate(ydoc, toByteArray(msg.data));
           resolve();

@@ -64,6 +64,7 @@ export async function activate(context: vscode.ExtensionContext) {
     auth,
     auth.onDidChangeAuth(() => {
       const profile = getProfile();
+
       if (profile) {
         for (const entry of sessions.values()) entry.session.setUser(profile);
       }
@@ -99,10 +100,12 @@ export async function activate(context: vscode.ExtensionContext) {
         event.affectsConfiguration("formd.cursorColor")
       ) {
         const profile = getProfile();
+
         if (profile) {
           for (const entry of sessions.values()) entry.session.setUser(profile);
         }
       }
+
       if (event.affectsConfiguration("formd.serverUrl")) {
         recent.refresh();
         void tree.refresh();

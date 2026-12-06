@@ -21,6 +21,7 @@ export function documentUri(key: DocumentKey, filename: string) {
 export function keyFromUri(uri: vscode.Uri): DocumentKey | undefined {
   const [, documentId] = uri.path.split("/");
   const server = Buffer.from(uri.authority, "hex").toString();
+
   if (
     uri.scheme !== "formd" ||
     !isDocumentId(documentId ?? "") ||
@@ -29,5 +30,6 @@ export function keyFromUri(uri: vscode.Uri): DocumentKey | undefined {
   ) {
     return undefined;
   }
+
   return { server, documentId };
 }

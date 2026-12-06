@@ -62,33 +62,44 @@ export function handleExcerptMessage(
       error,
     });
   const text = ydoc.getText("content");
+
   const findStart = () => {
     const current = text.toString();
     if (!expected) return current ? -1 : 0;
     const offset = current.indexOf(expected);
+
     return offset >= 0 && current.indexOf(expected, offset + 1) === -1 ? offset : -1;
   };
+
   const start = findStart();
+
   if (previewOnly) {
     state.pendingPreview = undefined;
     member.selection = null;
+
     if (start >= 0) {
       const range = captureSelection(text, start, start + expected.length);
       state.pendingPreview = { id: requestId, expected, range };
       member.selection = range;
     }
+
     ctx.broadcastPresence();
     reply(start < 0 ? CONFLICT : undefined);
+
     return;
   }
+
   if (previewId !== undefined && state.pendingPreview?.id !== previewId) {
     reply(CONFLICT);
+
     return;
   }
+
   const preview = previewId === undefined ? undefined : state.pendingPreview;
   if (state.pendingPreview) member.selection = null;
   state.pendingPreview = undefined;
   const range = preview && resolveSelection(text, preview.range);
+
   if (
     start < 0 ||
     (preview &&
@@ -99,23 +110,30 @@ export function handleExcerptMessage(
   ) {
     ctx.broadcastPresence();
     reply(CONFLICT);
+
     return;
   }
+
   const next = replacement as string;
+
   if (text.length - expected.length + next.length > MAX_CONTENT_LENGTH) {
     ctx.broadcastPresence();
     reply("The edit would exceed the document size limit.");
+
     return;
   }
+
   if (expected !== next) {
     ydoc.transact(() => {
       text.delete(start, expected.length);
       text.insert(start, next);
     });
   }
+
   const caret = start + next.length;
   member.selection = captureSelection(text, caret, caret);
   ctx.broadcastPresence();
+
   if (next && expected !== next) {
     ctx.broadcast(
       JSON.stringify({
@@ -126,5 +144,6 @@ export function handleExcerptMessage(
       }),
     );
   }
+
   reply();
 }

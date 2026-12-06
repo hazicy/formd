@@ -31,6 +31,7 @@ export function SharedDocumentPage({ token }: { token: string }) {
         setDoc(null);
         setError(err instanceof Error ? err.message : "分享链接无效或已过期");
       });
+
     return () => {
       active = false;
       liveSession?.destroy();

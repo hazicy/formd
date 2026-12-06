@@ -51,6 +51,7 @@ export function MessageActionSheet({
           <View style={styles.emojiBar}>
             {COMMENT_REACTIONS.map((emoji) => {
               const reacted = reactions.some((r) => r.label === emoji && r.authorHasReacted);
+
               return (
                 <Pressable
                   key={emoji}

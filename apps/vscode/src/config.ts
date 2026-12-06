@@ -29,6 +29,7 @@ export function createProfileResolver(
     const config = formdConfig();
     const displayName = config.get<string>("displayName")?.trim();
     const cursorColor = config.get<string>("cursorColor") || undefined;
+
     return toPresenceUser(user, "vscode", {
       name: displayName || undefined,
       color: cursorColor,

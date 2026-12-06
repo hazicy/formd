@@ -9,13 +9,16 @@ import { chromium } from "@playwright/test";
 import type { Folder, DocumentMeta } from "@formd/shared";
 import type { DocumentsView } from "../src/views/documents-view";
 import type { PresenceController } from "../src/collaboration/presence";
+
 async function until(predicate: () => boolean | Promise<boolean>, message: string) {
   const end = Date.now() + 15000;
+
   while (!(await predicate())) {
     if (Date.now() > end) throw new Error(message);
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
+
 function verifyDraftRecovery() {
   const path = mkdtempSync(join(tmpdir(), "formd-drafts-"));
   const original = new Y.Doc();
@@ -23,6 +26,7 @@ function verifyDraftRecovery() {
   const reopened = new Y.Doc();
   const server = "http://example.test";
   const key = { server, documentId: "doc" };
+
   try {
     original.getText("content").insert(0, "base");
     Y.applyUpdate(remote, Y.encodeStateAsUpdate(original));
@@ -48,6 +52,7 @@ function verifyDraftRecovery() {
     rmSync(path, { recursive: true, force: true });
   }
 }
+
 export async function run() {
   verifyDraftRecovery();
   const apiUrl = process.env.FORMD_TEST_API_URL!;
@@ -60,6 +65,7 @@ export async function run() {
   }>("formd-local.formd-vscode");
   assert.ok(extension);
   const api = await extension.activate();
+
   async function request<T>(path: string, method = "GET", data?: unknown): Promise<T> {
     const response = await fetch(apiUrl + path, {
       method,
@@ -67,8 +73,10 @@ export async function run() {
       body: data === undefined ? undefined : JSON.stringify(data),
     });
     if (!response.ok) throw new Error(`Fixture API failed: ${response.status}`);
+
     return response.json() as Promise<T>;
   }
+
   const client = {
     create: (title: string, content: string) =>
       request<DocumentMeta>("/api/documents", "POST", { title, content }),
@@ -81,6 +89,7 @@ export async function run() {
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     headless: true,
   });
+
   try {
     await vscode.commands.executeCommand("workbench.view.extension.formd");
     await vscode.commands.executeCommand("formd.refreshDocuments");
@@ -144,14 +153,17 @@ export async function run() {
             const copy = line.cloneNode(true) as HTMLElement;
             for (const widget of copy.querySelectorAll('[contenteditable="false"]'))
               widget.remove();
+
             return copy.textContent;
           })
           .join("\n"),
       );
+
     async function prefixWebText(text: string) {
       await webEditor.press("ControlOrMeta+Home");
       await page.keyboard.insertText(text);
     }
+
     await webEditor.waitFor();
     await until(() => webEditor.isEnabled(), "Web editor not enabled");
     const edited = await editor.edit((edit) => edit.insert(new vscode.Position(0, 0), "VSCODE:"));

@@ -8,9 +8,11 @@ function readShareToken() {
 
 export default function App() {
   const shareToken = readShareToken();
+
   if (shareToken) {
     return <SharedDocumentPage token={shareToken} />;
   }
+
   return (
     <AuthGate>
       <Workspace />

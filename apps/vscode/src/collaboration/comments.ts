@@ -22,6 +22,7 @@ interface NativeThread {
 const reactionIcons = new Map(
   COMMENT_REACTIONS.map((emoji) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="19">${emoji}</text></svg>`;
+
     return [
       emoji,
       vscode.Uri.parse(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`),
@@ -40,11 +41,13 @@ export class DocumentComments implements vscode.Disposable {
       unsubscribe: () => void;
     }
   >();
+
   private readonly ids = new WeakMap<vscode.CommentThread, string>();
   private readonly commentIds = new WeakMap<
     vscode.Comment,
     { uri: string; id: string; message: CommentMessage }
   >();
+
   private readonly mentionProvider: vscode.Disposable;
   private readonly activeEditorListener: vscode.Disposable;
   private activeDocument = vscode.window.activeTextEditor?.document.uri.toString();
@@ -74,10 +77,12 @@ export class DocumentComments implements vscode.Disposable {
               .map((member) => member.user.name.trim())
               .filter(Boolean),
           );
+
           return [...names].map((name) => {
             const item = new vscode.CompletionItem(`@${name}`, vscode.CompletionItemKind.User);
             item.range = new vscode.Range(position.line, start, position.line, position.character);
             item.insertText = `@${name} `;
+
             return item;
           });
         },
@@ -87,6 +92,7 @@ export class DocumentComments implements vscode.Disposable {
     this.controller.options = {
       placeHolder: vscode.l10n.t("Write a Formd comment"),
     };
+
     // Register reactions after options: VS Code replaces the controller's feature snapshot.
     this.controller.reactionHandler = async (comment, reaction) => {
       const target = this.commentIds.get(comment);
@@ -105,9 +111,11 @@ export class DocumentComments implements vscode.Disposable {
         this.getActorId() ?? "",
       );
     };
+
     this.controller.commentingRangeProvider = {
       provideCommentingRanges: (document) => {
         if (!this.documents.has(document.uri.toString())) return [];
+
         return [
           new vscode.Range(
             0,
@@ -126,10 +134,12 @@ export class DocumentComments implements vscode.Disposable {
     const threads = new Map<string, NativeThread>();
     let refreshing = false;
     let requested = false;
+
     const refresh = async () => {
       requested = true;
       if (refreshing) return;
       refreshing = true;
+
       try {
         while (requested) {
           requested = false;
@@ -137,21 +147,26 @@ export class DocumentComments implements vscode.Disposable {
             (document) => document.uri.toString() === uri,
           );
           const binding = entry.binding;
+
           if (entry.session.status === "deleted") {
             this.detach(entry);
+
             return;
           }
+
           if (!document || !binding || binding.isFailed) return;
           await binding.flush();
           if (this.documents.get(uri)?.entry !== entry || document.isClosed) return;
           const records = entry.session.comments.list();
           const visibleIds = new Set(records.map((record) => record.id));
+
           for (const [id, native] of threads) {
             if (!visibleIds.has(id)) {
               native.thread.dispose();
               threads.delete(id);
             }
           }
+
           for (const record of records) {
             const selection = resolveSelection(binding.viewText, record.anchor);
             const range =
@@ -161,6 +176,7 @@ export class DocumentComments implements vscode.Disposable {
                 document.positionAt(selection.head),
               );
             let native = threads.get(record.id);
+
             if (!native) {
               const thread = this.controller.createCommentThread(
                 entry.uri,
@@ -171,13 +187,16 @@ export class DocumentComments implements vscode.Disposable {
               threads.set(record.id, native);
               this.ids.set(thread, record.id);
             }
+
             const { thread } = native;
             if (range ? !thread.range?.isEqual(range) : thread.range)
               thread.range = range ?? undefined;
             let changed = thread.comments.length !== record.messages.length;
             const next = new Map<CommentMessage, vscode.Comment>();
+
             for (const [index, message] of record.messages.entries()) {
               let comment = native.comments?.get(message);
+
               if (!comment) {
                 comment = {
                   body: message.body,
@@ -188,11 +207,13 @@ export class DocumentComments implements vscode.Disposable {
                 };
                 this.commentIds.set(comment, { uri, id: record.id, message });
               }
+
               const reactions = entry.session.comments.reactions(
                 record.id,
                 message,
                 this.getActorId() ?? "",
               );
+
               if (
                 !comment.reactions ||
                 reactions.some(
@@ -207,9 +228,11 @@ export class DocumentComments implements vscode.Disposable {
                 }));
                 changed = true;
               }
+
               if (thread.comments[index] !== comment) changed = true;
               next.set(message, comment);
             }
+
             if (changed) thread.comments = [...next.values()];
             native.comments = next;
             const state = record.resolved
@@ -227,6 +250,7 @@ export class DocumentComments implements vscode.Disposable {
         refreshing = false;
       }
     };
+
     this.documents.set(uri, {
       entry,
       threads,
@@ -245,10 +269,13 @@ export class DocumentComments implements vscode.Disposable {
     const { entry, threads } = document;
     if (entry.session.status === "deleted" || entry.session.status === "error") return;
     const id = this.ids.get(thread);
+
     if (id) {
       entry.session.comments.reply(id, text);
+
       return;
     }
+
     const binding = entry.binding;
     if (!binding) return;
     await binding.flush();
@@ -286,6 +313,7 @@ export class DocumentComments implements vscode.Disposable {
     const thread = target && document?.threads.get(target.id)?.thread;
     if (!target || !document || !thread?.comments.includes(comment)) return;
     const session = document.entry.session;
+
     try {
       if (action === "save" && session.status !== "error" && session.status !== "deleted") {
         const body = typeof comment.body === "string" ? comment.body : comment.body.value;

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeTitle, isDocumentId, markdownFilename } from "./index";
+
 test("titles are normalized and filenames cannot escape the export name", () => {
   assert.equal(normalizeTitle("   "), "未命名文档");
   assert.equal(normalizeTitle("  hello  "), "hello");

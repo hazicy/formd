@@ -9,6 +9,7 @@ export function createFormdAuthClient(baseUrl: string, options: FormdAuthClientO
   const normalizedBase = baseUrl.replace(/\/$/, "");
   const nonBrowserHeaders =
     typeof window === "undefined" ? { Origin: new URL(normalizedBase).origin } : undefined;
+
   return createAuthClient({
     baseURL: normalizedBase,
     fetchOptions: {

@@ -58,6 +58,7 @@ export function VersionsPanel({
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
@@ -65,6 +66,7 @@ export function VersionsPanel({
 
   async function handleSelect(versionId: string) {
     setError("");
+
     try {
       const detail = await client.versions.get(documentId, versionId);
       setSelected(detail);
@@ -77,6 +79,7 @@ export function VersionsPanel({
     event.preventDefault();
     setBusy(true);
     setError("");
+
     try {
       const created = await client.versions.create(documentId, label.trim() || undefined);
       setVersions((prev) => [created, ...prev]);
@@ -91,6 +94,7 @@ export function VersionsPanel({
 
   async function handleRestore() {
     if (!selected) return;
+
     if (
       !window.confirm(
         `确定要将文档恢复到 v${selected.versionNumber} 吗？当前内容会自动保留为保护快照。`,
@@ -98,8 +102,10 @@ export function VersionsPanel({
     ) {
       return;
     }
+
     setBusy(true);
     setError("");
+
     try {
       const res = await client.versions.restore(documentId, selected.id);
       onRestored(res.document);

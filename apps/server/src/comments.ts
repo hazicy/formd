@@ -14,6 +14,7 @@ export function buildCommentInbox(
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const mention = new RegExp(`(?<![a-zA-Z0-9_.+@])@${escaped}(?![\\p{L}\\p{N}_])`, "u");
   const items: CommentInboxItem[] = [];
+
   for (const [meta, doc] of entries) {
     for (const thread of new DocumentComments(
       doc,
@@ -23,11 +24,13 @@ export function buildCommentInbox(
       if (thread.resolved) continue;
       const latest = thread.messages.at(-1)!;
       let mentioned: (typeof thread.messages)[number] | undefined;
+
       for (const message of thread.messages) {
         if (message.author.trim() !== name && mention.test(message.body)) {
           mentioned = message;
         }
       }
+
       const reply = thread.messages[0].author.trim() === name && latest.author.trim() !== name;
       if (!mentioned && !reply) continue;
       const useReply = reply && (!mentioned || latest.createdAt > mentioned.createdAt);
@@ -41,5 +44,6 @@ export function buildCommentInbox(
       });
     }
   }
+
   return items.sort((a, b) => b.message.createdAt - a.message.createdAt);
 }

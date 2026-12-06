@@ -33,6 +33,7 @@ export function useMessageEditing({
     if (!editing) return;
     const trimmed = editing.body.trim();
     if (!trimmed) return;
+
     try {
       onEditMessage(editing.threadId, editing.message, trimmed);
       setEditing(null);

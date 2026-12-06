@@ -27,19 +27,24 @@ export function markdownToApproxPlainText(markdown: string): string {
 function skipLinkDestination(markdown: string, openParenIndex: number): number {
   let depth = 0;
   let i = openParenIndex;
+
   while (i < markdown.length) {
     const ch = markdown[i];
+
     if (ch === "\\" && i + 1 < markdown.length) {
       i += 2;
       continue;
     }
+
     if (ch === "(") depth += 1;
     else if (ch === ")") {
       depth -= 1;
       if (depth === 0) return i + 1;
     }
+
     i += 1;
   }
+
   return openParenIndex + 1;
 }
 
@@ -50,6 +55,7 @@ function skipLinePrefix(markdown: string, m: number, plainText: string, p: numbe
   const prefixLen = match[0].length;
   // Only skip the prefix if plainText does not literally start with it.
   if (plainText.startsWith(match[0], p)) return m;
+
   return m + prefixLen;
 }
 
@@ -100,15 +106,18 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
     // Advance in markdown looking for the next matching character.
     let found = -1;
     let scan = m + 1;
+
     while (scan < mdLen) {
       if (markdown[scan] === "]" && markdown[scan + 1] === "(") {
         scan = skipLinkDestination(markdown, scan + 1);
         continue;
       }
+
       if (markdown[scan] === effectivePlain[p]) {
         found = scan;
         break;
       }
+
       scan += 1;
     }
 
@@ -128,10 +137,12 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
     plainToMd[p] = mdLen;
     p += 1;
   }
+
   plainToMd[plainLen] = mdLen;
 
   const plainToMarkdown = (offset: number): number => {
     const clamped = Math.max(0, Math.min(offset, plainLen));
+
     return plainToMd[clamped];
   };
 
@@ -140,27 +151,34 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
     if (plainLen === 0) return 0;
     let lo = 0;
     let hi = plainLen;
+
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
+
       if (plainToMd[mid] < clamped) {
         lo = mid + 1;
       } else {
         hi = mid;
       }
     }
+
     return lo;
   };
 
   const plainRangeToMarkdown = (range: TextRange): TextRange => {
     const start = Math.max(0, Math.min(range.start, range.end, plainLen));
     const end = Math.max(start, Math.min(Math.max(range.start, range.end), plainLen));
+
     if (start === end) {
       const pos = plainToMarkdown(start);
+
       return { start: pos, end: pos };
     }
+
     const mdStart = plainToMarkdown(start);
     // Use end - 1 + 1 so trailing closing markers (e.g. `**` or `](url)`) are not swallowed.
     const mdEnd = Math.min(mdLen, plainToMarkdown(end - 1) + 1);
+
     return { start: mdStart, end: Math.max(mdStart, mdEnd) };
   };
 
@@ -169,6 +187,7 @@ export function buildOffsetMap(markdown: string, plainText: string): OffsetMap {
     const mdEnd = Math.max(mdStart, Math.min(Math.max(range.start, range.end), mdLen));
     const start = markdownToPlain(mdStart);
     const end = markdownToPlain(mdEnd);
+
     return { start, end: Math.max(start, end) };
   };
 

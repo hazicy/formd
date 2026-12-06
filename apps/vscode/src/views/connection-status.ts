@@ -104,12 +104,14 @@ function buildTooltip(state: StatusPresentation, server: string): vscode.Markdow
   md.appendMarkdown(`**${state.text}**\n\n`);
   md.appendText(state.description);
   md.appendMarkdown(`\n\n$(server) \`${server}\``);
+
   if (state.actions?.length) {
     md.appendMarkdown("\n\n---\n\n");
     md.appendMarkdown(
       state.actions.map((action) => `[${action.label}](command:${action.command})`).join(" · "),
     );
   }
+
   return md;
 }
 
@@ -120,16 +122,21 @@ export function createConnectionStatus(sessions: DocumentSessions) {
     100,
   );
   item.name = vscode.l10n.t("Formd Collaboration Connection");
+
   function update() {
     const uri = vscode.window.activeTextEditor?.document.uri;
     const entry = uri?.scheme === "formd" ? sessions.getByUri(uri) : undefined;
+
     if (!entry) {
       item.hide();
+
       return;
     }
+
     const { status, persistenceStatus } = entry.session;
     let state: StatusPresentation =
       status === "connected" ? persistenceStates()[persistenceStatus] : connectionStates()[status];
+
     if (status === "offline" && entry.draft.available) {
       state = {
         ...state,
@@ -137,6 +144,7 @@ export function createConnectionStatus(sessions: DocumentSessions) {
         description: vscode.l10n.t("A local draft is available while waiting to reconnect."),
       };
     }
+
     item.text = state.text;
     item.tooltip = buildTooltip(state, entry.key.server);
     item.command = state.command;
@@ -148,11 +156,13 @@ export function createConnectionStatus(sessions: DocumentSessions) {
           : undefined;
     item.show();
   }
+
   const subscription = vscode.Disposable.from(
     item,
     sessions.onDidChange(update),
     vscode.window.onDidChangeActiveTextEditor(update),
   );
   update();
+
   return subscription;
 }

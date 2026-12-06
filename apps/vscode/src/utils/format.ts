@@ -14,6 +14,7 @@ export function formatRelativeTime(timestamp: number | string): string {
   if (absSec < 3600) return rtf.format(Math.round(diffSec / 60), "minute");
   if (absSec < 86400) return rtf.format(Math.round(diffSec / 3600), "hour");
   if (absSec < 2592000) return rtf.format(Math.round(diffSec / 86400), "day");
+
   return new Date(ms).toLocaleDateString(vscode.env.language, {
     month: "short",
     day: "numeric",
@@ -23,6 +24,7 @@ export function formatRelativeTime(timestamp: number | string): string {
 export function folderPath(folders: ReadonlyMap<string, Folder>, id: string | null): Folder[] {
   const path: Folder[] = [];
   const seen = new Set<string>();
+
   while (id && !seen.has(id)) {
     seen.add(id);
     const folder = folders.get(id);
@@ -30,5 +32,6 @@ export function folderPath(folders: ReadonlyMap<string, Folder>, id: string | nu
     path.unshift(folder);
     id = folder.parentId;
   }
+
   return path;
 }

@@ -145,11 +145,13 @@ export function DocumentEditor({
 
   const commentHighlights = useMemo<HighlightRange[]>(() => {
     const result: HighlightRange[] = [];
+
     for (const seg of segments) {
       const plainRange = offsetMap.markdownRangeToPlain({
         start: seg.start,
         end: seg.end,
       });
+
       if (plainRange.end > plainRange.start) {
         result.push({
           start: plainRange.start,
@@ -158,6 +160,7 @@ export function DocumentEditor({
         });
       }
     }
+
     return result;
   }, [offsetMap, segments]);
 
@@ -167,6 +170,7 @@ export function DocumentEditor({
       const pinned = threads.find((t) => t.id === pinnedThreadId);
       if (pinned && !pinned.resolved) return pinned;
     }
+
     return hitThreads[0] ?? null;
   }, [hitThreads, pinnedThreadId, threads]);
 
@@ -174,6 +178,7 @@ export function DocumentEditor({
 
   useEffect(() => {
     contentGetterRef.current = getContent;
+
     return () => {
       contentGetterRef.current = () => "";
     };
@@ -195,8 +200,10 @@ export function DocumentEditor({
       };
 
       const editor = editorRef.current;
+
       if (!editor) {
         scrollByLineEstimate();
+
         return;
       }
 
@@ -220,6 +227,7 @@ export function DocumentEditor({
     ) {
       return;
     }
+
     const target = threads.find((t) => t.id === initialThreadId);
     if (!target) return;
     handledInitialThreadRef.current = initialThreadId;
@@ -228,6 +236,7 @@ export function DocumentEditor({
       setFloatingExpanded(true);
       locateAndScrollThread(target);
     });
+
     return () => cancelAnimationFrame(frame);
   }, [initialThreadId, locateAndScrollThread, status, threads]);
 
@@ -254,6 +263,7 @@ export function DocumentEditor({
   const handleToggleHeading = useCallback(() => {
     const editor = editorRef.current;
     if (!editor) return;
+
     if (!styleState.heading.isActive) {
       editor.toggleHeading(1);
     } else if (styleState.heading.level < 3) {
@@ -267,6 +277,7 @@ export function DocumentEditor({
     (url: string, label?: string) => {
       const editor = editorRef.current;
       if (!editor) return;
+
       if (styleState.link.isActive || hasSelection) {
         editor.setLink(url);
       } else {
@@ -280,6 +291,7 @@ export function DocumentEditor({
     try {
       const id = createComment(draft, body);
       setCommentDraft(null);
+
       if (id) {
         setPinnedThreadId(id);
         setFloatingExpanded(false);
@@ -298,6 +310,7 @@ export function DocumentEditor({
     undoTimerRef.current = setTimeout(() => {
       setResolvedUndoId(null);
     }, 4200);
+
     if (remaining.length > 0) {
       const next = remaining[Math.min(idx, remaining.length - 1)];
       setPinnedThreadId(next.id);
@@ -421,6 +434,7 @@ export function DocumentEditor({
           onChangeText={handleChangeText}
           onChangeSelection={(nextSel) => {
             handleSelectionChange(nextSel);
+
             if (pinnedThreadId && !floatingExpanded) {
               setPinnedThreadId(null);
             }

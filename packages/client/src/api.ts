@@ -70,6 +70,7 @@ export class FormdApi {
       credentials: this.credentials,
       headers,
     });
+
     if (!response.ok) {
       if (response.status === 401) this.onUnauthorized?.();
       const error = (await response.json().catch(() => ({}))) as {
@@ -77,6 +78,7 @@ export class FormdApi {
       };
       throw new ApiError(error.error || `请求失败 (${response.status})`, response.status);
     }
+
     return response.json() as Promise<T>;
   }
 
@@ -89,6 +91,7 @@ export class FormdApi {
         query.set("folderId", params.folderId === null ? "root" : params.folderId);
       if (params?.scope !== undefined) query.set("scope", params.scope);
       const suffix = query.toString() ? `?${query}` : "";
+
       return this.request(`/api/documents${suffix}`);
     },
 
@@ -251,9 +254,11 @@ export class FormdApi {
 
   connect(id: string, user = this.user, options?: { shareToken?: string }): DocumentSession {
     const shareToken = options?.shareToken;
+
     if (!user && !shareToken) {
       throw new Error("FormdApi.connect requires an authenticated PresenceUser");
     }
+
     return new DocumentSession(
       this.baseUrl,
       id,

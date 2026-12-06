@@ -15,6 +15,7 @@ export async function pickDestination(
       label: `$(root-folder) ${vscode.l10n.t("Root")}`,
       id: null,
     });
+
   for (const folder of folders) {
     const path = folderPath(byId, folder.id);
     if (folder.id === current || path.some((part) => part.id === movingFolder)) continue;
@@ -23,12 +24,15 @@ export async function pickDestination(
       id: folder.id,
     });
   }
+
   if (!options.length) {
     void vscode.window.showInformationMessage(
       vscode.l10n.t("Formd: No other destination folders are available."),
     );
+
     return undefined;
   }
+
   return vscode.window.showQuickPick(options, {
     title: vscode.l10n.t("Move to Folder"),
     placeHolder: vscode.l10n.t("Choose a destination folder"),

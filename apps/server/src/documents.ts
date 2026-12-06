@@ -27,8 +27,10 @@ const MAX_AUTO_VERSIONS = 50;
 
 function decodeStateContent(state: Uint8Array): string {
   const temp = new Y.Doc();
+
   try {
     Y.applyUpdate(temp, state);
+
     return temp.getText("content").toString();
   } finally {
     temp.destroy();
@@ -41,6 +43,7 @@ function applyTextDiff(text: Y.Text, next: string) {
   let start = 0;
   while (start < current.length && start < next.length && current[start] === next[start]) start++;
   let end = 0;
+
   while (
     end < current.length - start &&
     end < next.length - start &&
@@ -48,6 +51,7 @@ function applyTextDiff(text: Y.Text, next: string) {
   ) {
     end++;
   }
+
   const deleteLen = current.length - start - end;
   const insertStr = next.slice(start, next.length - end);
   if (deleteLen > 0) text.delete(start, deleteLen);
@@ -80,9 +84,11 @@ function mergeMeta(
 
 function compareDocumentMeta(a: DocumentMeta, b: DocumentMeta): number {
   if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+
   if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
     return b.pinnedAt.localeCompare(a.pinnedAt);
   }
+
   return b.updatedAt.localeCompare(a.updatedAt);
 }
 
@@ -106,6 +112,7 @@ export async function createDocumentService(
       () => {},
       () => {},
     );
+
     return result;
   }
 
@@ -118,10 +125,12 @@ export async function createDocumentService(
 
   async function flushDirty() {
     const failures: unknown[] = [];
+
     for (const id of Array.from(pendingSaves.keys())) {
       const acknowledgements = pendingSaves.get(id)!;
       pendingSaves.delete(id);
       let saved = false;
+
       try {
         const meta = metas.get(id)!;
         const ydoc = ydocs.get(id)!;
@@ -130,6 +139,7 @@ export async function createDocumentService(
         const content = ydoc.getText("content").toString();
         const nowMs = Date.now();
         const prev = lastAutoSnapshot.get(id);
+
         if (!prev) {
           lastAutoSnapshot.set(id, { at: nowMs, content });
         } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
@@ -141,8 +151,10 @@ export async function createDocumentService(
         queueSave(id);
         failures.push(error);
       }
+
       for (const reply of acknowledgements.values()) reply(saved);
     }
+
     if (failures.length) throw new AggregateError(failures);
   }
 
@@ -165,11 +177,14 @@ export async function createDocumentService(
 
   function queueSave(id: string) {
     let batch = pendingSaves.get(id);
+
     if (!batch) {
       batch = new Map();
       pendingSaves.set(id, batch);
     }
+
     scheduleFlush();
+
     return batch;
   }
 
@@ -229,14 +244,17 @@ export async function createDocumentService(
     };
     const ydoc = new Y.Doc();
     ydoc.getText("content").insert(0, content);
+
     try {
       await save(meta, ydoc);
     } catch (error) {
       ydoc.destroy();
       throw error;
     }
+
     metas.set(meta.id, meta);
     attach(meta.id, ydoc);
+
     return mergeMeta(meta, undefined, "owner");
   }
 
@@ -244,6 +262,7 @@ export async function createDocumentService(
     const meta = metas.get(id);
     if (!meta) return null;
     if (meta.ownerId === userId) return "owner";
+
     return store.getDocumentMemberRole(id, userId);
   }
 
@@ -252,14 +271,17 @@ export async function createDocumentService(
     actor: { userId?: string; shareToken?: string },
   ): Promise<DocumentRole | null> {
     if (!metas.has(id)) return null;
+
     if (actor.userId) {
       const role = await resolveRole(id, actor.userId);
       if (role) return role;
     }
+
     if (actor.shareToken) {
       const link = await store.findActiveShareLinkByToken(actor.shareToken);
       if (link && link.documentId === id) return link.role;
     }
+
     return null;
   }
 
@@ -273,9 +295,11 @@ export async function createDocumentService(
       if (!meta) return undefined;
       const role = await resolveRole(id, userId);
       if (!role || role === "viewer") throw new HttpError("无权修改此文档", 403);
+
       if (changes.folderId !== undefined && role !== "owner") {
         throw new HttpError("只有文档所有者可以移动文档目录", 403);
       }
+
       const renamed: StoredDocumentMeta = {
         ...meta,
         ...changes,
@@ -287,6 +311,7 @@ export async function createDocumentService(
       meta.folderId = renamed.folderId;
       if (renamed.updatedAt > meta.updatedAt) meta.updatedAt = renamed.updatedAt;
       const state = await store.getUserDocumentState(userId, id);
+
       return mergeMeta(meta, state, role);
     });
   }
@@ -303,6 +328,7 @@ export async function createDocumentService(
       sync.publishDelete(id);
       ydocs.get(id)?.destroy();
       ydocs.delete(id);
+
       return true;
     });
   }
@@ -314,24 +340,31 @@ export async function createDocumentService(
     ]);
     const scope = options.scope ?? "all";
     const items: DocumentMeta[] = [];
+
     for (const meta of metas.values()) {
       const isOwner = meta.ownerId === userId;
       const memberRole = isOwner ? "owner" : memberships.get(meta.id);
       if (!memberRole) continue;
       if (scope === "owned" && !isOwner) continue;
       if (scope === "shared" && isOwner) continue;
+
       if (options.folderId !== undefined) {
         if (!isOwner || meta.folderId !== options.folderId) continue;
       }
+
       const doc = mergeMeta(meta, states.get(meta.id), memberRole);
+
       if (options.pinned !== undefined && doc.isPinned !== options.pinned) {
         continue;
       }
+
       if (options.favorited !== undefined && doc.isFavorited !== options.favorited) {
         continue;
       }
+
       items.push(doc);
     }
+
     return items.sort(compareDocumentMeta);
   }
 
@@ -345,17 +378,20 @@ export async function createDocumentService(
     const role = await resolveRole(documentId, userId);
     if (!role) throw new HttpError("无权访问此文档", 403);
     const state = await store.setUserDocumentState(userId, documentId, changes);
+
     return mergeMeta(meta, state, role);
   }
 
   async function entriesForUser(userId: string): Promise<[StoredDocumentMeta, Y.Doc][]> {
     const memberships = await store.listUserMemberships(userId);
     const result: [StoredDocumentMeta, Y.Doc][] = [];
+
     for (const [id, meta] of metas) {
       if (meta.ownerId !== userId && !memberships.has(id)) continue;
       const ydoc = ydocs.get(id);
       if (ydoc) result.push([meta, ydoc]);
     }
+
     return result;
   }
 
@@ -369,6 +405,7 @@ export async function createDocumentService(
       store.listDocumentMembers(documentId),
     ]);
     const list: DocumentMember[] = [];
+
     if (owner) {
       list.push({
         documentId,
@@ -381,7 +418,9 @@ export async function createDocumentService(
         updatedAt: meta.updatedAt,
       });
     }
+
     list.push(...collaborators);
+
     return list;
   }
 
@@ -397,6 +436,7 @@ export async function createDocumentService(
     const target = await store.findUserByEmail(email);
     if (!target) throw new HttpError("未找到该邮箱对应的注册用户", 404);
     if (target.id === meta.ownerId) throw new HttpError("文档所有者无需添加为协作者", 409);
+
     return store.upsertDocumentMember({
       documentId,
       userId: target.id,
@@ -417,6 +457,7 @@ export async function createDocumentService(
     if (targetUserId === meta.ownerId) throw new HttpError("不能修改文档所有者的角色", 409);
     const existing = await store.getDocumentMemberRole(documentId, targetUserId);
     if (!existing) throw new HttpError("协作者不存在", 404);
+
     return store.upsertDocumentMember({
       documentId,
       userId: targetUserId,
@@ -433,9 +474,11 @@ export async function createDocumentService(
     const meta = metas.get(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (targetUserId === meta.ownerId) throw new HttpError("不能移除文档所有者", 409);
+
     if (meta.ownerId !== actorId && actorId !== targetUserId) {
       throw new HttpError("无权移除此协作者", 403);
     }
+
     return store.removeDocumentMember(documentId, targetUserId);
   }
 
@@ -443,6 +486,7 @@ export async function createDocumentService(
     const meta = metas.get(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理分享链接", 403);
+
     return store.listShareLinks(documentId);
   }
 
@@ -464,6 +508,7 @@ export async function createDocumentService(
       revokedAt: null,
       createdAt: new Date().toISOString(),
     };
+
     return store.createShareLink(link);
   }
 
@@ -478,6 +523,7 @@ export async function createDocumentService(
     const links = await store.listShareLinks(documentId);
     const target = links.find((l) => l.id === linkId);
     const revoked = await store.revokeShareLink(documentId, linkId);
+
     return { revoked, token: target?.token };
   }
 
@@ -487,6 +533,7 @@ export async function createDocumentService(
     const meta = metas.get(link.documentId);
     const ydoc = ydocs.get(link.documentId);
     if (!meta || !ydoc) return null;
+
     return {
       id: meta.id,
       title: meta.title,
@@ -519,12 +566,14 @@ export async function createDocumentService(
       at: Date.now(),
       content: ydoc.getText("content").toString(),
     });
+
     return created;
   }
 
   async function listVersions(documentId: string, userId: string): Promise<DocumentVersionMeta[]> {
     const role = await resolveRole(documentId, userId);
     if (!role) throw new HttpError("无权访问此文档", 403);
+
     return store.listDocumentVersions(documentId);
   }
 
@@ -535,6 +584,7 @@ export async function createDocumentService(
   ): Promise<DocumentVersionMeta> {
     const role = await resolveRole(documentId, userId);
     if (!role || role === "viewer") throw new HttpError("无权创建文档版本", 403);
+
     return write(() => recordVersion(documentId, "manual", label, userId));
   }
 
@@ -548,6 +598,7 @@ export async function createDocumentService(
     const version = await store.getDocumentVersion(documentId, versionId);
     if (!version) return null;
     const { state, ...meta } = version;
+
     return {
       ...meta,
       content: decodeStateContent(state),
@@ -561,6 +612,7 @@ export async function createDocumentService(
   ): Promise<{ document: DocumentMeta; version: DocumentVersionMeta } | null> {
     const role = await resolveRole(documentId, userId);
     if (!role || role === "viewer") throw new HttpError("无权恢复文档版本", 403);
+
     return write(async () => {
       const meta = metas.get(documentId);
       const ydoc = ydocs.get(documentId);
@@ -591,6 +643,7 @@ export async function createDocumentService(
         userId,
       );
       const state = await store.getUserDocumentState(userId, documentId);
+
       return {
         document: mergeMeta(meta, state, role),
         version: restoredVersion,
@@ -625,15 +678,18 @@ export async function createDocumentService(
     deleteFolder: (id: string, ownerId: string) =>
       write(async () => {
         const parentId = await store.deleteFolder(id, ownerId);
+
         for (const meta of metas.values()) {
           if (meta.folderId === id) meta.folderId = parentId;
         }
+
         return parentId;
       }),
     confirmPersistence,
     async close() {
       closing = true;
       clearTimeout(flushTimer);
+
       try {
         await write(flushDirty);
       } finally {
