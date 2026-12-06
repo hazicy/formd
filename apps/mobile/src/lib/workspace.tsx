@@ -53,14 +53,11 @@ export function useWorkspace() {
 export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const tokenRef = useRef<string | undefined>(undefined);
-  tokenRef.current = token ?? undefined;
 
   const [authUser, setAuthUser] = useState<User | null>(null);
   const signOut = useCallback(() => {
     setToken(null);
     setAuthUser(null);
-    tokenRef.current = undefined;
     void AsyncStorage.removeItem("formd.authToken");
   }, []);
 
@@ -73,10 +70,10 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
     () =>
       new FormdApi(apiUrl, {
         user: profile ?? undefined,
-        getToken: () => tokenRef.current,
+        token: token ?? undefined,
         onUnauthorized: signOut,
       }),
-    [apiUrl, profile, signOut],
+    [apiUrl, profile, signOut, token],
   );
   const [docs, setDocuments] = useState<DocumentMeta[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -96,7 +93,6 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
     void AsyncStorage.getItem("formd.authToken").then((savedToken) => {
       if (mounted.current) {
         setToken(savedToken);
-        tokenRef.current = savedToken ?? undefined;
         setAuthReady(true);
       }
     });
@@ -134,19 +130,18 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
       setAuthUser((prev) =>
         prev ? { ...prev, name: next.name, avatarColor: next.color } : prev,
       );
-      const currentToken = tokenRef.current;
-      if (!currentToken) return;
+      if (!token) return;
       const baseUrl = apiUrl.replace(/\/$/, "");
       void fetch(`${baseUrl}/api/auth/update-user`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${currentToken}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ name: next.name, avatarColor: next.color }),
       }).catch(() => {});
     },
-    [apiUrl],
+    [apiUrl, token],
   );
 
   const toggleFavorite = useCallback(
@@ -355,7 +350,6 @@ API: ${apiUrl}`,
       <AuthScreen
         apiUrl={apiUrl}
         onAuthenticated={(nextToken) => {
-          tokenRef.current = nextToken;
           setToken(nextToken);
           void AsyncStorage.setItem("formd.authToken", nextToken);
         }}

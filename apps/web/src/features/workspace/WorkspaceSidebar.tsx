@@ -1,6 +1,6 @@
 import { Button, Input } from "../../ui";
 import { type Folder, type DocumentMeta, type PresenceUser } from "@formd/shared";
-import { SquarePen, FileText, House, Inbox, PanelLeftClose, Puzzle, Search } from "lucide-react";
+import { SquarePen, FileText, House, Inbox, PanelLeftClose, Search } from "lucide-react";
 import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
 import { useState } from "react";
 import styles from "./workspace.module.css";
@@ -21,7 +21,6 @@ export function WorkspaceSidebar({
   onCreate,
   onHome,
   onInbox,
-  onPlugins,
   onChooseFolder,
   onOpenDocument,
   onManage,
@@ -36,13 +35,12 @@ export function WorkspaceSidebar({
   busy: boolean;
   currentFolderId: string | null;
   activeDocumentId: string;
-  workspacePage: "inbox" | "plugins" | null;
+  workspacePage: "inbox" | null;
   onClose: () => void;
   onToggle: () => void;
   onCreate: () => void;
   onHome: () => void;
   onInbox: () => void;
-  onPlugins: () => void;
   onChooseFolder: (id: string) => void;
   onOpenDocument: (id: string) => void;
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
@@ -125,13 +123,6 @@ export function WorkspaceSidebar({
             onClick={onInbox}
           >
             <Inbox size={16} /> 待我处理
-          </Button>
-          <Button
-            className={`${styles.doc} ${workspacePage === "plugins" && !activeDocumentId ? styles.active : ""}`}
-            aria-current={workspacePage === "plugins" && !activeDocumentId ? "page" : undefined}
-            onClick={onPlugins}
-          >
-            <Puzzle size={16} /> 插件
           </Button>
         </nav>
         <div className={styles["sidebar-content"]}>

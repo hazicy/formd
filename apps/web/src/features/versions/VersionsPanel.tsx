@@ -7,7 +7,7 @@ import type {
   VersionSource,
 } from "@formd/shared";
 import { History, RotateCcw, Save, X } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, Input } from "../../ui";
 import styles from "./versions.module.css";
 
@@ -42,22 +42,26 @@ export function VersionsPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const loadList = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const list = await client.versions.list(documentId);
-      setVersions(list);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "加载版本历史失败");
-    } finally {
-      setLoading(false);
-    }
-  }, [client, documentId]);
-
   useEffect(() => {
-    void loadList();
-  }, [loadList]);
+    let active = true;
+    void client.versions
+      .list(documentId)
+      .then((list) => {
+        if (!active) return;
+        setVersions(list);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "加载版本历史失败");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, documentId]);
 
   async function handleSelect(versionId: string) {
     setError("");
@@ -95,7 +99,7 @@ export function VersionsPanel({
     try {
       const res = await client.versions.restore(documentId, selected.id);
       onRestored(res.document);
-      await loadList();
+      setVersions(await client.versions.list(documentId));
       notify(`已恢复至 v${selected.versionNumber}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "恢复版本失败");

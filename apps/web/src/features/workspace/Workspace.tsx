@@ -2,7 +2,7 @@ import { Button } from "../../ui";
 import { FormdApi } from "@formd/client";
 import { type CommentInboxItem } from "@formd/shared";
 import { toPresenceUser, type PresenceUser } from "@formd/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { CommentInbox } from "../comments/CommentInbox";
 import { DocumentEditor } from "../editor/DocumentEditor";
 import { useDocumentEditor } from "../editor/useDocumentEditor";
@@ -17,7 +17,7 @@ const client = new FormdApi(API_BASE_URL, {
   credentials: "include",
 });
 
-type WorkspacePage = "inbox" | "plugins";
+type WorkspacePage = "inbox";
 
 function readDocumentId() {
   return location.hash.slice(1);
@@ -34,7 +34,9 @@ export function Workspace() {
   }, [session?.user]);
   const [profileOverride, setProfileOverride] = useState<PresenceUser | null>(null);
   const user = profileOverride ?? sessionProfile!;
-  client.user = user;
+  useLayoutEffect(() => {
+    client.user = user;
+  }, [user]);
   const [documentId, setDocumentId] = useState(readDocumentId);
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -135,7 +137,6 @@ export function Workspace() {
           openDocument("");
         }}
         onInbox={() => openPage("inbox")}
-        onPlugins={() => openPage("plugins")}
         onChooseFolder={(id) => {
           library.chooseFolder(id);
           if (documentId || workspacePage) openDocument("");
@@ -167,25 +168,16 @@ export function Workspace() {
           >
             {errorNotice}
           </DocumentEditor>
-        ) : workspacePage ? (
+        ) : workspacePage === "inbox" ? (
           <>
-            <LibraryHeader
-              title={workspacePage === "inbox" ? "待我处理" : "插件"}
-              onOpenSidebar={openSidebar}
-            />
+            <LibraryHeader title="待我处理" onOpenSidebar={openSidebar} />
             {errorNotice}
-            {workspacePage === "inbox" ? (
-              <CommentInbox
-                key={user.name}
-                client={client}
-                name={user.name}
-                onOpen={openInboxItem}
-              />
-            ) : (
-              <section className={styles["document-list"]} aria-label="插件列表">
-                <p className={styles.empty}>暂无可用插件。</p>
-              </section>
-            )}
+            <CommentInbox
+              key={user.name}
+              client={client}
+              name={user.name}
+              onOpen={openInboxItem}
+            />
           </>
         ) : (
           <DocumentLibrary

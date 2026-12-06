@@ -1,7 +1,7 @@
 import { type FormdApi } from "@formd/client";
 import type { CollaboratorRole, DocumentMember, DocumentRole, DocumentShareLink } from "@formd/shared";
 import { Copy, Link2, Trash2, UserPlus, X } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, Input } from "../../ui";
 import styles from "./sharing.module.css";
 
@@ -23,26 +23,29 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [memberList, linkList] = await Promise.all([
-        client.members.list(documentId),
-        isOwner ? client.shareLinks.list(documentId) : Promise.resolve([]),
-      ]);
-      setMembers(memberList);
-      setLinks(linkList);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "加载共享信息失败");
-    } finally {
-      setLoading(false);
-    }
-  }, [client, documentId, isOwner]);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    void Promise.all([
+      client.members.list(documentId),
+      isOwner ? client.shareLinks.list(documentId) : Promise.resolve([]),
+    ])
+      .then(([memberList, linkList]) => {
+        if (!active) return;
+        setMembers(memberList);
+        setLinks(linkList);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "加载共享信息失败");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, documentId, isOwner]);
 
   async function handleInvite(event: FormEvent) {
     event.preventDefault();

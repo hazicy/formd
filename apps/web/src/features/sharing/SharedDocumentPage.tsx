@@ -12,27 +12,24 @@ export function SharedDocumentPage({ token }: { token: string }) {
   const [doc, setDoc] = useState<SharedDocumentView | null>(null);
   const [session, setSession] = useState<DocumentSession | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const loading = !doc && !error;
 
   useEffect(() => {
     let active = true;
     let liveSession: DocumentSession | null = null;
-    setLoading(true);
-    setError("");
     void publicClient.shared
       .get(token)
       .then((view) => {
         if (!active) return;
+        setError("");
         setDoc(view);
         liveSession = publicClient.connect(view.id, undefined, { shareToken: token });
         setSession(liveSession);
       })
       .catch((err) => {
         if (!active) return;
+        setDoc(null);
         setError(err instanceof Error ? err.message : "分享链接无效或已过期");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
     return () => {
       active = false;

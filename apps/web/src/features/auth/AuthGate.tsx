@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button, Input } from '../../ui';
 import { authClient } from './authClient';
 import styles from './auth.module.css';
@@ -26,7 +26,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [vscodeAuthorized, setVscodeAuthorized] = useState(false);
+  const vscodeAuthorized = useRef(false);
 
   const params = new URLSearchParams(window.location.search);
   const vscodeCallback = params.get('vscode_callback');
@@ -37,15 +37,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
       : null;
 
   useEffect(() => {
-    if (!session || !validCallback || vscodeAuthorized) return;
+    if (!session || !validCallback || vscodeAuthorized.current) return;
     const token = session.session?.token;
     if (!token) return;
-    setVscodeAuthorized(true);
+    vscodeAuthorized.current = true;
     const target = new URL(validCallback);
     target.searchParams.set('token', token);
     if (vscodeState) target.searchParams.set('state', vscodeState);
     window.location.href = target.toString();
-  }, [session, validCallback, vscodeState, vscodeAuthorized]);
+  }, [session, validCallback, vscodeState]);
 
   if (isPending) {
     return (
