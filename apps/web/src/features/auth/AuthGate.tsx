@@ -1,17 +1,16 @@
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Button, Input } from '../../ui';
-import { authClient } from './authClient';
-import styles from './auth.module.css';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Button, Input } from "../../ui";
+import { authClient } from "./authClient";
+import styles from "./auth.module.css";
 
 function isAllowedVscodeCallback(raw: string): boolean {
   try {
     const url = new URL(raw);
-    if (url.protocol === 'vscode:' || url.protocol === 'vscode-insiders:') {
+    if (url.protocol === "vscode:" || url.protocol === "vscode-insiders:") {
       return true;
     }
     return (
-      url.protocol === 'http:' &&
-      (url.hostname === '127.0.0.1' || url.hostname === 'localhost')
+      url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost")
     );
   } catch {
     return false;
@@ -20,21 +19,19 @@ function isAllowedVscodeCallback(raw: string): boolean {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const { data: session, isPending, refetch } = authClient.useSession();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const vscodeAuthorized = useRef(false);
 
   const params = new URLSearchParams(window.location.search);
-  const vscodeCallback = params.get('vscode_callback');
-  const vscodeState = params.get('state') || '';
+  const vscodeCallback = params.get("vscode_callback");
+  const vscodeState = params.get("state") || "";
   const validCallback =
-    vscodeCallback && isAllowedVscodeCallback(vscodeCallback)
-      ? vscodeCallback
-      : null;
+    vscodeCallback && isAllowedVscodeCallback(vscodeCallback) ? vscodeCallback : null;
 
   useEffect(() => {
     if (!session || !validCallback || vscodeAuthorized.current) return;
@@ -42,8 +39,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (!token) return;
     vscodeAuthorized.current = true;
     const target = new URL(validCallback);
-    target.searchParams.set('token', token);
-    if (vscodeState) target.searchParams.set('state', vscodeState);
+    target.searchParams.set("token", token);
+    if (vscodeState) target.searchParams.set("state", vscodeState);
     window.location.href = target.toString();
   }, [session, validCallback, vscodeState]);
 
@@ -79,26 +76,26 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError("");
     setBusy(true);
     try {
-      if (mode === 'login') {
+      if (mode === "login") {
         const res = await authClient.signIn.email({
           email: email.trim(),
           password,
         });
         if (res.error) {
-          setError(res.error.message || '登录失败，请检查邮箱和密码');
+          setError(res.error.message || "登录失败，请检查邮箱和密码");
           return;
         }
       } else {
         const res = await authClient.signUp.email({
           email: email.trim(),
           password,
-          name: name.trim() || email.trim().split('@')[0],
+          name: name.trim() || email.trim().split("@")[0],
         });
         if (res.error) {
-          setError(res.error.message || '注册失败，请检查输入信息');
+          setError(res.error.message || "注册失败，请检查输入信息");
           return;
         }
       }
@@ -114,17 +111,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.header}>
-          <h1>{mode === 'login' ? '登录 Formd' : '注册 Formd'}</h1>
+          <h1>{mode === "login" ? "登录 Formd" : "注册 Formd"}</h1>
           <p>
             {validCallback
-              ? '登录后将自动授权给 VS Code 扩展'
-              : mode === 'login'
-                ? '使用邮箱和密码登录你的文档工作空间'
-                : '创建账号以同步文档、收藏与置顶'}
+              ? "登录后将自动授权给 VS Code 扩展"
+              : mode === "login"
+                ? "使用邮箱和密码登录你的文档工作空间"
+                : "创建账号以同步文档、收藏与置顶"}
           </p>
         </div>
         <form className={styles.form} onSubmit={(e) => void handleSubmit(e)}>
-          {mode === 'register' && (
+          {mode === "register" && (
             <label className={styles.field}>
               <span>显示名称</span>
               <Input
@@ -156,9 +153,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
               placeholder="至少 6 位密码"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={
-                mode === 'login' ? 'current-password' : 'new-password'
-              }
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
             />
           </label>
           {error && (
@@ -167,20 +162,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </p>
           )}
           <Button className={styles.submit} type="submit" disabled={busy}>
-            {busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并登录'}
+            {busy ? "请稍候…" : mode === "login" ? "登录" : "注册并登录"}
           </Button>
         </form>
         <div className={styles.switch}>
-          <span>{mode === 'login' ? '还没有账号？' : '已有账号？'}</span>
+          <span>{mode === "login" ? "还没有账号？" : "已有账号？"}</span>
           <button
             type="button"
             className={styles.link}
             onClick={() => {
-              setError('');
-              setMode(mode === 'login' ? 'register' : 'login');
+              setError("");
+              setMode(mode === "login" ? "register" : "login");
             }}
           >
-            {mode === 'login' ? '立即注册' : '返回登录'}
+            {mode === "login" ? "立即注册" : "返回登录"}
           </button>
         </div>
       </div>

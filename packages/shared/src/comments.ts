@@ -1,9 +1,5 @@
 import * as Y from "yjs";
-import {
-  MAX_DISPLAY_NAME_LENGTH,
-  validRelativeSelection,
-  type RelativeSelection,
-} from "./index";
+import { MAX_DISPLAY_NAME_LENGTH, validRelativeSelection, type RelativeSelection } from "./index";
 
 export const MAX_COMMENT_LENGTH = 4000;
 const MAX_QUOTE_LENGTH = 180;

@@ -1,9 +1,4 @@
-import type {
-  ConnectionStatus,
-  DocumentSession,
-  FormdApi,
-  PersistenceStatus,
-} from "@formd/client";
+import type { ConnectionStatus, DocumentSession, FormdApi, PersistenceStatus } from "@formd/client";
 import {
   captureSelection,
   resolveSelection,

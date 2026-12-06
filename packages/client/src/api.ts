@@ -170,11 +170,7 @@ export class FormdApi {
     list: (documentId: string): Promise<DocumentMember[]> =>
       this.request(`/api/documents/${encodeURIComponent(documentId)}/members`),
 
-    add: (
-      documentId: string,
-      email: string,
-      role: CollaboratorRole,
-    ): Promise<DocumentMember> =>
+    add: (documentId: string, email: string, role: CollaboratorRole): Promise<DocumentMember> =>
       this.request(`/api/documents/${encodeURIComponent(documentId)}/members`, {
         method: "POST",
         body: JSON.stringify({ email, role }),

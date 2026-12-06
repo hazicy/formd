@@ -64,8 +64,7 @@ export function validateFolder(folders: Folder[], folder: Folder) {
   while (parentId !== null) {
     if (parentId === folder.id) throw new HttpError("不能将文件夹移到自身或子文件夹中");
     const parent = byId.get(parentId);
-    if (!parent || parent.ownerId !== folder.ownerId)
-      throw new HttpError("父文件夹不存在", 404);
+    if (!parent || parent.ownerId !== folder.ownerId) throw new HttpError("父文件夹不存在", 404);
     parentId = parent.parentId;
   }
   if (

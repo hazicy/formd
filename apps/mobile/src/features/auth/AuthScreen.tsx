@@ -1,5 +1,5 @@
-import { createFormdAuthClient } from '@formd/client';
-import { useState } from 'react';
+import { createFormdAuthClient } from "@formd/client";
+import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -9,7 +9,7 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
+} from "react-native";
 
 export function AuthScreen({
   apiUrl,
@@ -18,57 +18,57 @@ export function AuthScreen({
   apiUrl: string;
   onAuthenticated: (token: string, name?: string) => void;
 }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   async function handleSubmit() {
-    setError('');
+    setError("");
     const trimmedEmail = email.trim();
     if (!trimmedEmail || password.length < 6) {
-      setError('请输入有效邮箱和至少 6 位密码');
+      setError("请输入有效邮箱和至少 6 位密码");
       return;
     }
     setBusy(true);
     try {
-      let capturedToken = '';
+      let capturedToken = "";
       const auth = createFormdAuthClient(apiUrl, {
         onToken: (token) => {
           if (token) capturedToken = token;
         },
       });
-      if (mode === 'login') {
+      if (mode === "login") {
         const res = await auth.signIn.email({
           email: trimmedEmail,
           password,
         });
         if (res.error) {
-          setError(res.error.message || '登录失败');
+          setError(res.error.message || "登录失败");
           return;
         }
         const token = capturedToken || res.data?.token;
         if (!token) {
-          setError('未获取到登录凭证');
+          setError("未获取到登录凭证");
           return;
         }
         onAuthenticated(token, res.data?.user?.name);
       } else {
-        const displayName = name.trim() || trimmedEmail.split('@')[0];
+        const displayName = name.trim() || trimmedEmail.split("@")[0];
         const res = await auth.signUp.email({
           email: trimmedEmail,
           password,
           name: displayName,
         });
         if (res.error) {
-          setError(res.error.message || '注册失败');
+          setError(res.error.message || "注册失败");
           return;
         }
         const token = capturedToken || res.data?.token;
         if (!token) {
-          setError('未获取到登录凭证');
+          setError("未获取到登录凭证");
           return;
         }
         onAuthenticated(token, res.data?.user?.name || displayName);
@@ -83,19 +83,17 @@ export function AuthScreen({
   return (
     <KeyboardAvoidingView
       style={styles.page}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.card}>
-        <Text style={styles.title}>
-          {mode === 'login' ? '登录 Formd' : '注册 Formd'}
-        </Text>
+        <Text style={styles.title}>{mode === "login" ? "登录 Formd" : "注册 Formd"}</Text>
         <Text style={styles.subtitle}>
-          {mode === 'login'
-            ? '使用邮箱和密码登录你的文档工作空间'
-            : '创建账号以同步文档、收藏与置顶'}
+          {mode === "login"
+            ? "使用邮箱和密码登录你的文档工作空间"
+            : "创建账号以同步文档、收藏与置顶"}
         </Text>
 
-        {mode === 'register' && (
+        {mode === "register" && (
           <TextInput
             style={styles.input}
             placeholder="显示名称"
@@ -121,7 +119,7 @@ export function AuthScreen({
           value={password}
           onChangeText={setPassword}
           secureTextEntry
-          autoComplete={mode === 'login' ? 'password' : 'new-password'}
+          autoComplete={mode === "login" ? "password" : "new-password"}
         />
 
         {!!error && <Text style={styles.error}>{error}</Text>}
@@ -134,21 +132,19 @@ export function AuthScreen({
           {busy ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>
-              {mode === 'login' ? '登录' : '注册并登录'}
-            </Text>
+            <Text style={styles.buttonText}>{mode === "login" ? "登录" : "注册并登录"}</Text>
           )}
         </Pressable>
 
         <Pressable
           style={styles.switch}
           onPress={() => {
-            setError('');
-            setMode(mode === 'login' ? 'register' : 'login');
+            setError("");
+            setMode(mode === "login" ? "register" : "login");
           }}
         >
           <Text style={styles.switchText}>
-            {mode === 'login' ? '还没有账号？立即注册' : '已有账号？返回登录'}
+            {mode === "login" ? "还没有账号？立即注册" : "已有账号？返回登录"}
           </Text>
         </Pressable>
       </View>
@@ -159,62 +155,62 @@ export function AuthScreen({
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     padding: 24,
-    backgroundColor: '#f7f6f3',
+    backgroundColor: "#f7f6f3",
   },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderRadius: 16,
     padding: 24,
     gap: 12,
     borderWidth: 1,
-    borderColor: '#e5e5e5',
+    borderColor: "#e5e5e5",
   },
   title: {
     fontSize: 22,
-    fontWeight: '600',
-    color: '#1f1f1f',
+    fontWeight: "600",
+    color: "#1f1f1f",
   },
   subtitle: {
     fontSize: 13,
-    color: '#666666',
+    color: "#666666",
     marginBottom: 4,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#d4d4d4',
+    borderColor: "#d4d4d4",
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 15,
-    backgroundColor: '#fafafa',
+    backgroundColor: "#fafafa",
   },
   error: {
-    color: '#b91c1c',
+    color: "#b91c1c",
     fontSize: 13,
   },
   button: {
-    backgroundColor: '#1f1f1f',
+    backgroundColor: "#1f1f1f",
     borderRadius: 10,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 4,
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   buttonText: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   switch: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingTop: 6,
   },
   switchText: {
-    color: '#555555',
+    color: "#555555",
     fontSize: 13,
   },
 });

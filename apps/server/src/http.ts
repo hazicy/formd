@@ -311,7 +311,10 @@ export function createHttpApp(
 
   app.post("/api/documents/:id/share-links", limitJsonBody, parseJsonBody, async (c) => {
     const { expiresAt = null } = c.get("jsonBody");
-    if (expiresAt !== null && (typeof expiresAt !== "string" || Number.isNaN(Date.parse(expiresAt)))) {
+    if (
+      expiresAt !== null &&
+      (typeof expiresAt !== "string" || Number.isNaN(Date.parse(expiresAt)))
+    ) {
       return c.json({ error: "无效的过期时间" }, 400);
     }
     const link = await documents.createShareLink(c.req.param("id"), c.get("user").id, expiresAt);

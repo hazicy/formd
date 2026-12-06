@@ -1,7 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FormdApi } from "@formd/client";
 import type { CommentInboxItem } from "@formd/shared";
-import { toPresenceUser, type DocumentMeta, type Folder, type PresenceUser, type User } from "@formd/shared";
+import {
+  toPresenceUser,
+  type DocumentMeta,
+  type Folder,
+  type PresenceUser,
+  type User,
+} from "@formd/shared";
 import {
   createContext,
   useCallback,
@@ -127,9 +133,7 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
 
   const updateProfile = useCallback(
     (next: PresenceUser) => {
-      setAuthUser((prev) =>
-        prev ? { ...prev, name: next.name, avatarColor: next.color } : prev,
-      );
+      setAuthUser((prev) => (prev ? { ...prev, name: next.name, avatarColor: next.color } : prev));
       if (!token) return;
       const baseUrl = apiUrl.replace(/\/$/, "");
       void fetch(`${baseUrl}/api/auth/update-user`, {

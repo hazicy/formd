@@ -4,7 +4,14 @@ import { useState, type ReactElement } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { styles } from "./libraryStyles";
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, colors } from "../../components/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  colors,
+} from "../../components/ui";
 import { useWorkspace } from "../../lib/workspace";
 import { type LibraryTab } from "../../lib/navigation";
 

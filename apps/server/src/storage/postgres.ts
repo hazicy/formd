@@ -326,18 +326,16 @@ export function createPostgresStore(connectionString: string): AppStore {
         .innerJoin(user, eq(documentMembersTable.userId, user.id))
         .where(eq(documentMembersTable.documentId, documentId))
         .orderBy(documentMembersTable.createdAt);
-      return rows.map(
-        (row): DocumentMember => ({
-          documentId: row.documentId,
-          userId: row.userId,
-          email: row.email,
-          name: row.name,
-          avatarColor: row.avatarColor,
-          role: row.role as CollaboratorRole,
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        }),
-      );
+      return rows.map((row): DocumentMember => ({
+        documentId: row.documentId,
+        userId: row.userId,
+        email: row.email,
+        name: row.name,
+        avatarColor: row.avatarColor,
+        role: row.role as CollaboratorRole,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      }));
     },
 
     async listUserMemberships(userId) {
@@ -445,18 +443,16 @@ export function createPostgresStore(connectionString: string): AppStore {
           ),
         )
         .orderBy(desc(documentShareLinksTable.createdAt));
-      return rows.map(
-        (row): DocumentShareLink => ({
-          id: row.id,
-          documentId: row.documentId,
-          token: row.token,
-          role: "viewer",
-          createdBy: row.createdBy,
-          expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-          revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
-          createdAt: row.createdAt.toISOString(),
-        }),
-      );
+      return rows.map((row): DocumentShareLink => ({
+        id: row.id,
+        documentId: row.documentId,
+        token: row.token,
+        role: "viewer",
+        createdBy: row.createdBy,
+        expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+        revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+      }));
     },
 
     async createShareLink(link) {
@@ -498,10 +494,7 @@ export function createPostgresStore(connectionString: string): AppStore {
         .select()
         .from(documentShareLinksTable)
         .where(
-          and(
-            eq(documentShareLinksTable.token, token),
-            isNull(documentShareLinksTable.revokedAt),
-          ),
+          and(eq(documentShareLinksTable.token, token), isNull(documentShareLinksTable.revokedAt)),
         )
         .limit(1);
       if (!row) return null;
@@ -535,19 +528,17 @@ export function createPostgresStore(connectionString: string): AppStore {
         .leftJoin(user, eq(documentVersionsTable.createdBy, user.id))
         .where(eq(documentVersionsTable.documentId, documentId))
         .orderBy(desc(documentVersionsTable.versionNumber));
-      return rows.map(
-        (row): DocumentVersionMeta => ({
-          id: row.id,
-          documentId: row.documentId,
-          versionNumber: row.versionNumber,
-          title: row.title,
-          source: row.source as VersionSource,
-          label: row.label,
-          createdBy: row.createdBy,
-          createdByName: row.createdByName ?? null,
-          createdAt: row.createdAt.toISOString(),
-        }),
-      );
+      return rows.map((row): DocumentVersionMeta => ({
+        id: row.id,
+        documentId: row.documentId,
+        versionNumber: row.versionNumber,
+        title: row.title,
+        source: row.source as VersionSource,
+        label: row.label,
+        createdBy: row.createdBy,
+        createdByName: row.createdByName ?? null,
+        createdAt: row.createdAt.toISOString(),
+      }));
     },
 
     async getDocumentVersion(documentId, versionId) {

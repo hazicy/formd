@@ -63,8 +63,7 @@ export function createMemoryStore(): AppStore {
     },
 
     async upsertDocument(doc) {
-      if (doc.folderId && !folders.has(doc.folderId))
-        throw new HttpError("文件夹不存在", 404);
+      if (doc.folderId && !folders.has(doc.folderId)) throw new HttpError("文件夹不存在", 404);
       records.set(doc.id, { ...doc });
     },
 

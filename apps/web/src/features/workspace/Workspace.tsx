@@ -172,12 +172,7 @@ export function Workspace() {
           <>
             <LibraryHeader title="待我处理" onOpenSidebar={openSidebar} />
             {errorNotice}
-            <CommentInbox
-              key={user.name}
-              client={client}
-              name={user.name}
-              onOpen={openInboxItem}
-            />
+            <CommentInbox key={user.name} client={client} name={user.name} onOpen={openInboxItem} />
           </>
         ) : (
           <DocumentLibrary

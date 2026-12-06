@@ -91,7 +91,11 @@ export function VersionsPanel({
 
   async function handleRestore() {
     if (!selected) return;
-    if (!window.confirm(`确定要将文档恢复到 v${selected.versionNumber} 吗？当前内容会自动保留为保护快照。`)) {
+    if (
+      !window.confirm(
+        `确定要将文档恢复到 v${selected.versionNumber} 吗？当前内容会自动保留为保护快照。`,
+      )
+    ) {
       return;
     }
     setBusy(true);

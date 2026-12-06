@@ -20,7 +20,9 @@ export async function updateServerUrl(server: string): Promise<void> {
   await formdConfig().update("serverUrl", server, vscode.ConfigurationTarget.Global);
 }
 
-export function createProfileResolver(getUser: () => User | undefined): () => PresenceUser | undefined {
+export function createProfileResolver(
+  getUser: () => User | undefined,
+): () => PresenceUser | undefined {
   return () => {
     const user = getUser();
     if (!user) return undefined;

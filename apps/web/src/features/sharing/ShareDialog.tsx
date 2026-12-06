@@ -1,5 +1,10 @@
 import { type FormdApi } from "@formd/client";
-import type { CollaboratorRole, DocumentMember, DocumentRole, DocumentShareLink } from "@formd/shared";
+import type {
+  CollaboratorRole,
+  DocumentMember,
+  DocumentRole,
+  DocumentShareLink,
+} from "@formd/shared";
 import { Copy, Link2, Trash2, UserPlus, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Input } from "../../ui";
