@@ -10,7 +10,7 @@ import {
 import { join } from "node:path";
 import * as Y from "yjs";
 import { type DocumentSession } from "@formd/client";
-import { documentKeyString, type DocumentKey } from "./document-key.js";
+import { documentKeyString, type DocumentKey } from "./document-key";
 
 export class DraftStore {
   // Separate writers prevent two extension hosts from overwriting each other.

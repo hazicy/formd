@@ -1,12 +1,12 @@
-import type { CommandContext } from "./context.js";
-import { registerAuthCommands } from "./auth.js";
-import { registerCommentCommands } from "./comments.js";
-import { registerDocumentCommands } from "./documents.js";
-import { registerEditorCommands } from "./editor.js";
-import { registerFolderCommands } from "./folders.js";
-import { registerWorkspaceCommands } from "./settings.js";
+import type { CommandContext } from "./context";
+import { registerAuthCommands } from "./auth";
+import { registerCommentCommands } from "./comments";
+import { registerDocumentCommands } from "./documents";
+import { registerEditorCommands } from "./editor";
+import { registerFolderCommands } from "./folders";
+import { registerWorkspaceCommands } from "./settings";
 
-export { createRegister, type CommandContext } from "./context.js";
+export { createRegister, type CommandContext } from "./context";
 
 export function registerCommands(ctx: CommandContext) {
   registerAuthCommands(ctx);

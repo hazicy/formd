@@ -19,14 +19,14 @@ import {
   foldersTable,
   user,
   userDocumentStatesTable,
-} from "./schema.js";
+} from "./schema";
 import {
   folderRemoval,
   HttpError,
   toUserDocumentState,
   validateFolder,
   type AppStore,
-} from "./index.js";
+} from "./index";
 
 function datesToIso<T extends { createdAt: Date; updatedAt: Date }>(row: T) {
   const { createdAt, updatedAt, ...fields } = row;

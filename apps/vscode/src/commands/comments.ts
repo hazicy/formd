@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
 import { resolveSelection } from "@formd/shared";
 import { markdownFilename } from "@formd/shared";
-import type { CommandContext } from "./context.js";
-import { openDocument } from "./helpers.js";
+import type { CommandContext } from "./context";
+import { openDocument } from "./helpers";
 
 export function registerCommentCommands(ctx: CommandContext) {
   const { register, comments, sessions } = ctx;

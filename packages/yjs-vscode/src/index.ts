@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import * as Y from "yjs";
-import { YEditorBinding, type EditorAdapter, type EditorChange } from "./binding.js";
-export * from "./binding.js";
+import { YEditorBinding, type EditorAdapter, type EditorChange } from "./binding";
+export * from "./binding";
 
 export class VscodeBinding extends YEditorBinding {
   constructor(

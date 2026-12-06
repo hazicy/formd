@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
 import { ApiError, FormdApi } from "@formd/client";
 import { type Folder, type DocumentMeta } from "@formd/shared";
-import type { VscodeAuthManager } from "../auth.js";
-import { formatRelativeTime } from "../utils/format.js";
+import type { VscodeAuthManager } from "../auth";
+import { formatRelativeTime } from "../utils/format";
 
 type TreeEntry = Folder | DocumentMeta;
 type DocumentsViewState = "unauthenticated" | "offline" | "ready";

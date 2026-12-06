@@ -8,7 +8,7 @@ import {
   PRESENCE_COLORS,
 } from "@formd/shared";
 import { z } from "zod";
-import { AgentSession } from "./agent-session.js";
+import { AgentSession } from "./agent-session";
 
 const baseUrl = new URL(process.env.FORMD_API_URL || "http://localhost:3001");
 if (!["http:", "https:"].includes(baseUrl.protocol))

@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
 import { VscodeBinding } from "@formd/yjs-vscode";
 import { type DocumentSession, type FormdApi } from "@formd/client";
-import { SessionDraft, type DraftStore } from "./draft-store.js";
+import { SessionDraft, type DraftStore } from "./draft-store";
 
-import { documentKeyString, keyFromUri, type DocumentKey } from "./document-key.js";
+import { documentKeyString, keyFromUri, type DocumentKey } from "./document-key";
 
 interface Entry {
   key: DocumentKey;

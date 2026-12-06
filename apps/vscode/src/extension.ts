@@ -1,17 +1,17 @@
 import * as vscode from "vscode";
 import WebSocket from "ws";
 import { FormdApi } from "@formd/client";
-import { VscodeAuthManager } from "./auth.js";
-import { registerCommands, createRegister, type CommandContext } from "./commands/index.js";
-import { createProfileResolver, getServerUrl } from "./config.js";
-import { DocumentComments } from "./collaboration/comments.js";
-import { PresenceController } from "./collaboration/presence.js";
-import { DraftStore } from "./documents/draft-store.js";
-import { createFileSystemProvider } from "./documents/file-system-provider.js";
-import { DocumentSessions } from "./documents/session-manager.js";
-import { createConnectionStatus } from "./views/connection-status.js";
-import { DocumentsView } from "./views/documents-view.js";
-import { RecentView } from "./views/recent-view.js";
+import { VscodeAuthManager } from "./auth";
+import { registerCommands, createRegister, type CommandContext } from "./commands/index";
+import { createProfileResolver, getServerUrl } from "./config";
+import { DocumentComments } from "./collaboration/comments";
+import { PresenceController } from "./collaboration/presence";
+import { DraftStore } from "./documents/draft-store";
+import { createFileSystemProvider } from "./documents/file-system-provider";
+import { DocumentSessions } from "./documents/session-manager";
+import { createConnectionStatus } from "./views/connection-status";
+import { DocumentsView } from "./views/documents-view";
+import { RecentView } from "./views/recent-view";
 
 Object.defineProperty(globalThis, "WebSocket", {
   value: WebSocket,

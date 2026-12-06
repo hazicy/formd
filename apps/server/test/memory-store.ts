@@ -15,7 +15,7 @@ import {
   type StoredDocument,
   type StoredDocumentVersion,
   type StoredUserDocumentState,
-} from "../src/storage/index.js";
+} from "../src/storage/index";
 
 export function createMemoryStore(): AppStore {
   const authData: Record<string, unknown[]> = {

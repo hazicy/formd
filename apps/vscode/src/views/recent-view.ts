@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { type DocumentMeta } from "@formd/shared";
-import { formatRelativeTime } from "../utils/format.js";
+import { formatRelativeTime } from "../utils/format";
 
 type RecentDocument = DocumentMeta & { visitedAt: number };
 

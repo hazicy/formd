@@ -1,11 +1,11 @@
 import { getRequestListener } from "@hono/node-server";
 import { createServer } from "node:http";
-import { createAuthService } from "./auth.js";
-import { createCollaboration } from "./collaboration/index.js";
-import { createDocumentService } from "./documents.js";
-import { createHttpApp } from "./http.js";
-import type { AppStore } from "./storage/index.js";
-import type { DocumentSync } from "./sync.js";
+import { createAuthService } from "./auth";
+import { createCollaboration } from "./collaboration/index";
+import { createDocumentService } from "./documents";
+import { createHttpApp } from "./http";
+import type { AppStore } from "./storage/index";
+import type { DocumentSync } from "./sync";
 
 export async function createFormdServer(
   store: AppStore,

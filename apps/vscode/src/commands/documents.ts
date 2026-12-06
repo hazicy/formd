@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
 import { type Folder } from "@formd/shared";
-import { getWebUrl } from "../config.js";
-import { pickDestination } from "../views/folder-picker.js";
-import type { CommandContext } from "./context.js";
-import { choose, openMeta } from "./helpers.js";
+import { getWebUrl } from "../config";
+import { pickDestination } from "../views/folder-picker";
+import type { CommandContext } from "./context";
+import { choose, openMeta } from "./helpers";
 
 export function registerDocumentCommands(ctx: CommandContext) {
   const { register, client, tree } = ctx;

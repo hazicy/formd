@@ -8,7 +8,7 @@ import {
   type EditorAdapter,
   type EditorChange,
   type TextChange,
-} from "./binding.js";
+} from "./binding";
 class FakeEditor implements EditorAdapter {
   text: string;
   version = 1;

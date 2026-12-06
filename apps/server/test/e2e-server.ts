@@ -1,5 +1,5 @@
-import { createFormdServer } from "../src/server.js";
-import { createMemoryStore } from "./memory-store.js";
+import { createFormdServer } from "../src/server";
+import { createMemoryStore } from "./memory-store";
 
 const instance = await createFormdServer(createMemoryStore(), ["http://127.0.0.1:5174"]);
 instance.server.listen(3002, "127.0.0.1");

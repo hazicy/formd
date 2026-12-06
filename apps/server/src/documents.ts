@@ -13,13 +13,13 @@ import {
   type UserDocumentState,
   type VersionSource,
 } from "@formd/shared";
-import { createLocalSync, type DocumentSync } from "./sync.js";
+import { createLocalSync, type DocumentSync } from "./sync";
 import {
   HttpError,
   toUserDocumentState,
   type AppStore,
   type StoredDocumentMeta,
-} from "./storage/index.js";
+} from "./storage/index";
 
 const REMOTE_INSTANCE = Symbol("remote-instance");
 const AUTO_SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000;

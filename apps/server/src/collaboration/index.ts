@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 import * as Y from "yjs";
 import { fromByteArray, toByteArray } from "base64-js";
-import { handleExcerptMessage, isExcerptMessage, type ExcerptState } from "./excerpt.js";
+import { handleExcerptMessage, isExcerptMessage, type ExcerptState } from "./excerpt";
 import {
   MAX_CONTENT_LENGTH,
   validPresenceUser,

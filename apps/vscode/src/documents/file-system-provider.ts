@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as Y from "yjs";
-import type { DocumentSessions } from "./session-manager.js";
+import type { DocumentSessions } from "./session-manager";
 
 const encoder = new TextEncoder();
 

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
-import { createPostgresStore } from "./storage/postgres.js";
-import { createFormdServer } from "./server.js";
+import { createPostgresStore } from "./storage/postgres";
+import { createFormdServer } from "./server";
 
 if (existsSync(".env")) loadEnvFile(".env");
 const { DATABASE_URL } = process.env;

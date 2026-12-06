@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import * as vscode from "vscode";
 import type { User } from "@formd/shared";
-import { getServerUrl, getWebUrl } from "./config.js";
+import { getServerUrl, getWebUrl } from "./config";
 
 const TOKEN_SECRET_KEY = "formd.authToken";
 const CALLBACK_TIMEOUT_MS = 2 * 60 * 1000;

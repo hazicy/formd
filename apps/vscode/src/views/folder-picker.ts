@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { type FormdApi } from "@formd/client";
-import { folderPath } from "../utils/format.js";
+import { folderPath } from "../utils/format";
 
 export async function pickDestination(
   client: FormdApi,

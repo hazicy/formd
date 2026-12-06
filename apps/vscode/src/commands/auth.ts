@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { CommandContext } from "./context.js";
+import type { CommandContext } from "./context";
 
 export function registerAuthCommands(ctx: CommandContext) {
   const { auth, register } = ctx;

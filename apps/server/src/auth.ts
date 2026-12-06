@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import type { User } from "@formd/shared";
-import type { AppStore } from "./storage/index.js";
+import type { AppStore } from "./storage/index";
 
 export function createAuthService(
   store: AppStore,

@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { type PresenceMember } from "@formd/shared";
-import { getServerUrl, updateServerUrl } from "../config.js";
-import type { CommandContext } from "./context.js";
+import { getServerUrl, updateServerUrl } from "../config";
+import type { CommandContext } from "./context";
 
 /** Server configuration, recent list and collaborator commands. */
 export function registerWorkspaceCommands(ctx: CommandContext) {

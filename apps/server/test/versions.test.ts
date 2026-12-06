@@ -4,8 +4,8 @@ import test from "node:test";
 import { WebSocket } from "ws";
 import * as Y from "yjs";
 import { toByteArray } from "base64-js";
-import { createFormdServer } from "../src/server.js";
-import { createMemoryStore } from "./memory-store.js";
+import { createFormdServer } from "../src/server";
+import { createMemoryStore } from "./memory-store";
 
 async function signUp(baseUrl: string, email: string, name: string) {
   const res = await fetch(`${baseUrl}/api/auth/sign-up/email`, {

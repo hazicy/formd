@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { type Folder } from "@formd/shared";
-import { pickDestination } from "../views/folder-picker.js";
-import type { CommandContext } from "./context.js";
+import { pickDestination } from "../views/folder-picker";
+import type { CommandContext } from "./context";
 
 export function registerFolderCommands(ctx: CommandContext) {
   const { register, client, tree } = ctx;

@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
-import type { CommandContext } from "./context.js";
-import { openDocument } from "./helpers.js";
+import type { CommandContext } from "./context";
+import { openDocument } from "./helpers";
 
 /** Commands acting on the active Formd editor or on local drafts. */
 export function registerEditorCommands(ctx: CommandContext) {

@@ -8,8 +8,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { fileURLToPath } from "node:url";
 import { FormdApi, createFormdAuthClient, type DocumentSession } from "@formd/client";
 import { captureCommentAnchor, resolveSelection, toPresenceUser } from "@formd/shared";
-import { createFormdServer } from "../src/server.js";
-import { createMemoryStore } from "./memory-store.js";
+import { createFormdServer } from "../src/server";
+import { createMemoryStore } from "./memory-store";
 Object.defineProperty(globalThis, "WebSocket", {
   value: WebSocket,
   configurable: true,

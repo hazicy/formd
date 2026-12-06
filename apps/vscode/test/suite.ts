@@ -4,11 +4,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import { DraftStore } from "../src/documents/draft-store.js";
+import { DraftStore } from "../src/documents/draft-store";
 import { chromium } from "@playwright/test";
 import type { Folder, DocumentMeta } from "@formd/shared";
-import type { DocumentsView } from "../src/views/documents-view.js";
-import type { PresenceController } from "../src/collaboration/presence.js";
+import type { DocumentsView } from "../src/views/documents-view";
+import type { PresenceController } from "../src/collaboration/presence";
 async function until(predicate: () => boolean | Promise<boolean>, message: string) {
   const end = Date.now() + 15000;
   while (!(await predicate())) {

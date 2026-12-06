@@ -11,10 +11,10 @@ import {
   MAX_TITLE_LENGTH,
   type User,
 } from "@formd/shared";
-import type { AuthService } from "./auth.js";
-import { buildCommentInbox } from "./comments.js";
-import type { DocumentService } from "./documents.js";
-import { HttpError, type AppStore } from "./storage/index.js";
+import type { AuthService } from "./auth";
+import { buildCommentInbox } from "./comments";
+import type { DocumentService } from "./documents";
+import { HttpError, type AppStore } from "./storage/index";
 
 interface AppVariables {
   jsonBody: Record<string, unknown>;

@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
 import { type FormdApi } from "@formd/client";
 import { markdownFilename, type DocumentMeta } from "@formd/shared";
-import { folderPath } from "../utils/format.js";
-import { documentUri, type DocumentKey } from "../documents/document-key.js";
-import type { CommandContext } from "./context.js";
+import { folderPath } from "../utils/format";
+import { documentUri, type DocumentKey } from "../documents/document-key";
+import type { CommandContext } from "./context";
 
 /** Returns the given document, or asks the user to pick one. */
 export async function choose(
