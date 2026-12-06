@@ -19,7 +19,6 @@ import { StorageConflict, type AppStore } from "./storage/index.js";
 interface AppVariables {
   jsonBody: Record<string, unknown>;
   user: User;
-  sessionId: string;
 }
 
 function parseBooleanQuery(value: string | undefined): boolean | undefined {
@@ -83,7 +82,6 @@ export function createHttpApp(
     const session = await auth.getSession(c.req.raw.headers);
     if (!session) return c.json({ error: "请先登录" }, 401);
     c.set("user", session.user);
-    c.set("sessionId", session.sessionId);
     await next();
   });
 
@@ -159,10 +157,9 @@ export function createHttpApp(
 
   // Comment inbox
   app.get("/api/comment-inbox", requireAuth, async (c) => {
-    const name = c.req.query("name")?.trim() || c.get("user").name;
-    if (!name || name.length > 48) return c.json({ error: "显示名称无效" }, 400);
-    const entries = await documents.entriesForUser(c.get("user").id);
-    return c.json(buildCommentInbox(name, entries));
+    const user = c.get("user");
+    const entries = await documents.entriesForUser(user.id);
+    return c.json(buildCommentInbox(user.name, entries));
   });
 
   // Documents

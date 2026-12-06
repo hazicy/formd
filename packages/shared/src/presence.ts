@@ -1,3 +1,5 @@
+import { MAX_DISPLAY_NAME_LENGTH } from "./index";
+
 export const PRESENCE_COLORS = [
   "#527a56",
   "#b45e46",
@@ -45,7 +47,10 @@ export function toPresenceUser(
   client: PresenceUser["client"],
   overrides?: { name?: string; color?: string },
 ): PresenceUser {
-  const name = (overrides?.name?.trim() || user.name.trim() || user.id).slice(0, 48);
+  const name = (overrides?.name?.trim() || user.name.trim() || user.id).slice(
+    0,
+    MAX_DISPLAY_NAME_LENGTH,
+  );
   const color =
     overrides?.color && /^#[0-9a-fA-F]{6}$/.test(overrides.color)
       ? overrides.color
@@ -63,12 +68,8 @@ export function createGuestUser(
   client: PresenceUser["client"] = "unknown",
   seed = Math.floor(Math.random() * 0xffffff),
 ): PresenceUser {
-  const id =
-    typeof globalThis.crypto?.randomUUID === "function"
-      ? globalThis.crypto.randomUUID()
-      : `${client}-${seed.toString(16)}-${Date.now().toString(36)}`;
   return {
-    id,
+    id: globalThis.crypto.randomUUID(),
     name: `${client === "vscode" ? "VS Code " : client === "mobile" ? "手机 " : ""}访客-${seed.toString(16).slice(-4).toUpperCase()}`,
     color: PRESENCE_COLORS[seed % PRESENCE_COLORS.length],
     client,
@@ -83,7 +84,7 @@ export function validPresenceUser(value: unknown): value is PresenceUser {
     user.id.length <= 64 &&
     typeof user.name === "string" &&
     user.name.trim().length > 0 &&
-    user.name.length <= 48 &&
+    user.name.length <= MAX_DISPLAY_NAME_LENGTH &&
     typeof user.color === "string" &&
     /^#[0-9a-fA-F]{6}$/.test(user.color) &&
     ["web", "vscode", "mobile", "agent", "unknown"].includes(String(user.client))

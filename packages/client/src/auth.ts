@@ -27,5 +27,3 @@ export function createFormdAuthClient(baseUrl: string, options: FormdAuthClientO
     },
   });
 }
-
-export type FormdAuthClient = ReturnType<typeof createFormdAuthClient>;

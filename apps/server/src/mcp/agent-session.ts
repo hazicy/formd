@@ -33,7 +33,6 @@ export class AgentSession {
               }
               break;
             case "replaceExcerpt.result":
-            case "agent.result":
               this.pending.get(message.requestId)?.(message.error);
               break;
             case "deleted":

@@ -1,8 +1,12 @@
 import * as Y from "yjs";
-import { validRelativeSelection, type RelativeSelection } from "@formd/shared";
+import {
+  MAX_DISPLAY_NAME_LENGTH,
+  validRelativeSelection,
+  type RelativeSelection,
+} from "@formd/shared";
 
 export const MAX_COMMENT_LENGTH = 4000;
-export const MAX_QUOTE_LENGTH = 180;
+const MAX_QUOTE_LENGTH = 180;
 export const COMMENT_REACTIONS = ["👍", "👎", "❤️", "🎉", "😄", "👀"] as const;
 
 export interface CommentMessage {
@@ -42,7 +46,7 @@ function validMessage(value: unknown): value is CommentMessage {
   return (
     typeof author === "string" &&
     author.trim().length > 0 &&
-    author.length <= 48 &&
+    author.length <= MAX_DISPLAY_NAME_LENGTH &&
     typeof authorId === "string" &&
     authorId.trim().length > 0 &&
     authorId.length <= 64 &&

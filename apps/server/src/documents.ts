@@ -599,11 +599,6 @@ export async function createDocumentService(
   }
 
   return {
-    entries: (): Iterable<[StoredDocumentMeta, Y.Doc]> =>
-      [...metas].flatMap(([id, meta]) => {
-        const ydoc = ydocs.get(id);
-        return ydoc ? [[meta, ydoc] as [StoredDocumentMeta, Y.Doc]] : [];
-      }),
     entriesForUser,
     list,
     has: (id: string) => metas.has(id),
@@ -661,7 +656,6 @@ export type DocumentService = Pick<
   | "update"
   | "setUserState"
   | "remove"
-  | "entries"
   | "entriesForUser"
   | "listMembers"
   | "addMember"

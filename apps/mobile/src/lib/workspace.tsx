@@ -201,7 +201,7 @@ API: ${apiUrl}`,
       if (!trimmed) return;
       setInboxLoading(true);
       void client.documents
-        .commentInbox(trimmed)
+        .commentInbox()
         .then((items) => {
           if (mounted.current) setInboxItems(items);
         })
@@ -221,7 +221,7 @@ API: ${apiUrl}`,
     if (!trimmed) return;
     let cancelled = false;
     void client.documents
-      .commentInbox(trimmed)
+      .commentInbox()
       .then((items) => {
         if (!cancelled && mounted.current) setInboxItems(items);
       })

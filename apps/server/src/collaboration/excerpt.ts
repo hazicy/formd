@@ -3,10 +3,10 @@ import type * as Y from "yjs";
 import { captureSelection, resolveSelection } from "@formd/client";
 import { MAX_CONTENT_LENGTH, type PresenceMember } from "@formd/shared";
 
-export type ExcerptMessageType = "previewExcerpt" | "replaceExcerpt" | "agent.edit";
+export type ExcerptMessageType = "previewExcerpt" | "replaceExcerpt";
 
 export function isExcerptMessage(type: unknown): type is ExcerptMessageType {
-  return type === "previewExcerpt" || type === "replaceExcerpt" || type === "agent.edit";
+  return type === "previewExcerpt" || type === "replaceExcerpt";
 }
 
 /** Per-connection state shared between a preview and the edit that follows. */
@@ -53,7 +53,7 @@ export function handleExcerptMessage(
     throw new Error("Invalid excerpt replacement");
   const reply = (error?: string) =>
     ctx.send({
-      type: message.type === "agent.edit" ? "agent.result" : "replaceExcerpt.result",
+      type: "replaceExcerpt.result",
       requestId,
       error,
     });

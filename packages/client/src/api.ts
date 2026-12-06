@@ -141,10 +141,8 @@ export class FormdApi {
     favorite: (id: string, favorited = true): Promise<DocumentMeta> =>
       this.documents.setState(id, { favorited }),
 
-    commentInbox: (name?: string, signal?: AbortSignal): Promise<CommentInboxItem[]> => {
-      const suffix = name ? `?${new URLSearchParams({ name })}` : "";
-      return this.request(`/api/comment-inbox${suffix}`, { signal });
-    },
+    commentInbox: (signal?: AbortSignal): Promise<CommentInboxItem[]> =>
+      this.request("/api/comment-inbox", { signal }),
   };
 
   readonly folders = {

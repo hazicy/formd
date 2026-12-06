@@ -1,3 +1,4 @@
+import { isDocumentId } from "@formd/shared";
 import * as vscode from "vscode";
 
 export interface DocumentKey {
@@ -22,7 +23,7 @@ export function keyFromUri(uri: vscode.Uri): DocumentKey | undefined {
   const server = Buffer.from(uri.authority, "hex").toString();
   if (
     uri.scheme !== "formd" ||
-    !/^[a-zA-Z0-9_-]+$/.test(documentId ?? "") ||
+    !isDocumentId(documentId ?? "") ||
     Buffer.from(server).toString("hex") !== uri.authority ||
     !/^https?:\/\//.test(server)
   ) {

@@ -207,8 +207,11 @@ export class DocumentSession {
         if (message.type === "sync" || message.type === "update") {
           Y.applyUpdate(this.doc, toByteArray(message.data), this.remote);
           if (message.type === "sync") {
+            if (!isDocumentRole(message.role)) {
+              throw new Error("Invalid document role in sync message");
+            }
             this.connectionId = typeof message.selfId === "string" ? message.selfId : "";
-            this.role = isDocumentRole(message.role) ? message.role : "owner";
+            this.role = message.role;
             if (this.role === "viewer") {
               this.persistenceStatus = "saved";
             } else {

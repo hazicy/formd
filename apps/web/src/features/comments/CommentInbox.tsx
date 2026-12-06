@@ -23,7 +23,7 @@ export function CommentInbox({
       if (pending) return;
       pending = true;
       try {
-        const result = await client.documents.commentInbox(name, controller.signal);
+        const result = await client.documents.commentInbox(controller.signal);
         if (!controller.signal.aborted) {
           setItems(result);
           setFailed(false);
