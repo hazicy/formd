@@ -20,7 +20,7 @@ export default defineConfig({
     "document_comment_threads",
     "user_document_states",
     "document_members",
-    "document_share_links",
+    "document_public_shares",
     "document_versions",
     "api_tokens",
   ],
