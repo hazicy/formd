@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import WebSocket from "ws";
-import { FormdApi } from "@formd/client";
+import { ApiError, FormdApi } from "@formd/client";
 import { VscodeAuthManager } from "./auth";
 import { registerCommands, createRegister, type CommandContext } from "./commands/index";
 import { createVersionContentProvider } from "./commands/versions";
@@ -37,8 +37,38 @@ export async function activate(context: vscode.ExtensionContext) {
     });
 
   const report = (error: unknown) => {
-    output.appendLine(String(error));
-    void vscode.window.showErrorMessage(`Formd: ${String(error)}`);
+    output.appendLine(`[${new Date().toISOString()}] ${String(error)}`);
+    const raw = error instanceof Error ? error.message : String(error);
+    const openLog = vscode.l10n.t("View Logs");
+
+    let message: string;
+    let primaryAction: { label: string; command: string } | undefined;
+
+    if (error instanceof ApiError && error.status === 401) {
+      message = vscode.l10n.t("Formd: Your session has expired. Please sign in again.");
+      primaryAction = { label: vscode.l10n.t("Sign In"), command: "formd.signIn" };
+    } else if (error instanceof ApiError && error.status === 403) {
+      message = vscode.l10n.t("Formd: You do not have permission to perform this action.");
+    } else if (error instanceof ApiError && error.status === 404) {
+      message = vscode.l10n.t("Formd: The requested document or folder was not found.");
+    } else if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(raw)) {
+      message = vscode.l10n.t("Formd: Could not reach the server. Check your connection or server URL.");
+      primaryAction = {
+        label: vscode.l10n.t("Configure Server"),
+        command: "formd.configureServer",
+      };
+    } else {
+      message = `Formd: ${raw}`;
+    }
+
+    const buttons = primaryAction ? [primaryAction.label, openLog] : [openLog];
+    void vscode.window.showErrorMessage(message, ...buttons).then((picked) => {
+      if (picked === openLog) {
+        output.show(true);
+      } else if (primaryAction && picked === primaryAction.label) {
+        void vscode.commands.executeCommand(primaryAction.command);
+      }
+    });
   };
 
   const favorites = new FavoritesView();

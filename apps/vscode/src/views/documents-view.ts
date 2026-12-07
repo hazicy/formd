@@ -175,6 +175,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.onClear?.();
       this.view.description = host;
       this.view.message = undefined;
+      this.view.badge = undefined;
       this.setState("unauthenticated");
       if (this.snapshot !== nextSnapshot) {
         this.snapshot = nextSnapshot;
@@ -185,7 +186,11 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     }
 
     try {
-      const [docs, folders] = await Promise.all([client.documents.list(), client.folders.list()]);
+      const [docs, folders, inbox] = await Promise.all([
+        client.documents.list(),
+        client.folders.list(),
+        client.documents.commentInbox().catch(() => []),
+      ]);
       if (this.disposed || generation !== this.generation) return this.docs;
       this.docs = docs;
       this.folders = folders;
@@ -193,6 +198,12 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       const isEmpty = !docs.length && !folders.length;
       this.view.description = host;
       this.view.message = undefined;
+      this.view.badge = inbox.length
+        ? {
+            value: inbox.length,
+            tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
+          }
+        : undefined;
       this.setState("ready", isEmpty);
       const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
       if (this.snapshot !== nextSnapshot) {
@@ -204,6 +215,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
         this.docs = [];
         this.folders = [];
         this.view.message = undefined;
+        this.view.badge = undefined;
 
         if (error instanceof ApiError && error.status === 401) {
           this.view.description = undefined;

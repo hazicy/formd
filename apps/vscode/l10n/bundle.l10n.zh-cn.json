@@ -128,5 +128,12 @@
   "Retry saving your changes to the server": "重试将修改保存到服务器",
   "Version History": "版本历史",
   "Share Document": "分享文档",
-  "Choose a Formd action": "选择 Formd 操作"
+  "Choose a Formd action": "选择 Formd 操作",
+  "View Logs": "查看日志",
+  "Sign In": "登录",
+  "Formd: Your session has expired. Please sign in again.": "Formd：登录状态已过期，请重新登录。",
+  "Formd: You do not have permission to perform this action.": "Formd：你没有执行此操作的权限。",
+  "Formd: The requested document or folder was not found.": "Formd：找不到对应的文档或文件夹。",
+  "Formd: Could not reach the server. Check your connection or server URL.": "Formd：无法连接到服务器，请检查网络或服务器地址。",
+  "{0} unread mentions or replies": "{0} 条未读提及或回复"
 }

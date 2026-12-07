@@ -98,19 +98,24 @@ export class VscodeAuthManager implements vscode.Disposable {
     this.changes.dispose();
   }
 
-  async signInWithBrowser(): Promise<string> {
+  async signInWithBrowser(cancellation?: vscode.CancellationToken): Promise<string | undefined> {
+    if (cancellation?.isCancellationRequested) return undefined;
     const state = randomBytes(16).toString("hex");
 
-    return new Promise<string>((resolve, reject) => {
+    return new Promise<string | undefined>((resolve, reject) => {
       let settled = false;
+      let cancelSub: vscode.Disposable | undefined;
 
       const finish = (fn: () => void) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        cancelSub?.dispose();
         server.close();
         fn();
       };
+
+      cancelSub = cancellation?.onCancellationRequested(() => finish(() => resolve(undefined)));
 
       const server = createServer((req, res) => {
         const url = new URL(req.url || "/", "http://127.0.0.1");

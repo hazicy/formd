@@ -454,6 +454,11 @@
           "group": "navigation@3"
         },
         {
+          "command": "formd.commentInbox",
+          "when": "view == formd.documents && formd.authenticated",
+          "group": "navigation@4"
+        },
+        {
           "command": "formd.configureServer",
           "when": "view == formd.documents",
           "group": "1_settings@1"
