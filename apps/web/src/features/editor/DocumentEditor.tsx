@@ -1,5 +1,7 @@
 import { type FormdApi } from "@formd/client";
+import { AnimatePresence, m } from "motion/react";
 import { Button, Input } from "../../ui";
+import { panelTransition } from "../../ui/motion";
 import { type DocumentMeta, type PresenceUser } from "@formd/shared";
 import { BookOpen, ChevronRight, History, Menu, MessageSquare, Plus, Share2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -192,39 +194,59 @@ export function DocumentEditor({
                   onComment={addComment}
                 />
               )}
+              <footer className={styles.bottom}>
+                <span>
+                  Markdown
+                  <span className={styles["document-count"]}>
+                    {documentSize.length.toLocaleString()} 字符 · {documentSize.lines} 行
+                  </span>
+                </span>
+              </footer>
             </div>
-            {documentSession && commentsOpen && (
-              <CommentsPanel
-                key={`comments-${documentId}`}
-                session={documentSession}
-                editable={editable}
-                draft={commentDraft}
-                activeThreadId={activeThreadId}
-                onDraftChange={setCommentDraft}
-                onClose={closeComments}
-                onLocate={(anchor) => editorRef.current?.locateComment(anchor)}
-              />
-            )}
-            {versionsOpen && (
-              <VersionsPanel
-                key={`versions-${documentId}`}
-                client={client}
-                documentId={documentId}
-                role={role}
-                onClose={() => setVersionsOpen(false)}
-                onRestored={onDocumentUpdated}
-                notify={notify}
-              />
-            )}
+            <AnimatePresence mode="wait">
+              {documentSession && commentsOpen && (
+                <m.div
+                  key={`comments-island-${documentId}`}
+                  className={styles["side-island"]}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16 }}
+                  transition={panelTransition}
+                >
+                  <CommentsPanel
+                    key={`comments-${documentId}`}
+                    session={documentSession}
+                    editable={editable}
+                    draft={commentDraft}
+                    activeThreadId={activeThreadId}
+                    onDraftChange={setCommentDraft}
+                    onClose={closeComments}
+                    onLocate={(anchor) => editorRef.current?.locateComment(anchor)}
+                  />
+                </m.div>
+              )}
+              {versionsOpen && (
+                <m.div
+                  key={`versions-island-${documentId}`}
+                  className={styles["side-island"]}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16 }}
+                  transition={panelTransition}
+                >
+                  <VersionsPanel
+                    key={`versions-${documentId}`}
+                    client={client}
+                    documentId={documentId}
+                    role={role}
+                    onClose={() => setVersionsOpen(false)}
+                    onRestored={onDocumentUpdated}
+                    notify={notify}
+                  />
+                </m.div>
+              )}
+            </AnimatePresence>
           </div>
-          <footer className={styles.bottom}>
-            <span>
-              Markdown{" "}
-              <span className={styles["document-count"]}>
-                {documentSize.length.toLocaleString()} 字符 · {documentSize.lines} 行
-              </span>
-            </span>
-          </footer>
         </>
       ) : (
         <div className={styles.empty}>

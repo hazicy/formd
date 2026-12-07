@@ -23,6 +23,7 @@
     "@headless-tree/react": "^1.8.0",
     "better-auth": "^1.7.29",
     "lucide-react": "^0.468.0",
+    "motion": "^15.0.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",

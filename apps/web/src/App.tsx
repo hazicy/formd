@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { AuthGate } from "./features/auth/AuthGate";
 import { BackendProvider, useBackend } from "./lib/backend";
+import { MotionProvider } from "./ui/MotionProvider";
 
 const SharedDocumentPage = lazy(() =>
   import("./features/sharing/SharedDocumentPage").then((m) => ({
@@ -41,8 +42,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <BackendProvider>
-      <AppContent />
-    </BackendProvider>
+    <MotionProvider>
+      <BackendProvider>
+        <AppContent />
+      </BackendProvider>
+    </MotionProvider>
   );
 }

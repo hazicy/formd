@@ -1,4 +1,6 @@
+import { m } from "motion/react";
 import { Button, Input } from "../../ui";
+import { pillSpring } from "../../ui/motion";
 import { type DocumentMeta, type DocumentSearchHit } from "@formd/shared";
 import { Clock, FileText, FolderPlus, PanelLeft, Pin, Plus, Search, Star } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -51,6 +53,14 @@ function DocumentFilters({
 
         return (
           <Button key={key} aria-pressed={view === key} onClick={() => onChange(key)}>
+            {view === key && (
+              <m.span
+                layoutId="library-view-pill"
+                className={styles["view-filter-pill"]}
+                transition={pillSpring}
+                aria-hidden="true"
+              />
+            )}
             <Icon size={14} />
             {label}
           </Button>

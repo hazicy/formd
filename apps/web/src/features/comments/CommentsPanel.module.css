@@ -1,12 +1,14 @@
 .panel {
-  width: min(36%, 24rem);
+  width: min(320px, 34vw);
   min-width: 15rem;
+  height: 100%;
   min-height: 0;
   overflow: auto;
-  border-inline-start: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
   padding: var(--space-4);
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-subtle);
 }
 .panel header,
 .actions {
@@ -60,8 +62,6 @@
   .panel {
     width: 100%;
     max-height: 40vh;
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--color-border);
   }
 }
 .thread[aria-current="true"] {

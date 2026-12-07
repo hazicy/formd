@@ -21,21 +21,28 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
   --radius-full: 50%;
-  --sidebar-width: 260px;
+  --sidebar-width: 248px;
   --control-height: 32px;
   --row-height: 46px;
   --page-gutter: var(--space-8);
+  --island-gap: 8px;
+  --island-radius: 14px;
 
-  /* Neutral warm-white canvas & taupe brand palette */
-  --color-canvas: #fcfcfb;
-  --color-backdrop: rgb(41 40 38 / 32%);
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+  --duration-normal: 200ms;
+
+  /* Warm desktop canvas & pure-white floating islands */
+  --color-canvas: #f3f1ed;
+  --color-backdrop: rgb(41 40 38 / 28%);
   --color-surface: #ffffff;
-  --color-subtle: #f5f3f0;
-  --color-hover: #eeebe8;
-  --color-selected: #eeebe8;
-  --color-border: #e7e6e4;
-  --color-border-subtle: #efeeec;
-  --color-control-border: #dfddd9;
+  --color-subtle: #f6f4f1;
+  --color-hover: #eae7e2;
+  --color-selected: #e8e4de;
+  --color-border: #e5e2dc;
+  --color-border-subtle: #efede9;
+  --color-control-border: #dedbd5;
 
   /* Ink hierarchy & taupe brand accents */
   --color-text: #292826;
@@ -55,8 +62,12 @@
   --color-warning: #b57b2c;
   --color-warning-surface: #faf3e6;
   --color-warning-text: #7a5018;
+  --color-danger: #c0463a;
+  --color-danger-surface: #fdf2f0;
   --color-transparent: transparent;
 
-  --shadow-control: 0 2px 8px rgb(41 40 38 / 6%);
+  --shadow-island: 0 1px 2px rgb(41 40 38 / 4%), 0 4px 16px rgb(41 40 38 / 4%);
+  --shadow-pill: 0 2px 10px rgb(41 40 38 / 7%), 0 0 0 1px var(--color-border-subtle);
+  --shadow-control: 0 1px 4px rgb(41 40 38 / 6%);
   --shadow-overlay: 0 4px 12px rgb(41 40 38 / 6%), 0 12px 32px rgb(41 40 38 / 12%);
 }

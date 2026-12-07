@@ -1,4 +1,6 @@
+import { AnimatePresence, m } from "motion/react";
 import { Button } from "../../ui";
+import { islandSpring } from "../../ui/motion";
 import { FormdApi } from "@formd/client";
 import { type CommentInboxItem } from "@formd/shared";
 import { toPresenceUser, type PresenceUser } from "@formd/shared";
@@ -207,11 +209,21 @@ export function Workspace() {
         )}
       </main>
       {library.action && <ActionDialog action={library.action} close={library.dismissAction} />}
-      {toast && (
-        <div className={styles.toast} role="status">
-          {toast}
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <m.div
+            key="workspace-toast"
+            className={styles.toast}
+            role="status"
+            initial={{ opacity: 0, y: 12, x: "-50%", scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, x: "-50%", scale: 1 }}
+            exit={{ opacity: 0, y: 8, x: "-50%", scale: 0.96 }}
+            transition={islandSpring}
+          >
+            {toast}
+          </m.div>
+        )}
+      </AnimatePresence>
       {tokensOpen && (
         <AgentTokensDialog client={client} onClose={() => setTokensOpen(false)} notify={setToast} />
       )}
