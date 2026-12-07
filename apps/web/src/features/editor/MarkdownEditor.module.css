@@ -79,8 +79,9 @@
 }
 .editor :global(.md-heading) {
   font-size: 1.08em;
-  font-weight: 700;
-  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.45;
 }
 .editor :global(.md-heading-1) {
   font-size: 1.8em;
