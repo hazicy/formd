@@ -33,18 +33,19 @@
   --duration-fast: 140ms;
   --duration-normal: 200ms;
 
-  /* Warm desktop canvas & pure-white floating islands */
-  --color-canvas: #f3f1ed;
-  --color-backdrop: rgb(41 40 38 / 28%);
+  /* Exact Mobile palette: warm sand canvas (#f5f3f0) + pure white island (#ffffff) */
+  --color-canvas: #f5f3f0;
+  --color-panel: #fcfcfb;
+  --color-backdrop: rgb(41 40 38 / 32%);
   --color-surface: #ffffff;
-  --color-subtle: #f6f4f1;
-  --color-hover: #eae7e2;
-  --color-selected: #e8e4de;
-  --color-border: #e5e2dc;
-  --color-border-subtle: #efede9;
-  --color-control-border: #dedbd5;
+  --color-subtle: #f5f3f0;
+  --color-hover: #eeebe8;
+  --color-selected: #eae6e2;
+  --color-border: #e7e6e4;
+  --color-border-subtle: #efeeec;
+  --color-control-border: #dfddd9;
 
-  /* Ink hierarchy & taupe brand accents */
+  /* Ink hierarchy & taupe brand accents (100% aligned with Mobile) */
   --color-text: #292826;
   --color-secondary: #5c5955;
   --color-muted: #777470;
@@ -57,17 +58,18 @@
   --color-link: #807064;
   --color-star: #c9963b;
 
-  /* Semantic colors */
+  /* Semantic colors (100% aligned with Mobile) */
   --color-success: #3b7a57;
   --color-warning: #b57b2c;
   --color-warning-surface: #faf3e6;
   --color-warning-text: #7a5018;
-  --color-danger: #c0463a;
-  --color-danger-surface: #fdf2f0;
+  --color-danger: #c24b3b;
+  --color-danger-surface: #faece9;
   --color-transparent: transparent;
 
   --shadow-island: 0 1px 2px rgb(41 40 38 / 4%), 0 4px 16px rgb(41 40 38 / 4%);
-  --shadow-pill: 0 2px 10px rgb(41 40 38 / 7%), 0 0 0 1px var(--color-border-subtle);
-  --shadow-control: 0 1px 4px rgb(41 40 38 / 6%);
+  --shadow-pill: 0 2px 10px rgb(41 40 38 / 6%), 0 0 0 1px var(--color-border-subtle);
+  --shadow-control: 0 1px 3px rgb(41 40 38 / 6%);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(41 40 38 / 12%);
   --shadow-overlay: 0 4px 12px rgb(41 40 38 / 6%), 0 12px 32px rgb(41 40 38 / 12%);
 }

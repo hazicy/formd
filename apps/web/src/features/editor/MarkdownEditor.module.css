@@ -11,6 +11,10 @@
 .editor :global(.cm-editor.cm-focused) {
   outline: none;
 }
+.editor :global(.cm-placeholder) {
+  color: var(--color-meta);
+  opacity: 0.72;
+}
 .editor :global(.cm-scroller) {
   font: 15px/1.75 var(--font-sans);
 }
@@ -148,8 +152,7 @@
   font-family: var(--font-mono);
   font-size: 0.9em;
   background: var(--color-subtle);
-  border-radius: var(--radius-xs);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
 }
 .editor :global(.md-rendered-inline img) {
   max-width: 100%;

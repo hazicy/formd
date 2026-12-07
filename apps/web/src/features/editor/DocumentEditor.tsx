@@ -180,7 +180,11 @@ export function DocumentEditor({
                     if (!isReadOnly) void saveTitle();
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (!isReadOnly) void saveTitle();
+                      editorRef.current?.focus();
+                    }
                   }}
                 />
               </div>

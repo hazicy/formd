@@ -98,35 +98,38 @@ function LibraryToolbar({
           <PanelLeft size={16} />
         </Button>
         <DocumentFilters view={view} onChange={onViewChange} />
-        <Button
-          className={styles["icon-action"]}
-          aria-label="新建文件夹"
-          title="新建文件夹"
-          disabled={busy}
-          onClick={onCreateFolder}
-        >
-          <FolderPlus size={16} />
-        </Button>
+        <div className={styles["library-top-actions"]}>
+          <Button
+            className={styles["icon-action"]}
+            aria-label="新建文件夹"
+            title="新建文件夹"
+            disabled={busy}
+            onClick={onCreateFolder}
+          >
+            <FolderPlus size={16} />
+          </Button>
+          <Button
+            className={`${styles.primary} ${styles["library-create"]}`}
+            aria-label="快速新建文档"
+            title="新建文档"
+            disabled={busy}
+            onClick={onCreateDocument}
+          >
+            <Plus size={15} />
+            <span className={styles.label}>新建文档</span>
+          </Button>
+        </div>
       </div>
       <div className={styles["library-hero"]}>
         <h1>{title}</h1>
         <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
-          <Search size={17} aria-hidden="true" />
+          <Search size={16} aria-hidden="true" />
           <Input
             aria-label="搜索文档"
             placeholder="搜索文档标题或正文…"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />
-          <Button
-            className={styles.primary}
-            aria-label="快速新建文档"
-            title="新建文档"
-            disabled={busy}
-            onClick={onCreateDocument}
-          >
-            <Plus size={18} />
-          </Button>
         </div>
       </div>
     </header>
@@ -205,7 +208,13 @@ function DocumentTable({
         </thead>
         <tbody>
           {visibleDocuments.map((entry) => (
-            <tr key={entry.id}>
+            <tr
+              key={entry.id}
+              className={styles["doc-row"]}
+              onClick={(event) => {
+                if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
+              }}
+            >
               <td>
                 <Button className={styles["document-link"]} onClick={() => onOpen(entry.id)}>
                   <FileText size={15} />

@@ -16,6 +16,7 @@ import {
   EditorView,
   WidgetType,
   keymap,
+  placeholder,
   showTooltip,
   type DecorationSet,
 } from "@codemirror/view";
@@ -33,6 +34,7 @@ import { markdownLive } from "./markdownLive";
 import styles from "./MarkdownEditor.module.css";
 
 export interface MarkdownEditorHandle {
+  focus(): void;
   locateComment(anchor: RelativeSelection): void;
 }
 
@@ -174,6 +176,12 @@ export const MarkdownEditor = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
+      focus() {
+        const view = editor.current;
+        if (!view) return;
+        view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true });
+        view.focus();
+      },
       locateComment(anchor) {
         const view = editor.current;
         const selection = resolveSelection(session.text, anchor);
@@ -253,6 +261,7 @@ export const MarkdownEditor = forwardRef<
         doc: Text.of(session.text.toString().split("\n")),
         extensions: [
           readOnlyConfig.of(editing(true)),
+          placeholder("开始写作，支持 Markdown 语法，选中文字可发起评论…"),
           markdown({ base: markdownLanguage }),
           markdownLive,
           presence,

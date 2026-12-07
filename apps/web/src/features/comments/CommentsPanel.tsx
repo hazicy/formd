@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { type DocumentSession } from "@formd/client";
 import { MAX_COMMENT_LENGTH, resolveSelection } from "@formd/shared";
 import { type RelativeSelection } from "@formd/shared";
+import { MessageSquare, X } from "lucide-react";
 import styles from "./CommentsPanel.module.css";
 
 export function CommentsPanel({
@@ -62,10 +63,13 @@ export function CommentsPanel({
 
   return (
     <aside className={styles.panel} aria-label="文档评论">
-      <header>
-        <h2>评论</h2>
-        <button type="button" onClick={onClose}>
-          关闭评论
+      <header className={styles.header}>
+        <h2 className={styles.title}>
+          <MessageSquare size={15} />
+          <span>评论</span>
+        </h2>
+        <button type="button" className={styles.closeBtn} aria-label="关闭评论" onClick={onClose}>
+          <X size={15} />
         </button>
       </header>
       {editable && <p>输入 @显示名称 提及协作者。</p>}

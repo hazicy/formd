@@ -117,8 +117,8 @@ export function WorkspaceSidebar({
             />
           </div>
         )}
-        <Button className={styles.doc} disabled={busy} onClick={onCreate}>
-          <SquarePen size={16} /> 新建文档
+        <Button className={`${styles.doc} ${styles["sidebar-create"]}`} disabled={busy} onClick={onCreate}>
+          <SquarePen size={15} /> 新建文档
         </Button>
         <nav className={styles["sidebar-nav"]} aria-label="文档库导航">
           <Button
@@ -197,10 +197,11 @@ export function WorkspaceSidebar({
                   doc && (
                     <Button
                       key={id}
-                      className={`${styles.doc} ${activeDocumentId === id ? styles.active : ""}`}
+                      className={`${styles.doc} ${styles["recent-item"]}`}
                       aria-current={activeDocumentId === id ? "page" : undefined}
                       onClick={() => onOpenDocument(id)}
                     >
+                      <FileText size={14} />
                       <span>{doc.title}</span>
                     </Button>
                   )
