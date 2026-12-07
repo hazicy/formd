@@ -81,6 +81,21 @@ export function Workspace() {
     return () => window.removeEventListener("hashchange", syncDocumentId);
   }, []);
   useEffect(() => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "\\") {
+        event.preventDefault();
+        if (window.matchMedia("(max-width: 700px)").matches) {
+          setSidebarOpen((prev) => !prev);
+        } else {
+          setSidebarCollapsed((prev) => !prev);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 2500);
 

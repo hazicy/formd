@@ -16,31 +16,12 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EntryMenu, type EntryCommand } from "./LibraryControls";
 import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
 import styles from "../workspace/workspace.module.css";
 
 type LibraryLayout = "grid" | "list";
-
-const cardGlows = [
-  "rgb(120 156 224 / 18%)",
-  "rgb(126 184 158 / 18%)",
-  "rgb(164 146 218 / 18%)",
-  "rgb(142 164 196 / 18%)",
-  "rgb(218 164 146 / 17%)",
-  "rgb(126 176 204 / 18%)",
-];
-
-function getCardGlow(id: string) {
-  let hash = 0;
-
-  for (let i = 0; i < id.length; i += 1) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  }
-
-  return cardGlows[hash % cardGlows.length];
-}
 
 function getGreeting(name: string) {
   const hour = new Date().getHours();
@@ -103,6 +84,21 @@ function LibraryToolbar({
   query: string;
   onQueryChange: (query: string) => void;
 }) {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
     <header className={styles["library-header"]}>
       <div className={styles["library-top"]}>
@@ -118,13 +114,14 @@ function LibraryToolbar({
           <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
             <Search size={14} aria-hidden="true" />
             <Input
+              ref={searchInputRef}
               type="search"
               aria-label="搜索文档"
               placeholder="搜索文档…"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
             />
-            {query && (
+            {query ? (
               <Button
                 className={styles["search-clear"]}
                 aria-label="清空搜索"
@@ -132,6 +129,10 @@ function LibraryToolbar({
               >
                 <X size={12} />
               </Button>
+            ) : (
+              <kbd className={styles["search-kbd"]} aria-hidden="true">
+                ⌘K
+              </kbd>
             )}
           </div>
           <div className={styles["layout-toggle"]} role="group" aria-label="视图切换">
@@ -237,10 +238,7 @@ function DocumentCollection({
                   if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
                 }}
               >
-                <div
-                  className={styles["doc-card-head"]}
-                  style={{ "--card-glow": getCardGlow(entry.id) } as React.CSSProperties}
-                >
+                <div className={styles["doc-card-head"]}>
                   <div className={styles["doc-card-heading"]}>
                     <span className={styles["doc-card-icon"]} aria-hidden="true">
                       <FileText size={14} />
@@ -255,13 +253,13 @@ function DocumentCollection({
                   </div>
                   <div className={styles["doc-card-actions"]}>
                     <Button
-                      className={styles["favorite-action"]}
+                      className={styles["pin-action"]}
                       aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
                       aria-pressed={entry.isPinned}
                       title={entry.isPinned ? "取消置顶" : "置顶"}
                       onClick={() => onPin(entry.id)}
                     >
-                      <Pin size={14} />
+                      <Pin size={13} />
                     </Button>
                     <Button
                       className={styles["favorite-action"]}
@@ -270,15 +268,11 @@ function DocumentCollection({
                       title={entry.isFavorited ? "取消收藏" : "收藏"}
                       onClick={() => onFavorite(entry.id)}
                     >
-                      <Star size={14} />
+                      <Star size={13} />
                     </Button>
                     <EntryMenu
                       name={entry.title}
                       busy={busy}
-                      favorite={{
-                        active: entry.isFavorited,
-                        toggle: () => onFavorite(entry.id),
-                      }}
                       onManage={(command) => onManage(entry, command)}
                       onDownload={() => void onDownload(entry)}
                     />
@@ -310,6 +304,16 @@ function DocumentCollection({
                 </footer>
               </m.article>
             ))}
+            {!normalizedQuery && view === "all" && (
+              <Button
+                className={styles["doc-card-new"]}
+                disabled={busy}
+                onClick={onCreate}
+              >
+                <Plus size={18} />
+                <span>新建文档</span>
+              </Button>
+            )}
           </div>
         ) : (
           <div className={styles["library-empty"]}>
@@ -384,13 +388,13 @@ function DocumentCollection({
               <td>
                 <div className={styles["row-actions"]}>
                   <Button
-                    className={styles["favorite-action"]}
+                    className={styles["pin-action"]}
                     aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
                     aria-pressed={entry.isPinned}
                     title={entry.isPinned ? "取消置顶" : "置顶"}
                     onClick={() => onPin(entry.id)}
                   >
-                    <Pin size={15} />
+                    <Pin size={14} />
                   </Button>
                   <Button
                     className={styles["favorite-action"]}
@@ -399,15 +403,11 @@ function DocumentCollection({
                     title={entry.isFavorited ? "取消收藏" : "收藏"}
                     onClick={() => onFavorite(entry.id)}
                   >
-                    <Star size={15} />
+                    <Star size={14} />
                   </Button>
                   <EntryMenu
                     name={entry.title}
                     busy={busy}
-                    favorite={{
-                      active: entry.isFavorited,
-                      toggle: () => onFavorite(entry.id),
-                    }}
                     onManage={(command) => onManage(entry, command)}
                     onDownload={() => void onDownload(entry)}
                   />

@@ -103,7 +103,7 @@ export function WorkspaceSidebar({
           <Button
             className={styles["icon-action"]}
             aria-label="收起侧栏"
-            title="收起侧栏"
+            title="收起侧栏 (⌘\)"
             onClick={onToggle}
           >
             <PanelLeftClose size={16} aria-hidden="true" />
@@ -269,24 +269,23 @@ export function WorkspaceSidebar({
             <p className={styles["sidebar-empty"]}>暂无文档</p>
           )}
         </div>
-        <div className={styles["sidebar-profile"]}>
-          <span
-            className={styles.avatar}
-            style={{ backgroundColor: user.color }}
-            aria-hidden="true"
-          >
-            {user.name.slice(0, 1)}
-          </span>
-          <span className={styles["profile-name"]} title={user.name}>
-            {user.name}
-          </span>
+        <div className={styles["sidebar-footer"]}>
           <Button
-            className={styles["icon-action"]}
-            aria-label="设置"
-            title="设置"
+            className={styles["sidebar-profile"]}
+            aria-label="打开设置"
             onClick={onOpenSettings}
           >
-            <Settings size={15} />
+            <span
+              className={styles.avatar}
+              style={{ backgroundColor: user.color }}
+              aria-hidden="true"
+            >
+              {user.name.slice(0, 1)}
+            </span>
+            <span className={styles["profile-name"]} title={user.name}>
+              {user.name}
+            </span>
+            <Settings size={14} className={styles["profile-settings-icon"]} aria-hidden="true" />
           </Button>
         </div>
       </aside>

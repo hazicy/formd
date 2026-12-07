@@ -127,6 +127,7 @@ export function DocumentEditor({
                   {statusLabels[status]}
                 </span>
               </span>
+              <span className={styles["toolbar-divider"]} aria-hidden="true" />
               <Button
                 aria-label="评论"
                 className={styles["icon-action"]}
