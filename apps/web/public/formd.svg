@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-4.8 -2.8 33.6 33.6" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-0.8 0.8 25.6 25.6" role="img" aria-labelledby="title">
   <title id="title">Formd 纸感 Markdown 图标</title>
   <defs>
     <linearGradient id="paper-base" x2=".8" y2="1" gradientUnits="objectBoundingBox">
@@ -54,9 +54,6 @@
       <feDropShadow dx=".08" dy=".44" stdDeviation=".44" flood-color="#2B2520" flood-opacity=".16"/>
     </filter>
   </defs>
-  <!-- 背景：中性暖白艺术纸（围绕 #F2F0EC 略微提亮，纹理 28%） -->
-  <rect x="-4.25" y="-2.25" width="32.5" height="32.5" rx="8.5"
-    fill="url(#paper-base)" stroke="#E4E1DC" stroke-width=".22" filter="url(#grain-bg)"/>
   <g filter="url(#paper-shadow)">
     <!-- 幽灵主体：柔白 #FAF9F7（纹理 15%），眼睛：暖炭黑 #39332F（光滑 0%） -->
     <g transform="translate(0 3.4)">

@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="apps/web/public/formd.svg" alt="Formd Logo" width="88" height="88" />
-</p>
-
-<h1 align="center">Formd</h1>
+<h1 align="center">
+  <img src="apps/web/public/formd-wordmark.svg" alt="Formd" width="280" height="112" />
+</h1>
 
 <p align="center">
   <strong>为人与 AI Agent 打造的跨端实时协作 Markdown 工作空间</strong><br />

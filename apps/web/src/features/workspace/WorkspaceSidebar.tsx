@@ -89,15 +89,15 @@ export function WorkspaceSidebar({
         data-collapsed={collapsed}
         aria-label="工作空间侧栏"
       >
-        <div className={styles.brand}>
-          <img
-            src={`${import.meta.env.BASE_URL}formd.svg`}
-            className={styles["brand-mark"]}
-            alt=""
-            width={28}
-            height={28}
-          />
-          <span>Formd</span>
+        <div className={styles["sidebar-toolbar"]}>
+          <Button
+            className={styles["icon-action"]}
+            aria-label="收起侧栏"
+            title="收起侧栏"
+            onClick={onToggle}
+          >
+            <PanelLeftClose size={16} aria-hidden="true" />
+          </Button>
           <Button
             className={styles["icon-action"]}
             aria-label="搜索全部文档"
@@ -108,9 +108,6 @@ export function WorkspaceSidebar({
             }}
           >
             <Search size={16} />
-          </Button>
-          <Button className={styles["icon-action"]} aria-label="关闭侧栏" onClick={onToggle}>
-            <PanelLeftClose size={16} />
           </Button>
         </div>
         {searchOpen && (

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 112" width="280" height="112" role="img" aria-labelledby="title">
+  <title id="title">Formd</title>
+  <defs>
+    <!-- Lettering is drawn as paths so it needs no installed font. -->
+    <path id="letters" d="M34 76 Q38 55 43 32 M42 33 Q54 30 69 31 M40 51 Q51 50 61 49 M79 52 C66 52 64 76 76 76 C87 77 93 52 79 52 Z M96 76 L101 52 M99 63 Q107 49 117 54 M120 76 L125 52 M123 62 Q135 46 141 55 Q144 60 140 75 M142 62 Q154 46 161 55 Q164 61 160 75 M188 55 C177 45 165 68 174 75 Q180 80 191 64 M198 31 Q193 51 189 69 Q187 78 196 75"/>
+    <pattern id="dust" width="17" height="13" patternUnits="userSpaceOnUse">
+      <path fill="#000" opacity=".48" d="M1 1h2v.6H1z M8 2h.8v1.2H8z M14 4h2v.7h-2z M4 7h1v.9H4z M10 9h2.4v.7H10z M2 12h.7v.6H2z M15 11h1v.8h-1z"/>
+    </pattern>
+    <mask id="chalk" maskUnits="userSpaceOnUse" x="24" y="23" width="239" height="73">
+      <path fill="#fff" d="M24 23h239v73H24z"/>
+      <path fill="url(#dust)" d="M24 23h239v73H24z"/>
+    </mask>
+  </defs>
+  <rect x="1" y="1" width="278" height="110" rx="19" fill="#253530" stroke="#455a50" stroke-width="2"/>
+  <path d="M16 32l35-11m160 72 50-14M20 92l28 3m181-73 27 3" fill="none" stroke="#e4eedc" stroke-opacity=".09" stroke-width="4" stroke-linecap="round"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" mask="url(#chalk)">
+    <use href="#letters" stroke="#f7f2df" stroke-width="8" opacity=".18" transform="translate(.6 .8)"/>
+    <use href="#letters" stroke="#f7f2df" stroke-width="6.5"/>
+    <path d="M33 88 Q105 81 180 86 M210 62 L236 39 M236 39 l7 8 -26 23 -11 4z" stroke="#bce1c7" stroke-width="3.5"/>
+  </g>
+</svg>
