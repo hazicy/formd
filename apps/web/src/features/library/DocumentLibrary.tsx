@@ -22,6 +22,47 @@ import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
 import styles from "../workspace/workspace.module.css";
 
 type LibraryLayout = "grid" | "list";
+type LibrarySort = "updated" | "created" | "title";
+
+const sortLabels: Record<LibrarySort, string> = {
+  updated: "最近更新",
+  created: "创建时间",
+  title: "标题",
+};
+
+function formatTodayDate(): string {
+  return new Date().toLocaleDateString("zh-CN", {
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  });
+}
+
+function formatRelativeTime(iso: string): string {
+  const date = new Date(iso);
+  const diffMs = Date.now() - date.getTime();
+  const diffMin = Math.floor(diffMs / 60_000);
+
+  if (diffMin < 1) return "刚刚";
+  if (diffMin < 60) return `${diffMin} 分钟前`;
+
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} 小时前`;
+
+  const now = new Date();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const targetDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  if (targetDay.getTime() === yesterday.getTime()) {
+    return `昨天 ${date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+
+  if (date.getFullYear() === now.getFullYear()) {
+    return `${date.getMonth() + 1}月${date.getDate()}日`;
+  }
+
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+}
 
 function getGreeting(name: string) {
   const hour = new Date().getHours();
@@ -71,16 +112,22 @@ export function LibraryHeader({
 
 function LibraryToolbar({
   title,
+  showDate,
   onOpenSidebar,
   layout,
   onLayoutChange,
+  sort,
+  onSortChange,
   query,
   onQueryChange,
 }: {
   title: string;
+  showDate: boolean;
   onOpenSidebar: () => void;
   layout: LibraryLayout;
   onLayoutChange: (layout: LibraryLayout) => void;
+  sort: LibrarySort;
+  onSortChange: (sort: LibrarySort) => void;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
@@ -100,64 +147,83 @@ function LibraryToolbar({
   }, []);
 
   return (
-    <header className={styles["library-header"]}>
-      <div className={styles["library-top"]}>
-        <div className={styles["library-heading-group"]}>
-          <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
-            <PanelLeft size={16} />
-          </Button>
-          <div className={styles["library-greeting"]}>
-            <h1>{title}</h1>
-          </div>
-        </div>
-        <div className={styles["library-top-actions"]}>
-          <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
-            <Search size={14} aria-hidden="true" />
-            <Input
-              ref={searchInputRef}
-              type="search"
-              aria-label="搜索文档"
-              placeholder="搜索文档…"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-            />
-            {query ? (
-              <Button
-                className={styles["search-clear"]}
-                aria-label="清空搜索"
-                onClick={() => onQueryChange("")}
-              >
-                <X size={12} />
-              </Button>
-            ) : (
-              <kbd className={styles["search-kbd"]} aria-hidden="true">
-                ⌘K
-              </kbd>
-            )}
-          </div>
-          <div className={styles["layout-toggle"]} role="group" aria-label="视图切换">
-            <Button
-              className={styles["icon-action"]}
-              aria-label="卡片视图"
-              title="卡片视图"
-              aria-pressed={layout === "grid"}
-              onClick={() => onLayoutChange("grid")}
-            >
-              <LayoutGrid size={15} />
+    <>
+      <div className={styles["library-hero"]}>
+        <div className={styles["library-hero-inner"]}>
+          <div className={styles["library-heading-group"]}>
+            <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
+              <PanelLeft size={16} />
             </Button>
-            <Button
-              className={styles["icon-action"]}
-              aria-label="列表视图"
-              title="列表视图"
-              aria-pressed={layout === "list"}
-              onClick={() => onLayoutChange("list")}
-            >
-              <List size={15} />
-            </Button>
+            <div className={styles["library-greeting"]}>
+              {showDate && <span className={styles["library-date"]}>{formatTodayDate()}</span>}
+              <h1>{title}</h1>
+            </div>
           </div>
         </div>
       </div>
-    </header>
+      <header className={styles["library-header"]}>
+        <div className={styles["library-top"]}>
+          <div className={styles["library-sort"]} role="group" aria-label="排序方式">
+            {(Object.keys(sortLabels) as LibrarySort[]).map((key) => (
+              <Button
+                key={key}
+                className={styles["sort-pill"]}
+                aria-pressed={sort === key}
+                onClick={() => onSortChange(key)}
+              >
+                {sortLabels[key]}
+              </Button>
+            ))}
+          </div>
+          <div className={styles["library-top-actions"]}>
+            <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
+              <Search size={14} aria-hidden="true" />
+              <Input
+                ref={searchInputRef}
+                type="search"
+                aria-label="搜索文档"
+                placeholder="搜索文档…"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+              />
+              {query ? (
+                <Button
+                  className={styles["search-clear"]}
+                  aria-label="清空搜索"
+                  onClick={() => onQueryChange("")}
+                >
+                  <X size={12} />
+                </Button>
+              ) : (
+                <kbd className={styles["search-kbd"]} aria-hidden="true">
+                  ⌘K
+                </kbd>
+              )}
+            </div>
+            <div className={styles["layout-toggle"]} role="group" aria-label="视图切换">
+              <Button
+                className={styles["icon-action"]}
+                aria-label="卡片视图"
+                title="卡片视图"
+                aria-pressed={layout === "grid"}
+                onClick={() => onLayoutChange("grid")}
+              >
+                <LayoutGrid size={15} />
+              </Button>
+              <Button
+                className={styles["icon-action"]}
+                aria-label="列表视图"
+                title="列表视图"
+                aria-pressed={layout === "list"}
+                onClick={() => onLayoutChange("list")}
+              >
+                <List size={15} />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+    </>
   );
 }
 
@@ -167,6 +233,7 @@ function DocumentCollection({
   searching,
   view,
   layout,
+  sort,
   folderId,
   query,
   loading,
@@ -185,6 +252,7 @@ function DocumentCollection({
   searching: boolean;
   view: DocumentView;
   layout: LibraryLayout;
+  sort: LibrarySort;
   folderId: string | null;
   query: string;
   loading: boolean;
@@ -219,101 +287,130 @@ function DocumentCollection({
         (view !== "favorites" || entry.isFavorited) &&
         (view !== "recent" || recentOrder.has(entry.id)),
     );
-    if (view === "recent")
+    if (view === "recent") {
       visibleDocuments.sort((a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!);
+    } else if (sort === "created") {
+      visibleDocuments.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    } else if (sort === "title") {
+      visibleDocuments.sort((a, b) => a.title.localeCompare(b.title, "zh-CN"));
+    } else {
+      visibleDocuments.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    }
   }
 
   if (layout === "grid") {
+    const showSplit = !normalizedQuery && view === "all" && !folderId;
+    const pinnedDocs = showSplit ? visibleDocuments.filter((doc) => doc.isPinned) : [];
+    const regularDocs = showSplit ? visibleDocuments.filter((doc) => !doc.isPinned) : visibleDocuments;
+
+    const renderCard = (entry: DocumentMeta) => (
+      <m.article
+        key={entry.id}
+        className={styles["doc-card"]}
+        whileHover={{ y: -3 }}
+        whileTap={{ scale: 0.985 }}
+        transition={islandSpring}
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
+        }}
+      >
+        <div className={styles["doc-paper"]}>
+          <div className={styles["doc-card-actions"]}>
+            <Button
+              className={styles["pin-action"]}
+              aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
+              aria-pressed={entry.isPinned}
+              title={entry.isPinned ? "取消置顶" : "置顶"}
+              onClick={() => onPin(entry.id)}
+            >
+              <Pin size={13} />
+            </Button>
+            <Button
+              className={styles["favorite-action"]}
+              aria-label={`${entry.isFavorited ? "取消收藏" : "收藏"} ${entry.title}`}
+              aria-pressed={entry.isFavorited}
+              title={entry.isFavorited ? "取消收藏" : "收藏"}
+              onClick={() => onFavorite(entry.id)}
+            >
+              <Star size={13} />
+            </Button>
+            <EntryMenu
+              name={entry.title}
+              busy={busy}
+              onManage={(command) => onManage(entry, command)}
+              onDownload={() => void onDownload(entry)}
+            />
+          </div>
+          <div className={styles["doc-paper-content"]} aria-hidden="true">
+            <div className={styles["doc-paper-title"]}>{entry.title}</div>
+            {snippetById.has(entry.id) ? (
+              <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
+            ) : entry.excerpt ? (
+              <div className={styles["doc-card-preview"]}>
+                <Markdown remarkPlugins={[remarkGfm]}>{entry.excerpt}</Markdown>
+              </div>
+            ) : (
+              <p className={styles["doc-card-empty"]}>空白文档</p>
+            )}
+          </div>
+        </div>
+        <div className={styles["doc-caption"]}>
+          <button
+            type="button"
+            className={styles["doc-caption-title"]}
+            onClick={() => onOpen(entry.id)}
+          >
+            {entry.title}
+          </button>
+          <div className={styles["doc-caption-meta"]}>
+            <time
+              dateTime={entry.updatedAt}
+              title={new Date(entry.updatedAt).toLocaleString("zh-CN")}
+            >
+              {formatRelativeTime(entry.updatedAt)}
+            </time>
+            {entry.folderId && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className={styles["doc-caption-folder"]}>{folderPath(entry.folderId)}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </m.article>
+    );
+
     return (
       <section className={styles["library-results"]} aria-label="工作空间文档">
         {visibleDocuments.length ? (
-          <div className={styles["doc-grid"]}>
-            {visibleDocuments.map((entry) => (
-              <m.article
-                key={entry.id}
-                className={styles["doc-card"]}
-                whileHover={{ y: -2 }}
-                transition={islandSpring}
-                onClick={(event) => {
-                  if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
-                }}
-              >
-                <div className={styles["doc-card-head"]}>
-                  <div className={styles["doc-card-heading"]}>
-                    <span className={styles["doc-card-icon"]} aria-hidden="true">
-                      <FileText size={14} />
-                    </span>
-                    <button
-                      type="button"
-                      className={styles["doc-card-title"]}
-                      onClick={() => onOpen(entry.id)}
-                    >
-                      {entry.title}
-                    </button>
-                  </div>
-                  <div className={styles["doc-card-actions"]}>
-                    <Button
-                      className={styles["pin-action"]}
-                      aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
-                      aria-pressed={entry.isPinned}
-                      title={entry.isPinned ? "取消置顶" : "置顶"}
-                      onClick={() => onPin(entry.id)}
-                    >
-                      <Pin size={13} />
-                    </Button>
-                    <Button
-                      className={styles["favorite-action"]}
-                      aria-label={`${entry.isFavorited ? "取消收藏" : "收藏"} ${entry.title}`}
-                      aria-pressed={entry.isFavorited}
-                      title={entry.isFavorited ? "取消收藏" : "收藏"}
-                      onClick={() => onFavorite(entry.id)}
-                    >
-                      <Star size={13} />
-                    </Button>
-                    <EntryMenu
-                      name={entry.title}
-                      busy={busy}
-                      onManage={(command) => onManage(entry, command)}
-                      onDownload={() => void onDownload(entry)}
-                    />
-                  </div>
-                </div>
-                <div className={styles["doc-card-body"]}>
-                  {snippetById.has(entry.id) ? (
-                    <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
-                  ) : entry.excerpt ? (
-                    <div className={styles["doc-card-preview"]} aria-hidden="true">
-                      <Markdown remarkPlugins={[remarkGfm]}>{entry.excerpt}</Markdown>
-                    </div>
-                  ) : (
-                    <p className={styles["doc-card-empty"]}>空白文档</p>
-                  )}
-                </div>
-                <footer className={styles["doc-card-meta"]}>
-                  <span className={styles["doc-card-folder"]}>
-                    {entry.folderId ? folderPath(entry.folderId) : "根目录"}
-                  </span>
-                  <time dateTime={entry.updatedAt}>
-                    {new Date(entry.updatedAt).toLocaleString("zh-CN", {
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </time>
-                </footer>
-              </m.article>
-            ))}
-            {!normalizedQuery && view === "all" && (
-              <Button
-                className={styles["doc-card-new"]}
-                disabled={busy}
-                onClick={onCreate}
-              >
-                <Plus size={18} />
-                <span>新建文档</span>
-              </Button>
+          <div className={styles["library-sections"]}>
+            {pinnedDocs.length > 0 && (
+              <div className={styles["library-section"]}>
+                <h2 className={styles["library-section-title"]}>置顶</h2>
+                <div className={styles["doc-grid"]}>{pinnedDocs.map(renderCard)}</div>
+              </div>
             )}
+            <div className={styles["library-section"]}>
+              {pinnedDocs.length > 0 && (
+                <h2 className={styles["library-section-title"]}>全部</h2>
+              )}
+              <div className={styles["doc-grid"]}>
+                {regularDocs.map(renderCard)}
+                {!normalizedQuery && view === "all" && (
+                  <button
+                    type="button"
+                    className={styles["doc-card-new"]}
+                    disabled={busy}
+                    onClick={onCreate}
+                  >
+                    <span className={styles["doc-paper-new"]} aria-hidden="true">
+                      <Plus size={22} />
+                    </span>
+                    <span className={styles["doc-caption-title"]}>新建文档</span>
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         ) : (
           <div className={styles["library-empty"]}>
@@ -467,6 +564,7 @@ export function DocumentLibrary({
   const { searchDocuments } = library;
   const trimmedQuery = query.trim();
   const [layout, setLayout] = useState<LibraryLayout>(readStoredLayout);
+  const [sort, setSort] = useState<LibrarySort>("updated");
   const [searchState, setSearchState] = useState<{
     query: string;
     hits: DocumentSearchHit[];
@@ -515,12 +613,15 @@ export function DocumentLibrary({
       : documentViews[library.view].label;
 
   return (
-    <>
+    <div className={styles["library-scroll"]}>
       <LibraryToolbar
         title={headingTitle}
+        showDate={!library.currentFolder && library.view === "all"}
         onOpenSidebar={onOpenSidebar}
         layout={layout}
         onLayoutChange={changeLayout}
+        sort={sort}
+        onSortChange={setSort}
         query={query}
         onQueryChange={onQueryChange}
       />
@@ -532,6 +633,7 @@ export function DocumentLibrary({
         query={query}
         view={library.view}
         layout={layout}
+        sort={sort}
         folderId={library.currentFolderId}
         loading={library.loading}
         busy={library.busy}
@@ -544,6 +646,6 @@ export function DocumentLibrary({
         onManage={library.manageEntry}
         onDownload={onDownload}
       />
-    </>
+    </div>
   );
 }
