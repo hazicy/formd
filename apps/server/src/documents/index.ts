@@ -6,11 +6,14 @@ import {
   type DocumentRole,
   type UserDocumentState,
 } from "@formd/shared";
+import { extractUnresolvedCommentThreads } from "../comments";
 import { createLocalSync, type DocumentSync } from "../sync";
 import {
   HttpError,
   toUserDocumentState,
   type AppStore,
+  type ListDocumentsFilter,
+  type StoredCommentThreadEntry,
   type StoredDocumentMeta,
 } from "../storage/index";
 import { createDocumentSharingOps } from "./sharing";
@@ -19,17 +22,20 @@ import { createDocumentVersionsOps } from "./versions";
 const REMOTE_INSTANCE = Symbol("remote-instance");
 const AUTO_SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000;
 const MAX_AUTO_VERSIONS = 50;
+const IDLE_EVICT_MS = 30 * 1000;
 
 interface DocumentEvents {
   onUpdate(id: string, update: Uint8Array, origin: unknown): void;
   onDelete(id: string): void;
 }
 
-export interface ListDocumentsOptions {
-  pinned?: boolean;
-  favorited?: boolean;
-  folderId?: string | null;
-  scope?: "all" | "owned" | "shared";
+export type ListDocumentsOptions = ListDocumentsFilter;
+
+interface ActiveDoc {
+  meta: StoredDocumentMeta;
+  ydoc: Y.Doc;
+  refs: number;
+  idleTimer?: ReturnType<typeof setTimeout>;
 }
 
 function mergeMeta(
@@ -44,24 +50,15 @@ function mergeMeta(
   };
 }
 
-function compareDocumentMeta(a: DocumentMeta, b: DocumentMeta): number {
-  if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-
-  if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
-    return b.pinnedAt.localeCompare(a.pinnedAt);
-  }
-
-  return b.updatedAt.localeCompare(a.updatedAt);
-}
-
 export async function createDocumentService(
   store: AppStore,
   events: DocumentEvents,
   sync: DocumentSync = createLocalSync(),
+  options: { idleEvictMs?: number } = {},
 ) {
-  const stored = await store.loadDocuments();
-  const metas = new Map<string, StoredDocumentMeta>();
-  const ydocs = new Map<string, Y.Doc>();
+  const idleEvictMs = options.idleEvictMs ?? IDLE_EVICT_MS;
+  const activeDocs = new Map<string, ActiveDoc>();
+  const loadingDocs = new Map<string, Promise<ActiveDoc | null>>();
   const pendingSaves = new Map<string, Map<object, (saved: boolean) => void>>();
   const lastAutoSnapshot = new Map<string, { at: number; content: string }>();
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -78,11 +75,95 @@ export async function createDocumentService(
     return result;
   }
 
-  function save(meta: StoredDocumentMeta, ydoc: Y.Doc) {
-    return store.upsertDocument({
+  async function save(meta: StoredDocumentMeta, ydoc: Y.Doc) {
+    const contentText = ydoc.getText("content").toString();
+    await store.upsertDocument({
       ...meta,
+      contentText,
       state: Y.encodeStateAsUpdate(ydoc),
     });
+    await store.replaceUnresolvedCommentThreads(meta.id, extractUnresolvedCommentThreads(ydoc));
+  }
+
+  function scheduleIdleEviction(id: string, entry: ActiveDoc) {
+    if (closing || entry.refs > 0) return;
+    if (entry.idleTimer) clearTimeout(entry.idleTimer);
+    entry.idleTimer = setTimeout(() => {
+      entry.idleTimer = undefined;
+
+      if (entry.refs > 0 || pendingSaves.has(id)) {
+        if (entry.refs === 0 && pendingSaves.has(id)) scheduleIdleEviction(id, entry);
+
+        return;
+      }
+
+      if (activeDocs.get(id) === entry) {
+        activeDocs.delete(id);
+        lastAutoSnapshot.delete(id);
+        entry.ydoc.destroy();
+      }
+    }, idleEvictMs);
+    entry.idleTimer.unref();
+  }
+
+  function cancelIdleEviction(entry: ActiveDoc) {
+    if (entry.idleTimer) {
+      clearTimeout(entry.idleTimer);
+      entry.idleTimer = undefined;
+    }
+  }
+
+  function attachEntry(meta: StoredDocumentMeta, ydoc: Y.Doc): ActiveDoc {
+    const entry: ActiveDoc = { meta, ydoc, refs: 0 };
+    activeDocs.set(meta.id, entry);
+    ydoc.on("update", (update: Uint8Array, origin: unknown) => {
+      const current = activeDocs.get(meta.id);
+      if (!current) return;
+      current.meta.updatedAt = new Date().toISOString();
+      events.onUpdate(meta.id, update, origin);
+      if (origin !== REMOTE_INSTANCE) sync.publishUpdate(meta.id, update);
+      queueSave(meta.id);
+    });
+
+    return entry;
+  }
+
+  async function ensureLoaded(id: string): Promise<ActiveDoc | null> {
+    const existing = activeDocs.get(id);
+
+    if (existing) {
+      if (existing.refs === 0) scheduleIdleEviction(id, existing);
+
+      return existing;
+    }
+
+    const inflight = loadingDocs.get(id);
+    if (inflight) return inflight;
+
+    const promise = (async () => {
+      const stored = await store.getDocument(id);
+      if (!stored) return null;
+      const { state, contentText: _contentText, ...meta } = stored;
+      const ydoc = new Y.Doc();
+      Y.applyUpdate(ydoc, state);
+      const entry = attachEntry(meta, ydoc);
+      scheduleIdleEviction(id, entry);
+
+      return entry;
+    })().finally(() => {
+      loadingDocs.delete(id);
+    });
+
+    loadingDocs.set(id, promise);
+
+    return promise;
+  }
+
+  async function getMeta(id: string): Promise<StoredDocumentMeta | null> {
+    const active = activeDocs.get(id);
+    if (active) return active.meta;
+
+    return store.getDocumentMeta(id);
   }
 
   async function flushDirty() {
@@ -94,20 +175,22 @@ export async function createDocumentService(
       let saved = false;
 
       try {
-        const meta = metas.get(id)!;
-        const ydoc = ydocs.get(id)!;
-        await save(meta, ydoc);
-        saved = true;
-        const content = ydoc.getText("content").toString();
-        const nowMs = Date.now();
-        const prev = lastAutoSnapshot.get(id);
+        const entry = activeDocs.get(id);
 
-        if (!prev) {
-          lastAutoSnapshot.set(id, { at: nowMs, content });
-        } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
-          await versionsOps.recordVersion(id, "auto", null, null);
-          await store.pruneAutoVersions(id, MAX_AUTO_VERSIONS);
-          lastAutoSnapshot.set(id, { at: nowMs, content });
+        if (entry) {
+          await save(entry.meta, entry.ydoc);
+          saved = true;
+          const content = entry.ydoc.getText("content").toString();
+          const nowMs = Date.now();
+          const prev = lastAutoSnapshot.get(id);
+
+          if (!prev) {
+            lastAutoSnapshot.set(id, { at: nowMs, content });
+          } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
+            await versionsOps.recordVersion(id, "auto", null, null);
+            await store.pruneAutoVersions(id, MAX_AUTO_VERSIONS);
+            lastAutoSnapshot.set(id, { at: nowMs, content });
+          }
         }
       } catch (error) {
         queueSave(id);
@@ -151,41 +234,24 @@ export async function createDocumentService(
   }
 
   function confirmPersistence(id: string, connection: object, reply: (saved: boolean) => void) {
-    if (!metas.has(id)) return;
+    if (!activeDocs.has(id)) return;
     queueSave(id).set(connection, reply);
-  }
-
-  function attach(id: string, ydoc: Y.Doc) {
-    ydocs.set(id, ydoc);
-    ydoc.on("update", (update: Uint8Array, origin: unknown) => {
-      const meta = metas.get(id);
-      if (!meta) return;
-      meta.updatedAt = new Date().toISOString();
-      events.onUpdate(id, update, origin);
-      if (origin !== REMOTE_INSTANCE) sync.publishUpdate(id, update);
-      queueSave(id);
-    });
-  }
-
-  for (const { state, ...meta } of stored) {
-    const ydoc = new Y.Doc();
-    Y.applyUpdate(ydoc, state);
-    metas.set(meta.id, meta);
-    attach(meta.id, ydoc);
   }
 
   sync.subscribe({
     onUpdate(id, update) {
-      const ydoc = ydocs.get(id);
-      if (ydoc) Y.applyUpdate(ydoc, update, REMOTE_INSTANCE);
+      const entry = activeDocs.get(id);
+      if (entry) Y.applyUpdate(entry.ydoc, update, REMOTE_INSTANCE);
     },
     onDelete(id) {
-      if (!metas.has(id)) return;
+      const entry = activeDocs.get(id);
+      if (!entry) return;
+      cancelIdleEviction(entry);
       pendingSaves.delete(id);
-      metas.delete(id);
+      lastAutoSnapshot.delete(id);
+      activeDocs.delete(id);
       events.onDelete(id);
-      ydocs.get(id)?.destroy();
-      ydocs.delete(id);
+      entry.ydoc.destroy();
     },
   });
 
@@ -214,14 +280,14 @@ export async function createDocumentService(
       throw error;
     }
 
-    metas.set(meta.id, meta);
-    attach(meta.id, ydoc);
+    const entry = attachEntry(meta, ydoc);
+    scheduleIdleEviction(meta.id, entry);
 
     return mergeMeta(meta, undefined, "owner");
   }
 
   async function resolveRole(id: string, userId: string): Promise<DocumentRole | null> {
-    const meta = metas.get(id);
+    const meta = await getMeta(id);
     if (!meta) return null;
     if (meta.ownerId === userId) return "owner";
 
@@ -232,10 +298,12 @@ export async function createDocumentService(
     id: string,
     actor: { userId?: string; shareToken?: string },
   ): Promise<DocumentRole | null> {
-    if (!metas.has(id)) return null;
+    const meta = await getMeta(id);
+    if (!meta) return null;
 
     if (actor.userId) {
-      const role = await resolveRole(id, actor.userId);
+      if (meta.ownerId === actor.userId) return "owner";
+      const role = await store.getDocumentMemberRole(id, actor.userId);
       if (role) return role;
     }
 
@@ -253,7 +321,7 @@ export async function createDocumentService(
     changes: Partial<Pick<StoredDocumentMeta, "title" | "folderId">>,
   ) {
     return write(async () => {
-      const meta = metas.get(id);
+      const meta = await getMeta(id);
       if (!meta) return undefined;
       const role = await resolveRole(id, userId);
       if (!role || role === "viewer") throw new HttpError("无权修改此文档", 403);
@@ -268,66 +336,127 @@ export async function createDocumentService(
         title: changes.title === undefined ? meta.title : normalizeTitle(changes.title),
         updatedAt: new Date().toISOString(),
       };
-      await save(renamed, ydocs.get(id)!);
-      meta.title = renamed.title;
-      meta.folderId = renamed.folderId;
-      if (renamed.updatedAt > meta.updatedAt) meta.updatedAt = renamed.updatedAt;
+      await store.updateDocumentMeta(renamed);
+      const active = activeDocs.get(id);
+
+      if (active) {
+        active.meta.title = renamed.title;
+        active.meta.folderId = renamed.folderId;
+        if (renamed.updatedAt > active.meta.updatedAt) active.meta.updatedAt = renamed.updatedAt;
+      }
+
       const state = await store.getUserDocumentState(userId, id);
 
-      return mergeMeta(meta, state, role);
+      return mergeMeta(active?.meta ?? renamed, state, role);
     });
   }
 
   function remove(id: string, userId: string) {
     return write(async () => {
-      const meta = metas.get(id);
+      const meta = await getMeta(id);
       if (!meta) return false;
       if (meta.ownerId !== userId) throw new HttpError("无权删除此文档", 403);
       await store.deleteDocument(id);
       pendingSaves.delete(id);
-      metas.delete(id);
+      lastAutoSnapshot.delete(id);
+      const entry = activeDocs.get(id);
+
+      if (entry) {
+        cancelIdleEviction(entry);
+        activeDocs.delete(id);
+        entry.ydoc.destroy();
+      }
+
       events.onDelete(id);
       sync.publishDelete(id);
-      ydocs.get(id)?.destroy();
-      ydocs.delete(id);
 
       return true;
     });
   }
 
   async function list(userId: string, options: ListDocumentsOptions = {}): Promise<DocumentMeta[]> {
-    const [states, memberships] = await Promise.all([
-      store.listUserDocumentStates(userId),
-      store.listUserMemberships(userId),
-    ]);
-    const scope = options.scope ?? "all";
-    const items: DocumentMeta[] = [];
+    const items = await store.listDocumentsForUser(userId, options);
+    if (activeDocs.size === 0) return items;
 
-    for (const meta of metas.values()) {
-      const isOwner = meta.ownerId === userId;
-      const memberRole = isOwner ? "owner" : memberships.get(meta.id);
-      if (!memberRole) continue;
-      if (scope === "owned" && !isOwner) continue;
-      if (scope === "shared" && isOwner) continue;
+    let changed = false;
 
-      if (options.folderId !== undefined) {
-        if (!isOwner || meta.folderId !== options.folderId) continue;
+    for (const item of items) {
+      const active = activeDocs.get(item.id);
+
+      if (active && active.meta.updatedAt > item.updatedAt) {
+        item.updatedAt = active.meta.updatedAt;
+        changed = true;
       }
-
-      const doc = mergeMeta(meta, states.get(meta.id), memberRole);
-
-      if (options.pinned !== undefined && doc.isPinned !== options.pinned) {
-        continue;
-      }
-
-      if (options.favorited !== undefined && doc.isFavorited !== options.favorited) {
-        continue;
-      }
-
-      items.push(doc);
     }
 
-    return items.sort(compareDocumentMeta);
+    if (changed) {
+      items.sort((a, b) => {
+        if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+
+        if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
+          return b.pinnedAt.localeCompare(a.pinnedAt);
+        }
+
+        return b.updatedAt.localeCompare(a.updatedAt);
+      });
+    }
+
+    return items;
+  }
+
+  async function searchCandidates(
+    userId: string,
+    terms: string[],
+    options: ListDocumentsOptions = {},
+  ): Promise<Array<{ meta: DocumentMeta; contentText: string }>> {
+    const persisted = await store.searchDocumentsForUser(userId, terms, options);
+    const byId = new Map(persisted.map((item) => [item.meta.id, item]));
+
+    // Overlay live in-memory content for active documents with unsaved edits.
+    if (activeDocs.size > 0) {
+      const accessible = await store.listDocumentsForUser(userId, options);
+      const accessibleById = new Map(accessible.map((doc) => [doc.id, doc]));
+
+      for (const [id, entry] of activeDocs) {
+        const meta = accessibleById.get(id);
+        if (!meta) continue;
+        const liveContent = entry.ydoc.getText("content").toString();
+        const titleLower = meta.title.toLowerCase();
+        const contentLower = liveContent.toLowerCase();
+
+        if (terms.every((term) => titleLower.includes(term) || contentLower.includes(term))) {
+          byId.set(id, { meta, contentText: liveContent });
+        } else {
+          byId.delete(id);
+        }
+      }
+    }
+
+    return [...byId.values()];
+  }
+
+  async function listCommentInboxThreads(userId: string): Promise<StoredCommentThreadEntry[]> {
+    const persisted = await store.listUnresolvedCommentThreadsForUser(userId);
+    if (activeDocs.size === 0) return persisted;
+
+    const filtered = persisted.filter((entry) => !activeDocs.has(entry.documentId));
+    const accessible = await store.listDocumentsForUser(userId);
+    const accessibleById = new Map(accessible.map((doc) => [doc.id, doc]));
+
+    for (const [id, entry] of activeDocs) {
+      const meta = accessibleById.get(id);
+      if (!meta) continue;
+
+      for (const thread of extractUnresolvedCommentThreads(entry.ydoc)) {
+        filtered.push({
+          documentId: id,
+          documentTitle: meta.title,
+          thread,
+        });
+      }
+    }
+
+    return filtered;
   }
 
   async function setUserState(
@@ -335,7 +464,7 @@ export async function createDocumentService(
     documentId: string,
     changes: { pinned?: boolean; favorited?: boolean },
   ): Promise<DocumentMeta | undefined> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) return undefined;
     const role = await resolveRole(documentId, userId);
     if (!role) throw new HttpError("无权访问此文档", 403);
@@ -344,24 +473,30 @@ export async function createDocumentService(
     return mergeMeta(meta, state, role);
   }
 
-  async function entriesForUser(userId: string): Promise<[StoredDocumentMeta, Y.Doc][]> {
-    const memberships = await store.listUserMemberships(userId);
-    const result: [StoredDocumentMeta, Y.Doc][] = [];
-
-    for (const [id, meta] of metas) {
-      if (meta.ownerId !== userId && !memberships.has(id)) continue;
-      const ydoc = ydocs.get(id);
-      if (ydoc) result.push([meta, ydoc]);
-    }
-
-    return result;
+  async function getYDoc(id: string): Promise<Y.Doc | undefined> {
+    return (await ensureLoaded(id))?.ydoc;
   }
 
-  const sharingOps = createDocumentSharingOps({ store, metas, ydocs, resolveRole });
+  async function acquireYDoc(id: string): Promise<Y.Doc | undefined> {
+    const entry = await ensureLoaded(id);
+    if (!entry) return undefined;
+    entry.refs += 1;
+    cancelIdleEviction(entry);
+
+    return entry.ydoc;
+  }
+
+  function releaseYDoc(id: string) {
+    const entry = activeDocs.get(id);
+    if (!entry) return;
+    entry.refs = Math.max(0, entry.refs - 1);
+    if (entry.refs === 0) scheduleIdleEviction(id, entry);
+  }
+
+  const sharingOps = createDocumentSharingOps({ store, getMeta, getYDoc, resolveRole });
   const versionsOps = createDocumentVersionsOps({
     store,
-    metas,
-    ydocs,
+    ensureLoaded,
     lastAutoSnapshot,
     resolveRole,
     write,
@@ -370,10 +505,13 @@ export async function createDocumentService(
   });
 
   return {
-    entriesForUser,
     list,
-    has: (id: string) => metas.has(id),
-    getYDoc: (id: string) => ydocs.get(id),
+    searchCandidates,
+    listCommentInboxThreads,
+    has: async (id: string) => (await getMeta(id)) !== null,
+    getYDoc,
+    acquireYDoc,
+    releaseYDoc,
     resolveRole,
     resolveAccess,
     create: (ownerId: string, title: string, content: string, folderId: string | null) =>
@@ -387,8 +525,8 @@ export async function createDocumentService(
       write(async () => {
         const parentId = await store.deleteFolder(id, ownerId);
 
-        for (const meta of metas.values()) {
-          if (meta.folderId === id) meta.folderId = parentId;
+        for (const entry of activeDocs.values()) {
+          if (entry.meta.folderId === id) entry.meta.folderId = parentId;
         }
 
         return parentId;
@@ -401,7 +539,12 @@ export async function createDocumentService(
       try {
         await write(flushDirty);
       } finally {
-        for (const ydoc of ydocs.values()) ydoc.destroy();
+        for (const entry of activeDocs.values()) {
+          cancelIdleEviction(entry);
+          entry.ydoc.destroy();
+        }
+
+        activeDocs.clear();
         await sync.close();
         await store.close();
       }
@@ -412,15 +555,18 @@ export async function createDocumentService(
 export type DocumentService = Pick<
   Awaited<ReturnType<typeof createDocumentService>>,
   | "list"
+  | "searchCandidates"
+  | "listCommentInboxThreads"
   | "has"
   | "getYDoc"
+  | "acquireYDoc"
+  | "releaseYDoc"
   | "resolveRole"
   | "resolveAccess"
   | "create"
   | "update"
   | "setUserState"
   | "remove"
-  | "entriesForUser"
   | "listMembers"
   | "addMember"
   | "updateMemberRole"

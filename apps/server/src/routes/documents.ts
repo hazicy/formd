@@ -2,13 +2,9 @@ import { isDocumentId, isFolderId, MAX_CONTENT_LENGTH } from "@formd/shared";
 import type { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import { buildCommentInbox } from "../comments";
+import { buildCommentInboxFromThreads } from "../comments";
 import type { DocumentService } from "../documents";
-import {
-  parseDocumentQueryFilters,
-  type AppMiddleware,
-  type AppVariables,
-} from "./shared";
+import { parseDocumentQueryFilters, type AppMiddleware, type AppVariables } from "./shared";
 
 const nullableFolderIdSchema = z.union([z.string().refine(isFolderId), z.null()]);
 
@@ -45,9 +41,9 @@ export function registerDocumentRoutes(
 
   app.get("/api/comment-inbox", requireAuth, async (c) => {
     const user = c.get("user");
-    const entries = await documents.entriesForUser(user.id);
+    const entries = await documents.listCommentInboxThreads(user.id);
 
-    return c.json(buildCommentInbox(user.name, entries));
+    return c.json(buildCommentInboxFromThreads(user.name, entries));
   });
 
   app.get("/api/documents", requireAuth, async (c) => {
@@ -72,7 +68,7 @@ export function registerDocumentRoutes(
   const requireDocument = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
     const id = c.req.param("id");
 
-    if (!id || !isDocumentId(id) || !documents.has(id)) {
+    if (!id || !isDocumentId(id) || !(await documents.has(id))) {
       return c.json({ error: "文档不存在" }, 404);
     }
 
@@ -107,7 +103,7 @@ export function registerDocumentRoutes(
     const id = c.req.param("id");
     const role = await documents.resolveRole(id, c.get("user").id);
     if (!role) return c.json({ error: "无权访问此文档" }, 403);
-    const ydoc = documents.getYDoc(id);
+    const ydoc = await documents.getYDoc(id);
     if (!ydoc) return c.json({ error: "文档不存在" }, 404);
 
     return c.json({ content: ydoc.getText("content").toString(), role });

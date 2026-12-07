@@ -22,13 +22,14 @@ export async function createFormdServer(
   const server = createServer(getRequestListener(app.fetch));
   collaboration.bind(
     server,
-    documents.getYDoc,
+    documents.acquireYDoc,
+    documents.releaseYDoc,
     allowedOrigins,
     documents.confirmPersistence,
     async (id, headers, shareToken) => {
       const session = await auth.getSession(headers);
       if (!session && !shareToken) return { status: 401 };
-      if (!documents.has(id)) return { status: 404 };
+      if (!(await documents.has(id))) return { status: 404 };
       const role = await documents.resolveAccess(id, {
         userId: session?.user.id,
         shareToken,

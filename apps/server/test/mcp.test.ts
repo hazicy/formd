@@ -21,7 +21,11 @@ test("MCP first-class agent workflow: fmd_ token, folders, search, outline/lines
     await mcp.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ["--import", "tsx", fileURLToPath(new URL("../../mcp/src/index.ts", import.meta.url))],
+        args: [
+          "--import",
+          "tsx",
+          fileURLToPath(new URL("../../mcp/src/index.ts", import.meta.url)),
+        ],
         env: {
           FORMD_API_URL: apiUrl,
           FORMD_API_TOKEN: agentToken.token,
@@ -73,7 +77,9 @@ test("MCP first-class agent workflow: fmd_ token, folders, search, outline/lines
       arguments: { query: "CRDT" },
     });
     const searchResults = (
-      search.structuredContent as { results: Array<{ id: string; matches: Array<{ line: number }> }> }
+      search.structuredContent as {
+        results: Array<{ id: string; matches: Array<{ line: number }> }>;
+      }
     ).results;
     assert.equal(searchResults.length, 1);
     assert.equal(searchResults[0].id, docId);

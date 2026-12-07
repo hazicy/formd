@@ -319,8 +319,7 @@ export function DocumentLibrary({
     };
   }, [trimmedQuery, searchDocuments]);
 
-  const searchHits =
-    trimmedQuery && searchState?.query === trimmedQuery ? searchState.hits : null;
+  const searchHits = trimmedQuery && searchState?.query === trimmedQuery ? searchState.hits : null;
   const searching = Boolean(trimmedQuery) && searchHits === null;
 
   return (

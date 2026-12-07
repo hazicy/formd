@@ -20,16 +20,20 @@ const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
 });
 
 // Better Auth core tables
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  avatarColor: text("avatar_color"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
-});
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    avatarColor: text("avatar_color"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("user_email_lower_idx").on(sql`lower(${table.email})`)],
+);
 
 export const session = pgTable(
   "session",
@@ -124,6 +128,7 @@ export const documentsTable = pgTable(
       onDelete: "restrict",
     }),
     title: text("title").notNull(),
+    contentText: text("content_text").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
     state: bytea("yjs_state").notNull(),
@@ -170,6 +175,7 @@ export const documentMembersTable = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.documentId, table.userId] }),
+    check("document_members_role_check", sql`${table.role} in ('editor', 'viewer')`),
     index("document_members_user_id_idx").on(table.userId),
   ],
 );
@@ -188,7 +194,10 @@ export const documentShareLinksTable = pgTable(
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
-  (table) => [index("document_share_links_document_id_idx").on(table.documentId)],
+  (table) => [
+    check("document_share_links_role_check", sql`${table.role} in ('editor', 'viewer')`),
+    index("document_share_links_document_id_idx").on(table.documentId),
+  ],
 );
 
 export const documentVersionsTable = pgTable(
@@ -208,6 +217,7 @@ export const documentVersionsTable = pgTable(
   },
   (table) => [
     unique("document_versions_doc_number_key").on(table.documentId, table.versionNumber),
+    check("document_versions_source_check", sql`${table.source} in ('auto', 'manual', 'restore')`),
     index("document_versions_doc_created_idx").on(table.documentId, table.createdAt),
   ],
 );
@@ -228,4 +238,21 @@ export const apiTokensTable = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("api_tokens_user_id_idx").on(table.userId)],
+);
+
+export const documentCommentThreadsTable = pgTable(
+  "document_comment_threads",
+  {
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documentsTable.id, { onDelete: "cascade" }),
+    threadId: text("thread_id").notNull(),
+    anchorJson: text("anchor_json"),
+    messagesJson: text("messages_json").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.documentId, table.threadId] }),
+    index("document_comment_threads_doc_idx").on(table.documentId),
+  ],
 );

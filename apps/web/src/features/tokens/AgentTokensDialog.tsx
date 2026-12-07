@@ -113,9 +113,16 @@ export function AgentTokensDialog({
     : "";
 
   return (
-    <div className={styles["modal-backdrop"]} role="dialog" aria-modal="true" aria-label="Agent 令牌">
+    <div
+      className={styles["modal-backdrop"]}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Agent 令牌"
+    >
       <div className={styles.modal} style={{ maxWidth: 540, width: "92vw" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+        >
           <h2 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
             <KeyRound size={18} /> Agent 令牌与 MCP 配置
           </h2>
@@ -153,7 +160,14 @@ export function AgentTokensDialog({
               fontSize: 12,
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 6,
+              }}
+            >
               <strong>新令牌（仅显示一次）</strong>
               <div style={{ display: "flex", gap: 6 }}>
                 <Button onClick={() => void copyText(created.token, "token")}>

@@ -44,11 +44,7 @@ export function extractOutline(markdown: string): MarkdownHeading[] {
   return headings;
 }
 
-export function readLines(
-  markdown: string,
-  startLine?: number,
-  endLine?: number,
-): MarkdownSlice {
+export function readLines(markdown: string, startLine?: number, endLine?: number): MarkdownSlice {
   const lines = markdown.split(/\r?\n/);
   const totalLines = lines.length;
   const start = Math.max(1, Math.min(startLine ?? 1, totalLines));

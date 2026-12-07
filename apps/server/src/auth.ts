@@ -18,8 +18,16 @@ export function createAuthService(
     throw new Error("BETTER_AUTH_SECRET must be set in production");
   }
 
-  const baseURL = options.baseURL || process.env.BETTER_AUTH_URL;
-  const isHttps = baseURL?.startsWith("https://") || process.env.NODE_ENV === "production";
+  const rawBaseURL = options.baseURL || process.env.BETTER_AUTH_URL;
+  const baseURL =
+    rawBaseURL ||
+    (process.env.NODE_ENV === "production"
+      ? undefined
+      : {
+          allowedHosts: ["localhost:*", "127.0.0.1:*"],
+          fallback: `http://localhost:${process.env.PORT || 3001}`,
+        });
+  const isHttps = rawBaseURL?.startsWith("https://") || process.env.NODE_ENV === "production";
 
   const auth = betterAuth({
     database: store.authDatabase,

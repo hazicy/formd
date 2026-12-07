@@ -14,6 +14,7 @@ export function ServerSettingsDialog({ onClose }: { onClose: () => void }) {
     setError("");
 
     let next: string;
+
     try {
       next = normalizeBackendUrl(draft);
     } catch (err) {
@@ -37,7 +38,9 @@ export function ServerSettingsDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <div className={styles.modal} style={{ maxWidth: 460, width: "92vw" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+        >
           <h2 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
             <Server size={18} /> 服务器设置
           </h2>

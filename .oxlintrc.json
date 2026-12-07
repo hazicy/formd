@@ -7,11 +7,7 @@
   },
   "rules": {
     "import/newline-after-import": "warn",
-    "@stylistic/lines-between-class-members": [
-      "warn",
-      "always",
-      { "exceptAfterSingleLine": true }
-    ],
+    "@stylistic/lines-between-class-members": ["warn", "always", { "exceptAfterSingleLine": true }],
     "@stylistic/padding-line-between-statements": [
       "warn",
       { "blankLine": "always", "prev": "directive", "next": "*" },

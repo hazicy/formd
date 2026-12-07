@@ -9,11 +9,13 @@ export const BACKEND_STORAGE_KEY = "formd.backend-url";
 
 export function normalizeBackendUrl(raw: string): string {
   const trimmed = raw.trim();
+
   if (!trimmed) {
     throw new Error("请输入服务器地址");
   }
 
   let parsed: URL;
+
   try {
     parsed = new URL(trimmed);
   } catch {
@@ -73,6 +75,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
 
   const save = useCallback((next: string) => {
     const normalized = normalizeBackendUrl(next);
+
     try {
       if (normalized === DEFAULT_BACKEND_URL) {
         window.localStorage.removeItem(BACKEND_STORAGE_KEY);
@@ -82,6 +85,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage write errors in restricted environments.
     }
+
     setUrl(normalized);
   }, []);
 
@@ -91,6 +95,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage errors.
     }
+
     setUrl(DEFAULT_BACKEND_URL);
   }, []);
 
@@ -113,6 +118,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
 
 export function useBackend(): BackendContextValue {
   const ctx = useContext(BackendContext);
+
   if (!ctx) {
     throw new Error("useBackend must be used within BackendProvider");
   }

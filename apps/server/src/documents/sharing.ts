@@ -11,16 +11,16 @@ import { HttpError, type AppStore, type StoredDocumentMeta } from "../storage/in
 
 export interface DocumentSharingContext {
   store: AppStore;
-  metas: Map<string, StoredDocumentMeta>;
-  ydocs: Map<string, Y.Doc>;
+  getMeta(documentId: string): Promise<StoredDocumentMeta | null>;
+  getYDoc(documentId: string): Promise<Y.Doc | undefined>;
   resolveRole(documentId: string, userId: string): Promise<DocumentRole | null>;
 }
 
 export function createDocumentSharingOps(ctx: DocumentSharingContext) {
-  const { store, metas, ydocs, resolveRole } = ctx;
+  const { store, getMeta, getYDoc, resolveRole } = ctx;
 
   async function listMembers(documentId: string, userId: string): Promise<DocumentMember[]> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     const role = await resolveRole(documentId, userId);
     if (!role) throw new HttpError("无权访问此文档", 403);
@@ -54,7 +54,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     email: string,
     role: CollaboratorRole,
   ): Promise<DocumentMember> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理协作者", 403);
     const target = await store.findUserByEmail(email);
@@ -75,7 +75,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     targetUserId: string,
     role: CollaboratorRole,
   ): Promise<DocumentMember> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理协作者", 403);
     if (targetUserId === meta.ownerId) throw new HttpError("不能修改文档所有者的角色", 409);
@@ -95,7 +95,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     actorId: string,
     targetUserId: string,
   ): Promise<boolean> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (targetUserId === meta.ownerId) throw new HttpError("不能移除文档所有者", 409);
 
@@ -107,7 +107,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
   }
 
   async function listShareLinks(documentId: string, actorId: string): Promise<DocumentShareLink[]> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理分享链接", 403);
 
@@ -119,7 +119,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     actorId: string,
     expiresAt: string | null = null,
   ): Promise<DocumentShareLink> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以创建分享链接", 403);
     const link: DocumentShareLink = {
@@ -141,7 +141,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     actorId: string,
     linkId: string,
   ): Promise<{ revoked: boolean; token?: string }> {
-    const meta = metas.get(documentId);
+    const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
     if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以吊销分享链接", 403);
     const links = await store.listShareLinks(documentId);
@@ -154,8 +154,7 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
   async function getSharedDocument(token: string): Promise<SharedDocumentView | null> {
     const link = await store.findActiveShareLinkByToken(token);
     if (!link) return null;
-    const meta = metas.get(link.documentId);
-    const ydoc = ydocs.get(link.documentId);
+    const [meta, ydoc] = await Promise.all([getMeta(link.documentId), getYDoc(link.documentId)]);
     if (!meta || !ydoc) return null;
 
     return {
