@@ -164,6 +164,15 @@
   color: var(--color-secondary);
   font-size: 13px;
 }
+.doc svg,
+.tree-item svg {
+  color: var(--color-meta);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.doc.active svg,
+.tree-item[aria-current] svg {
+  color: var(--color-text);
+}
 .doc.active,
 .tree-item[aria-current] {
   background: var(--color-selected);
@@ -547,7 +556,6 @@
   z-index: 5;
   background: rgb(248 248 250 / 82%);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--color-border-subtle);
 }
 .library-top {
   width: 100%;
@@ -1041,13 +1049,13 @@
 
 .doc-paper {
   position: relative;
-  height: 224px;
+  height: 244px;
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 7%),
-    0 2px 6px rgb(0 0 0 / 3%),
-    0 10px 24px rgb(0 0 0 / 3.5%);
+    0 0 0 0.5px rgb(0 0 0 / 6%),
+    0 2px 6px rgb(0 0 0 / 2.5%),
+    0 10px 24px rgb(0 0 0 / 3%);
   overflow: hidden;
   transition: box-shadow var(--duration-normal) var(--ease-out);
 }
@@ -1061,11 +1069,11 @@
 
 .doc-paper-content {
   height: 100%;
-  padding: 18px 16px 16px;
+  padding: 20px 18px 18px;
   pointer-events: none;
   user-select: none;
-  mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 74%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 100%);
 }
 
 .doc-paper-title {
@@ -1107,6 +1115,21 @@
 
 .doc-caption-title:hover {
   background: transparent;
+}
+
+.doc-caption-title-muted {
+  display: block;
+  width: 100%;
+  padding-inline: 2px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.doc-card-new:not(:disabled, [data-disabled]):hover .doc-caption-title-muted {
+  color: var(--color-accent);
 }
 
 .doc-caption-meta {
@@ -1365,9 +1388,9 @@
 .doc-paper-new {
   display: grid;
   place-items: center;
-  height: 224px;
+  height: 244px;
   border-radius: var(--radius-md);
-  border: 1.5px dashed var(--color-control-border);
+  border: 1px dashed rgb(0 0 0 / 13%);
   background: rgb(255 255 255 / 45%);
   color: var(--color-meta);
   transition:

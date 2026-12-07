@@ -31,11 +31,11 @@ const sortLabels: Record<LibrarySort, string> = {
 };
 
 function formatTodayDate(): string {
-  return new Date().toLocaleDateString("zh-CN", {
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  });
+  const now = new Date();
+  const datePart = now.toLocaleDateString("zh-CN", { month: "long", day: "numeric" });
+  const weekdayPart = now.toLocaleDateString("zh-CN", { weekday: "long" });
+
+  return `${datePart} · ${weekdayPart}`;
 }
 
 function formatRelativeTime(iso: string): string {
@@ -342,7 +342,6 @@ function DocumentCollection({
             />
           </div>
           <div className={styles["doc-paper-content"]} aria-hidden="true">
-            <div className={styles["doc-paper-title"]}>{entry.title}</div>
             {snippetById.has(entry.id) ? (
               <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
             ) : entry.excerpt ? (
@@ -404,9 +403,9 @@ function DocumentCollection({
                     onClick={onCreate}
                   >
                     <span className={styles["doc-paper-new"]} aria-hidden="true">
-                      <Plus size={22} />
+                      <Plus size={20} strokeWidth={1.5} />
                     </span>
-                    <span className={styles["doc-caption-title"]}>新建文档</span>
+                    <span className={styles["doc-caption-title-muted"]}>新建文档</span>
                   </button>
                 )}
               </div>

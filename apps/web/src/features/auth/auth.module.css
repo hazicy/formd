@@ -67,6 +67,13 @@
   justify-content: center;
   padding: 10px 14px;
   font-weight: 500;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-primary);
+}
+
+.submit:not(:disabled, [data-disabled]):hover {
+  background: var(--color-accent-hover);
 }
 
 .switch {
