@@ -105,6 +105,9 @@ export async function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     auth,
+    vscode.authentication.registerAuthenticationProvider("formd", "Formd", auth, {
+      supportsMultipleAccounts: false,
+    }),
     auth.onDidChangeAuth(() => {
       const profile = getProfile();
 

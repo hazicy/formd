@@ -4,7 +4,16 @@
   "version": "0.6.0",
   "description": "%extension.description%",
   "categories": [
-    "Other"
+    "Other",
+    "Education"
+  ],
+  "keywords": [
+    "markdown",
+    "collaboration",
+    "yjs",
+    "crdt",
+    "notes",
+    "formd"
   ],
   "license": "MIT",
   "publisher": "formd-local",

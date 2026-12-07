@@ -135,5 +135,6 @@
   "Formd: You do not have permission to perform this action.": "Formd：你没有执行此操作的权限。",
   "Formd: The requested document or folder was not found.": "Formd：找不到对应的文档或文件夹。",
   "Formd: Could not reach the server. Check your connection or server URL.": "Formd：无法连接到服务器，请检查网络或服务器地址。",
-  "{0} unread mentions or replies": "{0} 条未读提及或回复"
+  "{0} unread mentions or replies": "{0} 条未读提及或回复",
+  "Sign-in cancelled.": "已取消登录。"
 }

@@ -7,11 +7,14 @@ import { getServerUrl, getWebUrl } from "./config";
 const TOKEN_SECRET_KEY = "formd.authToken";
 const CALLBACK_TIMEOUT_MS = 2 * 60 * 1000;
 
-export class VscodeAuthManager implements vscode.Disposable {
+export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.Disposable {
   private token: string | undefined;
   private user: User | undefined;
   private readonly changes = new vscode.EventEmitter<boolean>();
+  private readonly sessionChanges =
+    new vscode.EventEmitter<vscode.AuthenticationProviderAuthenticationSessionsChangeEvent>();
   readonly onDidChangeAuth = this.changes.event;
+  readonly onDidChangeSessions = this.sessionChanges.event;
 
   constructor(private readonly secrets: vscode.SecretStorage) {}
 
@@ -73,13 +76,49 @@ export class VscodeAuthManager implements vscode.Disposable {
     }
   }
 
+  private buildSession(): vscode.AuthenticationSession | undefined {
+    if (!this.token) return undefined;
+
+    return {
+      id: "formd-default",
+      accessToken: this.token,
+      account: {
+        id: this.user?.id ?? "formd-user",
+        label: this.user?.name || this.user?.email || "Formd",
+      },
+      scopes: [],
+    };
+  }
+
+  async getSessions(): Promise<vscode.AuthenticationSession[]> {
+    const session = this.buildSession();
+
+    return session ? [session] : [];
+  }
+
+  async createSession(): Promise<vscode.AuthenticationSession> {
+    const token = await this.signInWithBrowser();
+    const session = token ? this.buildSession() : undefined;
+    if (!session) throw new Error(vscode.l10n.t("Sign-in cancelled."));
+
+    return session;
+  }
+
+  async removeSession(): Promise<void> {
+    await this.signOut();
+  }
+
   async signOut(): Promise<void> {
     if (!this.token && !this.user) return;
+    const removed = this.buildSession();
     this.token = undefined;
     this.user = undefined;
     await this.secrets.delete(TOKEN_SECRET_KEY);
     this.syncContext();
     this.changes.fire(false);
+    if (removed) {
+      this.sessionChanges.fire({ added: [], removed: [removed], changed: [] });
+    }
   }
 
   async handleUnauthorized(): Promise<void> {
@@ -96,6 +135,7 @@ export class VscodeAuthManager implements vscode.Disposable {
 
   dispose(): void {
     this.changes.dispose();
+    this.sessionChanges.dispose();
   }
 
   async signInWithBrowser(cancellation?: vscode.CancellationToken): Promise<string | undefined> {
@@ -150,6 +190,10 @@ export class VscodeAuthManager implements vscode.Disposable {
             () => {
               this.syncContext();
               this.changes.fire(true);
+              const added = this.buildSession();
+              if (added) {
+                this.sessionChanges.fire({ added: [added], removed: [], changed: [] });
+              }
               finish(() => resolve(token));
             },
             (err) => finish(() => reject(err)),
