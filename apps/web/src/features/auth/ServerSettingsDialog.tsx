@@ -30,14 +30,21 @@ export function ServerSettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       className={styles["modal-backdrop"]}
-      role="dialog"
-      aria-modal="true"
-      aria-label="服务器设置"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
     >
-      <div className={styles.modal} style={{ maxWidth: 460, width: "92vw" }}>
+      <div
+        className={styles.modal}
+        role="dialog"
+        aria-modal="true"
+        aria-label="服务器设置"
+        style={{ maxWidth: 460, width: "92vw" }}
+      >
         <div
           style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
         >

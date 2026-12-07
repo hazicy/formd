@@ -44,6 +44,7 @@ export function Workspace() {
   const [profileOverride, setProfileOverride] = useState<PresenceUser | null>(null);
   const user = profileOverride ?? sessionProfile!;
   useLayoutEffect(() => {
+    // oxlint-disable-next-line react/immutability -- FormdApi holds mutable session user state
     client.user = user;
   }, [client, user]);
   const [documentId, setDocumentId] = useState(readDocumentId);
@@ -106,6 +107,7 @@ export function Workspace() {
   function updateProfile(profile: PresenceUser) {
     setProfileOverride(profile);
     editor.updatePresence(profile);
+    // oxlint-disable-next-line react/immutability -- FormdApi holds mutable session user state
     client.user = profile;
     void authClient.updateUser({
       name: profile.name,

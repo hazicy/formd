@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components */
 import { createAuthClient } from "better-auth/react";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
