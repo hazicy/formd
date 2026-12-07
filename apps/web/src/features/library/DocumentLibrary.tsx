@@ -21,6 +21,25 @@ import styles from "../workspace/workspace.module.css";
 
 type LibraryLayout = "grid" | "list";
 
+const cardGlows = [
+  "rgb(120 156 224 / 18%)",
+  "rgb(126 184 158 / 18%)",
+  "rgb(164 146 218 / 18%)",
+  "rgb(142 164 196 / 18%)",
+  "rgb(218 164 146 / 17%)",
+  "rgb(126 176 204 / 18%)",
+];
+
+function getCardGlow(id: string) {
+  let hash = 0;
+
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+
+  return cardGlows[hash % cardGlows.length];
+}
+
 function getGreeting(name: string) {
   const hour = new Date().getHours();
   const prefix = hour < 6 ? "夜深了" : hour < 12 ? "早上好" : hour < 18 ? "下午好" : "晚上好";
@@ -108,7 +127,6 @@ function LibraryToolbar({
   onLayoutChange,
   busy,
   onCreateFolder,
-  onCreateDocument,
   query,
   onQueryChange,
 }: {
@@ -121,7 +139,6 @@ function LibraryToolbar({
   onLayoutChange: (layout: LibraryLayout) => void;
   busy: boolean;
   onCreateFolder: () => void;
-  onCreateDocument: () => void;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
@@ -133,6 +150,15 @@ function LibraryToolbar({
         </Button>
         <DocumentFilters view={view} onChange={onViewChange} />
         <div className={styles["library-top-actions"]}>
+          <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
+            <Search size={14} aria-hidden="true" />
+            <Input
+              aria-label="搜索文档"
+              placeholder="搜索文档…"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+            />
+          </div>
           <div className={styles["layout-toggle"]} role="group" aria-label="视图切换">
             <Button
               className={styles["icon-action"]}
@@ -162,31 +188,12 @@ function LibraryToolbar({
           >
             <FolderPlus size={16} />
           </Button>
-          <Button
-            className={`${styles.primary} ${styles["library-create"]}`}
-            aria-label="快速新建文档"
-            title="新建文档"
-            disabled={busy}
-            onClick={onCreateDocument}
-          >
-            <Plus size={15} />
-            <span className={styles.label}>新建文档</span>
-          </Button>
         </div>
       </div>
       <div className={styles["library-hero"]}>
         <div className={styles["library-greeting"]}>
           <h1>{title}</h1>
           <p>{subtitle}</p>
-        </div>
-        <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
-          <Search size={16} aria-hidden="true" />
-          <Input
-            aria-label="搜索文档"
-            placeholder="搜索文档标题或正文…"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-          />
         </div>
       </div>
     </header>
@@ -270,9 +277,12 @@ function DocumentCollection({
                   if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
                 }}
               >
-                <div className={styles["doc-card-head"]}>
+                <div
+                  className={styles["doc-card-head"]}
+                  style={{ "--card-glow": getCardGlow(entry.id) } as React.CSSProperties}
+                >
                   <span className={styles["doc-card-icon"]} aria-hidden="true">
-                    <FileText size={16} />
+                    <FileText size={15} />
                   </span>
                   <div className={styles["doc-card-actions"]}>
                     <Button
@@ -338,17 +348,6 @@ function DocumentCollection({
                 </footer>
               </m.article>
             ))}
-            {!normalizedQuery && view === "all" && (
-              <button
-                type="button"
-                className={styles["doc-card-new"]}
-                disabled={busy}
-                onClick={onCreate}
-              >
-                <Plus size={18} />
-                <span>新建文档</span>
-              </button>
-            )}
           </div>
         ) : (
           <div className={styles["library-empty"]}>
@@ -538,10 +537,16 @@ export function DocumentLibrary({
     ? library.docs.filter((doc) => doc.folderId === library.currentFolderId).length
     : library.docs.length;
 
+  const headingTitle = library.currentFolder
+    ? library.currentFolder.name
+    : library.view === "all"
+      ? getGreeting(userName)
+      : documentViews[library.view].label;
+
   return (
     <>
       <LibraryToolbar
-        title={library.currentFolder?.name ?? getGreeting(userName)}
+        title={headingTitle}
         subtitle={
           library.currentFolder
             ? `文件夹 · 共 ${folderDocsCount} 篇文档`
@@ -554,7 +559,6 @@ export function DocumentLibrary({
         onLayoutChange={changeLayout}
         busy={library.busy}
         onCreateFolder={library.createFolder}
-        onCreateDocument={library.createDocument}
         query={query}
         onQueryChange={onQueryChange}
       />

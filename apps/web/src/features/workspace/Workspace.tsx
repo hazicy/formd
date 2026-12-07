@@ -140,18 +140,20 @@ export function Workspace() {
           else setSidebarCollapsed(true);
         }}
         onCreate={library.createDocument}
+        onCreateFolder={library.createFolder}
         user={user}
         folders={library.folders}
         docs={library.docs}
         busy={library.busy}
         currentFolderId={library.currentFolderId}
+        currentView={library.view}
         activeDocumentId={documentId}
         workspacePage={workspacePage}
         onClose={() => setSidebarOpen(false)}
-        onHome={() => {
+        onChooseView={(nextView) => {
           setQuery("");
           library.chooseFolder(null);
-          library.setView("all");
+          library.setView(nextView);
           openDocument("");
         }}
         onInbox={() => openPage("inbox")}
