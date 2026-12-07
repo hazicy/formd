@@ -43,20 +43,20 @@ export interface DocumentMeta extends UserDocumentState {
   role?: DocumentRole;
 }
 
-export function extractDocumentExcerpt(content: string, maxLength = 140): string {
-  const cleaned = content
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^[>\-*+]\s+/gm, "")
-    .replace(/[*_~`]+/g, "")
-    .replace(/\s+/g, " ")
+export function extractDocumentExcerpt(content: string, maxLength = 260): string {
+  const normalized = content
+    .replace(/\r\n?/g, "\n")
+    .replace(/!\[[^\]]*\]\(data:[^)]*\)/g, "")
     .trim();
 
-  if (cleaned.length <= maxLength) return cleaned;
+  if (!normalized) return "";
 
-  return `${cleaned.slice(0, maxLength).trimEnd()}…`;
+  const lines = normalized.split("\n").slice(0, 8);
+  const sliced = lines.join("\n");
+
+  if (sliced.length <= maxLength) return sliced;
+
+  return sliced.slice(0, maxLength).trimEnd();
 }
 
 export interface DocumentMember {

@@ -1,4 +1,6 @@
 import { m } from "motion/react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button, Input } from "../../ui";
 import { islandSpring } from "../../ui/motion";
 import { type DocumentMeta, type DocumentSearchHit } from "@formd/shared";
@@ -289,7 +291,9 @@ function DocumentCollection({
                   {snippetById.has(entry.id) ? (
                     <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
                   ) : entry.excerpt ? (
-                    <p className={styles["doc-card-snippet"]}>{entry.excerpt}</p>
+                    <div className={styles["doc-card-preview"]} aria-hidden="true">
+                      <Markdown remarkPlugins={[remarkGfm]}>{entry.excerpt}</Markdown>
+                    </div>
                   ) : (
                     <p className={styles["doc-card-empty"]}>空白文档</p>
                   )}
