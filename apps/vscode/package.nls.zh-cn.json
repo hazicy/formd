@@ -50,6 +50,7 @@
   "formd.shareDocument": "分享文档",
   "formd.versionHistory": "版本历史",
   "formd.createVersion": "保存版本快照",
+  "formd.restoreVersion": "恢复此版本",
   "welcome.documents.unauthenticated": "请先登录 Formd 以浏览和编辑协作文档。\n[登录 Formd](command:formd.signIn)\n或先[配置服务器](command:formd.configureServer)。",
   "welcome.documents.empty": "还没有协作文档。\n[新建文档](command:formd.createDocument)\n或先创建一个[新建文件夹](command:formd.createFolder)来整理文档库。",
   "welcome.documents.disconnected": "无法连接到 Formd 服务器。\n[配置服务器](command:formd.configureServer)\n请启动后端或检查地址后[重试](command:formd.refreshDocuments)。",

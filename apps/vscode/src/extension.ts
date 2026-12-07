@@ -106,7 +106,10 @@ export async function activate(context: vscode.ExtensionContext) {
       const key = sessions.getByUri(editor.document.uri)?.key;
       if (!key || key.server !== client().baseUrl) return;
       const doc = tree.findDocument(key.documentId);
-      if (doc) recent.visit(doc);
+      if (doc) {
+        recent.visit(doc);
+        tree.revealDocument(doc.id);
+      }
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (

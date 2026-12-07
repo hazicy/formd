@@ -125,26 +125,38 @@ export class PresenceController implements vscode.Disposable {
   async showMembers() {
     const entry = this.selected;
     if (!entry) return;
-    const items: (vscode.QuickPickItem & { member?: PresenceMember })[] = this.getChildren().map(
-      (member) => {
-        const self = member.id === entry.session.connectionId;
-        const location = this.location(member.id);
 
-        return {
-          label: `$(account) ${member.user.name}${self ? vscode.l10n.t(" (you)") : ""}`,
-          description: `${member.user.client === "vscode" ? "VS Code" : member.user.client === "web" ? "Web" : member.user.client === "agent" ? "Agent" : vscode.l10n.t("Other client")}${this.following === member.id ? vscode.l10n.t(" · Following") : ""}`,
-          detail: location
-            ? vscode.l10n.t(
-                "Line {0}, column {1}",
-                location.head.line + 1,
-                location.head.character + 1,
-              )
-            : vscode.l10n.t("Reading"),
-          member,
-        };
-      },
-    );
-    const stopItems: (vscode.QuickPickItem & { member?: PresenceMember })[] = this.following
+    type MemberPickItem = vscode.QuickPickItem & { member?: PresenceMember };
+
+    const followBtn: vscode.QuickInputButton = {
+      iconPath: new vscode.ThemeIcon("pin"),
+      tooltip: vscode.l10n.t("Follow Member"),
+    };
+    const unfollowBtn: vscode.QuickInputButton = {
+      iconPath: new vscode.ThemeIcon("debug-stop"),
+      tooltip: vscode.l10n.t("Stop Following"),
+    };
+
+    const items: MemberPickItem[] = this.getChildren().map((member) => {
+      const self = member.id === entry.session.connectionId;
+      const isFollowing = this.following === member.id;
+      const location = this.location(member.id);
+
+      return {
+        label: `$(account) ${member.user.name}${self ? vscode.l10n.t(" (you)") : ""}`,
+        description: `${member.user.client === "vscode" ? "VS Code" : member.user.client === "web" ? "Web" : member.user.client === "agent" ? "Agent" : vscode.l10n.t("Other client")}${isFollowing ? vscode.l10n.t(" · Following") : ""}`,
+        detail: location
+          ? vscode.l10n.t(
+              "Line {0}, column {1}",
+              location.head.line + 1,
+              location.head.character + 1,
+            )
+          : vscode.l10n.t("Reading"),
+        buttons: self ? undefined : [isFollowing ? unfollowBtn : followBtn],
+        member,
+      };
+    });
+    const stopItems: MemberPickItem[] = this.following
       ? [
           {
             label: vscode.l10n.t("$(debug-stop) Stop Following"),
@@ -158,38 +170,45 @@ export class PresenceController implements vscode.Disposable {
           },
         ]
       : [];
-    const picked = await vscode.window.showQuickPick([...stopItems, ...items], {
-      title: vscode.l10n.t("Online members · {0} (including you)", items.length),
-      placeHolder: vscode.l10n.t("Select a member to jump to or follow"),
-      matchOnDescription: true,
+
+    const qp = vscode.window.createQuickPick<MemberPickItem>();
+    qp.title = vscode.l10n.t("Online members · {0} (including you)", items.length);
+    qp.placeholder = vscode.l10n.t("Select a member to jump to, or use the pin button to follow");
+    qp.matchOnDescription = true;
+    qp.items = [...stopItems, ...items];
+
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        qp.dispose();
+        resolve();
+      };
+
+      qp.onDidAccept(async () => {
+        const picked = qp.selectedItems[0];
+        qp.hide();
+        if (!picked || this.selected !== entry) return;
+        if (!picked.member) {
+          this.stopFollowing();
+
+          return;
+        }
+        if (picked.member.id === entry.session.connectionId) return;
+        await this.jumpToMember(picked.member, false);
+      });
+
+      qp.onDidTriggerItemButton(async ({ item, button }) => {
+        qp.hide();
+        if (!item.member || this.selected !== entry) return;
+        if (button === unfollowBtn) {
+          this.stopFollowing();
+        } else if (button === followBtn) {
+          await this.jumpToMember(item.member, true);
+        }
+      });
+
+      qp.onDidHide(done);
+      qp.show();
     });
-    if (!picked || this.selected !== entry) return;
-
-    if (!picked.member) {
-      this.stopFollowing();
-
-      return;
-    }
-
-    if (picked.member.id === entry.session.connectionId) return;
-    const action = await vscode.window.showQuickPick(
-      [
-        {
-          label: `$(go-to-file) ${vscode.l10n.t("Jump to Cursor")}`,
-          follow: false,
-        },
-        {
-          label: `$(pin) ${vscode.l10n.t("Follow Member")}`,
-          follow: true,
-        },
-      ],
-      {
-        title: picked.member.user.name,
-        placeHolder: vscode.l10n.t("Choose an action"),
-      },
-    );
-    if (!action || this.selected !== entry) return;
-    await this.jumpToMember(picked.member, action.follow);
   }
 
   location(id: string) {

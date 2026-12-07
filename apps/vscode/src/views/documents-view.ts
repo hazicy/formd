@@ -17,6 +17,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   readonly onDidChangeTreeData = this.changes.event;
   private docs: DocumentMeta[] = [];
   private folders: Folder[] = [];
+  private snapshot = "";
   private generation = 0;
   private disposed = false;
   private readonly timer: ReturnType<typeof setInterval>;
@@ -55,6 +56,18 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
 
   findDocument(id: string) {
     return this.docs.find((doc) => doc.id === id);
+  }
+
+  getParent(entry: TreeEntry): TreeEntry | undefined {
+    const parentId = "parentId" in entry ? entry.parentId : entry.folderId;
+
+    return parentId ? this.folders.find((folder) => folder.id === parentId) : undefined;
+  }
+
+  revealDocument(id: string) {
+    if (!this.view.visible) return;
+    const doc = this.findDocument(id);
+    if (doc) void this.view.reveal(doc, { select: true, focus: false }).then(undefined, () => {});
   }
 
   getChildren(entry?: TreeEntry): TreeEntry[] {
@@ -156,13 +169,17 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     const host = this.serverHost(client.baseUrl);
 
     if (!this.auth.isAuthenticated()) {
+      const nextSnapshot = `unauthenticated:${host}`;
       this.docs = [];
       this.folders = [];
       this.onClear?.();
       this.view.description = host;
       this.view.message = undefined;
       this.setState("unauthenticated");
-      this.changes.fire(undefined);
+      if (this.snapshot !== nextSnapshot) {
+        this.snapshot = nextSnapshot;
+        this.changes.fire(undefined);
+      }
 
       return this.docs;
     }
@@ -177,7 +194,11 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.view.description = host;
       this.view.message = undefined;
       this.setState("ready", isEmpty);
-      this.changes.fire(undefined);
+      const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
+      if (this.snapshot !== nextSnapshot) {
+        this.snapshot = nextSnapshot;
+        this.changes.fire(undefined);
+      }
     } catch (error) {
       if (!this.disposed && generation === this.generation) {
         this.docs = [];
@@ -188,13 +209,21 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
           this.view.description = undefined;
           this.setState("unauthenticated");
           void this.auth.handleUnauthorized();
+          const nextSnapshot = "unauthenticated:401";
+          if (this.snapshot !== nextSnapshot) {
+            this.snapshot = nextSnapshot;
+            this.changes.fire(undefined);
+          }
         } else {
           this.view.description = vscode.l10n.t("Offline");
           this.setState("offline");
           console.error("Formd documents refresh:", error);
+          const nextSnapshot = `offline:${host}`;
+          if (this.snapshot !== nextSnapshot) {
+            this.snapshot = nextSnapshot;
+            this.changes.fire(undefined);
+          }
         }
-
-        this.changes.fire(undefined);
       }
     }
 

@@ -3,6 +3,7 @@ import { type DocumentSession } from "@formd/client";
 import {
   COMMENT_REACTIONS,
   captureCommentAnchor,
+  isOwnCommentMessage,
   resolveSelection,
   type CommentMessage,
 } from "@formd/shared";
@@ -194,8 +195,14 @@ export class DocumentComments implements vscode.Disposable {
             let changed = thread.comments.length !== record.messages.length;
             const next = new Map<CommentMessage, vscode.Comment>();
 
+            const actorId = this.getActorId();
+
             for (const [index, message] of record.messages.entries()) {
               let comment = native.comments?.get(message);
+              const expectedContext =
+                !actorId || isOwnCommentMessage(message, actorId)
+                  ? "formd-comment:own"
+                  : "formd-comment:other";
 
               if (!comment) {
                 comment = {
@@ -203,9 +210,12 @@ export class DocumentComments implements vscode.Disposable {
                   mode: vscode.CommentMode.Preview,
                   author: { name: message.author },
                   timestamp: new Date(message.createdAt),
-                  contextValue: "formd-comment",
+                  contextValue: expectedContext,
                 };
                 this.commentIds.set(comment, { uri, id: record.id, message });
+              } else if (comment.contextValue !== expectedContext) {
+                comment.contextValue = expectedContext;
+                changed = true;
               }
 
               const reactions = entry.session.comments.reactions(

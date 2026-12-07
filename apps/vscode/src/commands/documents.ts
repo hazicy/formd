@@ -21,9 +21,10 @@ export function registerDocumentCommands(ctx: CommandContext) {
         ? vscode.l10n.t("Create document in “{0}”", folder.name)
         : vscode.l10n.t("Create a document at the root"),
       value: vscode.l10n.t("Untitled document"),
+      validateInput: (value) => (value.trim() ? undefined : vscode.l10n.t("Enter a document title")),
     });
     if (title === undefined) return;
-    const doc = await target.documents.create(title, undefined, folder?.id);
+    const doc = await target.documents.create(title.trim(), undefined, folder?.id);
     await tree.refresh();
 
     return openMeta(ctx, doc, target.baseUrl);
@@ -52,9 +53,10 @@ export function registerDocumentCommands(ctx: CommandContext) {
       title: vscode.l10n.t("Rename Document"),
       prompt: vscode.l10n.t("Document title"),
       value: selected.title,
+      validateInput: (value) => (value.trim() ? undefined : vscode.l10n.t("Enter a document title")),
     });
     if (title === undefined) return;
-    await target.documents.rename(selected.id, title);
+    await target.documents.rename(selected.id, title.trim());
     await tree.refresh();
   });
   register("formd.deleteDocument", async (doc) => {
@@ -97,56 +99,89 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
-    const links = await target.shareLinks.list(selected.id);
+    let links = await target.shareLinks.list(selected.id);
     const base = getWebUrl().replace(/\/$/, "");
 
     type ShareItem = vscode.QuickPickItem & {
-      action: "create" | "copy" | "revoke";
+      action: "create" | "link";
       id?: string;
       url?: string;
     };
 
-    const items: ShareItem[] = [
+    const copyBtn: vscode.QuickInputButton = {
+      iconPath: new vscode.ThemeIcon("copy"),
+      tooltip: vscode.l10n.t("Copy Share Link"),
+    };
+    const revokeBtn: vscode.QuickInputButton = {
+      iconPath: new vscode.ThemeIcon("trash"),
+      tooltip: vscode.l10n.t("Revoke Share Link"),
+    };
+
+    const buildItems = (): ShareItem[] => [
       {
         label: `$(add) ${vscode.l10n.t("Create Read-Only Share Link")}`,
         action: "create",
       },
-      ...links.flatMap<ShareItem>((link) => {
+      ...links.map<ShareItem>((link) => {
         const url = `${base}/shared/${link.token}`;
 
-        return [
-          {
-            label: `$(link) ${vscode.l10n.t("Copy Share Link")}`,
-            description: url,
-            action: "copy",
-            url,
-          },
-          {
-            label: `$(trash) ${vscode.l10n.t("Revoke Share Link")}`,
-            description: link.token.slice(0, 12),
-            action: "revoke",
-            id: link.id,
-          },
-        ];
+        return {
+          label: `$(link) ${url}`,
+          description: link.token.slice(0, 12),
+          action: "link",
+          id: link.id,
+          url,
+          buttons: [copyBtn, revokeBtn],
+        };
       }),
     ];
-    const picked = await vscode.window.showQuickPick(items, {
-      title: vscode.l10n.t("Share “{0}”", selected.title),
-    });
-    if (!picked) return;
 
-    if (picked.action === "create") {
-      const created = await target.shareLinks.create(selected.id);
-      const url = `${base}/shared/${created.token}`;
-      await vscode.env.clipboard.writeText(url);
-      void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
-    } else if (picked.action === "copy" && picked.url) {
-      await vscode.env.clipboard.writeText(picked.url);
-      void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
-    } else if (picked.action === "revoke" && picked.id) {
-      await target.shareLinks.revoke(selected.id, picked.id);
-      void vscode.window.showInformationMessage(vscode.l10n.t("Share link revoked."));
-    }
+    const qp = vscode.window.createQuickPick<ShareItem>();
+    qp.title = vscode.l10n.t("Share “{0}”", selected.title);
+    qp.placeholder = vscode.l10n.t("Select a link to copy, or create a new read-only share link");
+    qp.items = buildItems();
+
+    await new Promise<void>((resolve) => {
+      qp.onDidAccept(async () => {
+        const picked = qp.selectedItems[0];
+        if (!picked) return;
+        qp.hide();
+
+        if (picked.action === "create") {
+          const created = await target.shareLinks.create(selected.id);
+          const url = `${base}/shared/${created.token}`;
+          await vscode.env.clipboard.writeText(url);
+          void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
+        } else if (picked.url) {
+          await vscode.env.clipboard.writeText(picked.url);
+          void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
+        }
+      });
+
+      qp.onDidTriggerItemButton(async ({ item, button }) => {
+        if (button === copyBtn && item.url) {
+          qp.hide();
+          await vscode.env.clipboard.writeText(item.url);
+          void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
+        } else if (button === revokeBtn && item.id) {
+          qp.busy = true;
+          try {
+            await target.shareLinks.revoke(selected.id, item.id);
+            links = links.filter((link) => link.id !== item.id);
+            qp.items = buildItems();
+            void vscode.window.showInformationMessage(vscode.l10n.t("Share link revoked."));
+          } finally {
+            qp.busy = false;
+          }
+        }
+      });
+
+      qp.onDidHide(() => {
+        qp.dispose();
+        resolve();
+      });
+      qp.show();
+    });
   });
   register("formd.openInBrowser", async (doc) => {
     const target = client();

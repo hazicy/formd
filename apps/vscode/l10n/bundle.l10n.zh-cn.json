@@ -119,5 +119,10 @@
   "Comparing v{0} with current document.": "正在对比 v{0} 与当前文档。",
   "Restored to v{0}.": "已恢复到 v{0}。",
   "Pinned": "已置顶",
-  "Favorited": "已收藏"
+  "Favorited": "已收藏",
+  "Enter a document title": "请输入文档标题",
+  "Select a member to jump to, or use the pin button to follow": "选择成员以定位光标，或点击图钉按钮跟随",
+  "Select a link to copy, or create a new read-only share link": "选择链接以复制，或创建新的只读分享链接",
+  "Delete this comment?": "删除这条评论？",
+  "Restore “{0}” to v{1}?": "将「{0}」恢复到 v{1}？"
 }

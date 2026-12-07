@@ -7,6 +7,16 @@ import { choose } from "./helpers";
 
 const VERSION_SCHEME = "formd-version";
 const versionContents = new Map<string, string>();
+const versionMeta = new Map<
+  string,
+  {
+    server: string;
+    documentId: string;
+    versionId: string;
+    versionNumber: number;
+    title: string;
+  }
+>();
 
 export function createVersionContentProvider(): vscode.Disposable {
   return vscode.workspace.registerTextDocumentContentProvider(VERSION_SCHEME, {
@@ -16,8 +26,37 @@ export function createVersionContentProvider(): vscode.Disposable {
   });
 }
 
+function resolveVersionUri(uri?: vscode.Uri): vscode.Uri | undefined {
+  if (uri?.scheme === VERSION_SCHEME) return uri;
+  const active = vscode.window.activeTextEditor?.document.uri;
+  if (active?.scheme === VERSION_SCHEME) return active;
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  if (input instanceof vscode.TabInputTextDiff && input.original.scheme === VERSION_SCHEME) {
+    return input.original;
+  }
+
+  return undefined;
+}
+
 export function registerVersionCommands(ctx: CommandContext) {
   const { register, client } = ctx;
+
+  register("formd.restoreVersion", async (uri?: vscode.Uri) => {
+    const versionUri = resolveVersionUri(uri);
+    const meta = versionUri ? versionMeta.get(versionUri.toString()) : undefined;
+    if (!meta) return;
+    const restoreLabel = vscode.l10n.t("Restore v{0}", meta.versionNumber);
+    const choice = await vscode.window.showWarningMessage(
+      vscode.l10n.t("Restore “{0}” to v{1}?", meta.title, meta.versionNumber),
+      { modal: true },
+      restoreLabel,
+    );
+    if (choice !== restoreLabel) return;
+    await client(meta.server).versions.restore(meta.documentId, meta.versionId);
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t("Restored to v{0}.", meta.versionNumber),
+    );
+  });
 
   register("formd.createVersion", async (doc) => {
     const target = client();
@@ -62,6 +101,13 @@ export function registerVersionCommands(ctx: CommandContext) {
       path: `/${selected.id}/v${detail.versionNumber}-${filename}`,
     });
     versionContents.set(versionUri.toString(), detail.content);
+    versionMeta.set(versionUri.toString(), {
+      server: target.baseUrl,
+      documentId: selected.id,
+      versionId: detail.id,
+      versionNumber: detail.versionNumber,
+      title: selected.title,
+    });
     const liveUri = documentUri({ server: target.baseUrl, documentId: selected.id }, filename);
     await vscode.commands.executeCommand(
       "vscode.diff",
@@ -69,17 +115,5 @@ export function registerVersionCommands(ctx: CommandContext) {
       liveUri,
       `${selected.title} (v${detail.versionNumber} ↔ Current)`,
     );
-    const restoreLabel = vscode.l10n.t("Restore v{0}", detail.versionNumber);
-    const choice = await vscode.window.showInformationMessage(
-      vscode.l10n.t("Comparing v{0} with current document.", detail.versionNumber),
-      restoreLabel,
-    );
-
-    if (choice === restoreLabel) {
-      await target.versions.restore(selected.id, detail.id);
-      void vscode.window.showInformationMessage(
-        vscode.l10n.t("Restored to v{0}.", detail.versionNumber),
-      );
-    }
   });
 }
