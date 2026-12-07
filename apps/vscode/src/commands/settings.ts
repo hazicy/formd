@@ -5,7 +5,59 @@ import type { CommandContext } from "./context";
 
 /** Server configuration, recent list and collaborator commands. */
 export function registerWorkspaceCommands(ctx: CommandContext) {
-  const { register, recent, presence } = ctx;
+  const { register, recent, presence, sessions } = ctx;
+  register("formd.connectionMenu", async () => {
+    const uri = vscode.window.activeTextEditor?.document.uri;
+    const entry = uri?.scheme === "formd" ? sessions.getByUri(uri) : undefined;
+    if (!entry) return;
+
+    const { status, persistenceStatus } = entry.session;
+    type MenuItem = vscode.QuickPickItem & { command?: string };
+    const items: MenuItem[] = [];
+
+    if (status === "connected" && persistenceStatus === "failed") {
+      items.push({
+        label: `$(sync) ${vscode.l10n.t("Retry Sync")}`,
+        description: vscode.l10n.t("Retry saving your changes to the server"),
+        command: "formd.retrySync",
+      });
+    }
+
+    if (status !== "deleted") {
+      items.push(
+        {
+          label: `$(globe) ${vscode.l10n.t("Open in Web")}`,
+          command: "formd.openInBrowser",
+        },
+        {
+          label: `$(history) ${vscode.l10n.t("Version History")}`,
+          command: "formd.versionHistory",
+        },
+        {
+          label: `$(link) ${vscode.l10n.t("Share Document")}`,
+          command: "formd.shareDocument",
+        },
+      );
+    }
+
+    items.push(
+      {
+        label: `$(export) ${vscode.l10n.t("Export Markdown")}`,
+        command: "formd.exportMarkdown",
+      },
+      {
+        label: `$(gear) ${vscode.l10n.t("Configure Server")}`,
+        description: entry.key.server,
+        command: "formd.configureServer",
+      },
+    );
+
+    const picked = await vscode.window.showQuickPick(items, {
+      title: `Formd · ${entry.key.server}`,
+      placeHolder: vscode.l10n.t("Choose a Formd action"),
+    });
+    if (picked?.command) await vscode.commands.executeCommand(picked.command);
+  });
   register("formd.clearRecent", () => recent.clear());
   register("formd.configureServer", async () => {
     const server = await vscode.window.showInputBox({

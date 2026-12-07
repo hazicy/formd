@@ -147,7 +147,7 @@ export function createConnectionStatus(sessions: DocumentSessions) {
 
     item.text = state.text;
     item.tooltip = buildTooltip(state, entry.key.server);
-    item.command = state.command;
+    item.command = state.command ?? "formd.connectionMenu";
     item.backgroundColor =
       state.tone === "error"
         ? new vscode.ThemeColor("statusBarItem.errorBackground")

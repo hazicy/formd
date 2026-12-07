@@ -16,6 +16,8 @@ interface Decorations {
   range: vscode.TextEditorDecorationType;
 }
 
+const CURSOR_LABEL_TIMEOUT_MS = 4000;
+
 export class PresenceController implements vscode.Disposable {
   private readonly status = vscode.window.createStatusBarItem(
     "formd.members",
@@ -26,6 +28,8 @@ export class PresenceController implements vscode.Disposable {
   private subscriptions: vscode.Disposable[] = [];
   private attached = new Map<Entry, () => void>();
   private decorations = new Map<string, Decorations>();
+  private labelActivity = new Map<string, { posKey: string; expiresAt: number }>();
+  private labelHideTimer?: ReturnType<typeof setTimeout>;
   private selected?: Entry;
   private following?: string;
   private disposed = false;
@@ -275,6 +279,8 @@ export class PresenceController implements vscode.Disposable {
 
     if (this.disposed) return;
     const used = new Set<string>();
+    const now = Date.now();
+    let nextLabelHideMs = Infinity;
 
     for (const editor of vscode.window.visibleTextEditors) {
       const entry = entries.find(
@@ -314,6 +320,25 @@ export class PresenceController implements vscode.Disposable {
         const hover = new vscode.MarkdownString().appendText(
           member.user.name + " · " + member.user.client,
         );
+        let showLabel = false;
+
+        if (position) {
+          const posKey = `${entry.uri.toString()}:${position.line}:${position.character}`;
+          let activity = this.labelActivity.get(key);
+
+          if (!activity || activity.posKey !== posKey) {
+            activity = { posKey, expiresAt: now + CURSOR_LABEL_TIMEOUT_MS };
+            this.labelActivity.set(key, activity);
+          }
+
+          const remaining = activity.expiresAt - now;
+
+          if (remaining > 0) {
+            showLabel = true;
+            if (remaining < nextLabelHideMs) nextLabelHideMs = remaining;
+          }
+        }
+
         editor.setDecorations(
           style.cursor,
           position
@@ -321,14 +346,18 @@ export class PresenceController implements vscode.Disposable {
                 {
                   range: new vscode.Range(position, position),
                   hoverMessage: hover,
-                  renderOptions: {
-                    after: {
-                      contentText: ` ${member.user.name} `,
-                      color: "#ffffff",
-                      backgroundColor: member.user.color,
-                      margin: "0 0 0 2px",
-                    },
-                  },
+                  ...(showLabel
+                    ? {
+                        renderOptions: {
+                          after: {
+                            contentText: ` ${member.user.name} `,
+                            color: "#ffffff",
+                            backgroundColor: member.user.color,
+                            margin: "0 0 0 2px",
+                          },
+                        },
+                      }
+                    : {}),
                 },
               ]
             : [],
@@ -355,7 +384,13 @@ export class PresenceController implements vscode.Disposable {
         style.cursor.dispose();
         style.range.dispose();
         this.decorations.delete(id);
+        this.labelActivity.delete(id);
       }
+
+    clearTimeout(this.labelHideTimer);
+    if (Number.isFinite(nextLabelHideMs)) {
+      this.labelHideTimer = setTimeout(() => this.schedule(), nextLabelHideMs + 50);
+    }
 
     if (this.following) {
       const location = this.location(this.following);
@@ -412,6 +447,7 @@ export class PresenceController implements vscode.Disposable {
   dispose() {
     this.disposed = true;
     clearTimeout(this.selectionTimer);
+    clearTimeout(this.labelHideTimer);
     for (const off of this.attached.values()) off();
 
     for (const style of this.decorations.values()) {

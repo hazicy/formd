@@ -124,5 +124,9 @@
   "Select a member to jump to, or use the pin button to follow": "选择成员以定位光标，或点击图钉按钮跟随",
   "Select a link to copy, or create a new read-only share link": "选择链接以复制，或创建新的只读分享链接",
   "Delete this comment?": "删除这条评论？",
-  "Restore “{0}” to v{1}?": "将「{0}」恢复到 v{1}？"
+  "Restore “{0}” to v{1}?": "将「{0}」恢复到 v{1}？",
+  "Retry saving your changes to the server": "重试将修改保存到服务器",
+  "Version History": "版本历史",
+  "Share Document": "分享文档",
+  "Choose a Formd action": "选择 Formd 操作"
 }
