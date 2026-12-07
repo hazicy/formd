@@ -1081,6 +1081,7 @@
 
 .doc-card-preview p {
   margin: 0 0 4px;
+  white-space: pre-line;
 }
 
 .doc-card-preview :is(ul, ol) {
@@ -1090,6 +1091,7 @@
 
 .doc-card-preview li {
   margin: 0;
+  white-space: pre-line;
 }
 
 .doc-card-preview blockquote {
