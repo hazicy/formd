@@ -54,7 +54,9 @@ export async function createDocumentService(
   store: AppStore,
   events: DocumentEvents,
   sync: DocumentSync = createLocalSync(),
+  options: { idleEvictMs?: number } = {},
 ) {
+  const idleEvictMs = options.idleEvictMs ?? IDLE_EVICT_MS;
   const activeDocs = new Map<string, ActiveDoc>();
   const loadingDocs = new Map<string, Promise<ActiveDoc | null>>();
   const pendingSaves = new Map<string, Map<object, (saved: boolean) => void>>();
@@ -99,7 +101,7 @@ export async function createDocumentService(
         lastAutoSnapshot.delete(id);
         entry.ydoc.destroy();
       }
-    }, IDLE_EVICT_MS);
+    }, idleEvictMs);
     entry.idleTimer.unref();
   }
 
@@ -127,6 +129,7 @@ export async function createDocumentService(
 
   async function ensureLoaded(id: string): Promise<ActiveDoc | null> {
     const existing = activeDocs.get(id);
+
     if (existing) {
       if (existing.refs === 0) scheduleIdleEviction(id, existing);
 
