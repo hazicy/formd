@@ -1,11 +1,10 @@
 import { m } from "motion/react";
 import { Button, Input } from "../../ui";
-import { islandSpring, pillSpring } from "../../ui/motion";
+import { islandSpring } from "../../ui/motion";
 import { type DocumentMeta, type DocumentSearchHit } from "@formd/shared";
 import {
   Clock,
   FileText,
-  FolderPlus,
   LayoutGrid,
   List,
   PanelLeft,
@@ -86,69 +85,35 @@ export function LibraryHeader({
   );
 }
 
-function DocumentFilters({
-  view,
-  onChange,
-}: {
-  view: DocumentView;
-  onChange: (view: DocumentView) => void;
-}) {
-  return (
-    <div className={styles["view-filters"]} role="group" aria-label="文档筛选">
-      {(Object.keys(documentViews) as DocumentView[]).map((key) => {
-        const { icon: Icon, label } = documentViews[key];
-
-        return (
-          <Button key={key} aria-pressed={view === key} onClick={() => onChange(key)}>
-            {view === key && (
-              <m.span
-                layoutId="library-view-pill"
-                className={styles["view-filter-pill"]}
-                transition={pillSpring}
-                aria-hidden="true"
-              />
-            )}
-            <Icon size={14} />
-            {label}
-          </Button>
-        );
-      })}
-    </div>
-  );
-}
-
 function LibraryToolbar({
   title,
   subtitle,
   onOpenSidebar,
-  view,
-  onViewChange,
   layout,
   onLayoutChange,
-  busy,
-  onCreateFolder,
   query,
   onQueryChange,
 }: {
   title: string;
   subtitle: string;
   onOpenSidebar: () => void;
-  view: DocumentView;
-  onViewChange: (view: DocumentView) => void;
   layout: LibraryLayout;
   onLayoutChange: (layout: LibraryLayout) => void;
-  busy: boolean;
-  onCreateFolder: () => void;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
   return (
     <header className={styles["library-header"]}>
       <div className={styles["library-top"]}>
-        <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
-          <PanelLeft size={16} />
-        </Button>
-        <DocumentFilters view={view} onChange={onViewChange} />
+        <div className={styles["library-heading-group"]}>
+          <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
+            <PanelLeft size={16} />
+          </Button>
+          <div className={styles["library-greeting"]}>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </div>
+        </div>
         <div className={styles["library-top-actions"]}>
           <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
             <Search size={14} aria-hidden="true" />
@@ -179,21 +144,6 @@ function LibraryToolbar({
               <List size={15} />
             </Button>
           </div>
-          <Button
-            className={styles["icon-action"]}
-            aria-label="新建文件夹"
-            title="新建文件夹"
-            disabled={busy}
-            onClick={onCreateFolder}
-          >
-            <FolderPlus size={16} />
-          </Button>
-        </div>
-      </div>
-      <div className={styles["library-hero"]}>
-        <div className={styles["library-greeting"]}>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
         </div>
       </div>
     </header>
@@ -553,12 +503,8 @@ export function DocumentLibrary({
             : `工作空间 · 共 ${folderDocsCount} 篇文档`
         }
         onOpenSidebar={onOpenSidebar}
-        view={library.view}
-        onViewChange={library.setView}
         layout={layout}
         onLayoutChange={changeLayout}
-        busy={library.busy}
-        onCreateFolder={library.createFolder}
         query={query}
         onQueryChange={onQueryChange}
       />
