@@ -48,6 +48,7 @@ export function minimalDiff(before: string, after: string): TextChange | null {
 
   let endBefore = before.length;
   let endAfter = after.length;
+
   while (
     endBefore > start &&
     endAfter > start &&
@@ -216,6 +217,7 @@ export class YEditorBinding {
 
   private applyLocal(event: EditorChange) {
     if (event.version <= this.revision) return;
+
     if (applyTextChanges(this.content, event.changes) !== event.text) {
       this.resyncFromEditor(
         "Editor and collaboration state diverged; reopen the doc after exporting your draft",
@@ -223,6 +225,7 @@ export class YEditorBinding {
 
       return;
     }
+
     this.revision = event.version;
     this.shadow.transact(() => {
       for (const change of [...event.changes].sort((a, b) => b.rangeOffset - a.rangeOffset)) {
@@ -279,10 +282,12 @@ export class YEditorBinding {
 
     while (!this.disposed && !this.failed) {
       const base = this.editor.snapshot();
+
       if (base.text !== this.content) {
         this.resyncFromEditor("Editor changed without a content event");
         continue;
       }
+
       const update = Y.encodeStateAsUpdate(this.sharedDoc, Y.encodeStateVector(this.shadow));
       const candidate = new Y.Doc();
       let changes: TextChange[] = [];
@@ -323,12 +328,14 @@ export class YEditorBinding {
 
         if (!remote) {
           const current = this.editor.snapshot();
+
           if (current.text === target && current.version > base.version) {
             Y.applyUpdate(this.shadow, update, this.remoteOrigin);
             this.revision = current.version;
             rejected = 0;
             continue;
           }
+
           this.resyncFromEditor("Remote edit acknowledgement did not match the editor revision");
           continue;
         }

@@ -13,6 +13,7 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
   private readonly changes = new vscode.EventEmitter<boolean>();
   private readonly sessionChanges =
     new vscode.EventEmitter<vscode.AuthenticationProviderAuthenticationSessionsChangeEvent>();
+
   readonly onDidChangeAuth = this.changes.event;
   readonly onDidChangeSessions = this.sessionChanges.event;
 
@@ -116,6 +117,7 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
     await this.secrets.delete(TOKEN_SECRET_KEY);
     this.syncContext();
     this.changes.fire(false);
+
     if (removed) {
       this.sessionChanges.fire({ added: [], removed: [removed], changed: [] });
     }
@@ -191,9 +193,11 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
               this.syncContext();
               this.changes.fire(true);
               const added = this.buildSession();
+
               if (added) {
                 this.sessionChanges.fire({ added: [added], removed: [], changed: [] });
               }
+
               finish(() => resolve(token));
             },
             (err) => finish(() => reject(err)),

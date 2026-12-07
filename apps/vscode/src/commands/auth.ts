@@ -13,6 +13,7 @@ export function registerAuthCommands(ctx: CommandContext) {
       },
       (_progress, token) => auth.signInWithBrowser(token),
     );
+
     if (token) {
       void vscode.window.showInformationMessage(vscode.l10n.t("Formd: Signed in"));
     }

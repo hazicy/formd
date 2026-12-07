@@ -52,7 +52,9 @@ export async function activate(context: vscode.ExtensionContext) {
     } else if (error instanceof ApiError && error.status === 404) {
       message = vscode.l10n.t("Formd: The requested document or folder was not found.");
     } else if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(raw)) {
-      message = vscode.l10n.t("Formd: Could not reach the server. Check your connection or server URL.");
+      message = vscode.l10n.t(
+        "Formd: Could not reach the server. Check your connection or server URL.",
+      );
       primaryAction = {
         label: vscode.l10n.t("Configure Server"),
         command: "formd.configureServer",
@@ -139,6 +141,7 @@ export async function activate(context: vscode.ExtensionContext) {
       const key = sessions.getByUri(editor.document.uri)?.key;
       if (!key || key.server !== client().baseUrl) return;
       const doc = tree.findDocument(key.documentId);
+
       if (doc) {
         recent.visit(doc);
         tree.revealDocument(doc.id);

@@ -10,7 +10,9 @@ export function documentContextValue(doc: Pick<DocumentMeta, "isPinned" | "isFav
   return parts.join(":");
 }
 
-export function documentIcon(doc: Pick<DocumentMeta, "isPinned" | "isFavorited">): vscode.ThemeIcon {
+export function documentIcon(
+  doc: Pick<DocumentMeta, "isPinned" | "isFavorited">,
+): vscode.ThemeIcon {
   if (doc.isPinned) return new vscode.ThemeIcon("pinned", new vscode.ThemeColor("charts.blue"));
   if (doc.isFavorited)
     return new vscode.ThemeIcon("star-full", new vscode.ThemeColor("charts.yellow"));

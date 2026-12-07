@@ -191,11 +191,13 @@ export class PresenceController implements vscode.Disposable {
         const picked = qp.selectedItems[0];
         qp.hide();
         if (!picked || this.selected !== entry) return;
+
         if (!picked.member) {
           this.stopFollowing();
 
           return;
         }
+
         if (picked.member.id === entry.session.connectionId) return;
         await this.jumpToMember(picked.member, false);
       });
@@ -203,6 +205,7 @@ export class PresenceController implements vscode.Disposable {
       qp.onDidTriggerItemButton(async ({ item, button }) => {
         qp.hide();
         if (!item.member || this.selected !== entry) return;
+
         if (button === unfollowBtn) {
           this.stopFollowing();
         } else if (button === followBtn) {
@@ -388,6 +391,7 @@ export class PresenceController implements vscode.Disposable {
       }
 
     clearTimeout(this.labelHideTimer);
+
     if (Number.isFinite(nextLabelHideMs)) {
       this.labelHideTimer = setTimeout(() => this.schedule(), nextLabelHideMs + 50);
     }

@@ -21,7 +21,8 @@ export function registerDocumentCommands(ctx: CommandContext) {
         ? vscode.l10n.t("Create document in “{0}”", folder.name)
         : vscode.l10n.t("Create a document at the root"),
       value: vscode.l10n.t("Untitled document"),
-      validateInput: (value) => (value.trim() ? undefined : vscode.l10n.t("Enter a document title")),
+      validateInput: (value) =>
+        value.trim() ? undefined : vscode.l10n.t("Enter a document title"),
     });
     if (title === undefined) return;
     const doc = await target.documents.create(title.trim(), undefined, folder?.id);
@@ -53,7 +54,8 @@ export function registerDocumentCommands(ctx: CommandContext) {
       title: vscode.l10n.t("Rename Document"),
       prompt: vscode.l10n.t("Document title"),
       value: selected.title,
-      validateInput: (value) => (value.trim() ? undefined : vscode.l10n.t("Enter a document title")),
+      validateInput: (value) =>
+        value.trim() ? undefined : vscode.l10n.t("Enter a document title"),
     });
     if (title === undefined) return;
     await target.documents.rename(selected.id, title.trim());
@@ -75,6 +77,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
       await tree.refresh();
     }
   });
+
   const setPin = async (doc: Parameters<typeof choose>[1], pinned?: boolean) => {
     const target = client();
     const selected = await choose(ctx, doc, target);
@@ -82,6 +85,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     await target.documents.pin(selected.id, pinned ?? !selected.isPinned);
     await tree.refresh();
   };
+
   const setFavorite = async (doc: Parameters<typeof choose>[1], favorited?: boolean) => {
     const target = client();
     const selected = await choose(ctx, doc, target);
@@ -89,6 +93,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
     await target.documents.favorite(selected.id, favorited ?? !selected.isFavorited);
     await tree.refresh();
   };
+
   register("formd.togglePin", (doc) => setPin(doc));
   register("formd.pinDocument", (doc) => setPin(doc, true));
   register("formd.unpinDocument", (doc) => setPin(doc, false));
@@ -151,10 +156,14 @@ export function registerDocumentCommands(ctx: CommandContext) {
           const created = await target.shareLinks.create(selected.id);
           const url = `${base}/shared/${created.token}`;
           await vscode.env.clipboard.writeText(url);
-          void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
+          void vscode.window.showInformationMessage(
+            vscode.l10n.t("Share link copied to clipboard."),
+          );
         } else if (picked.url) {
           await vscode.env.clipboard.writeText(picked.url);
-          void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
+          void vscode.window.showInformationMessage(
+            vscode.l10n.t("Share link copied to clipboard."),
+          );
         }
       });
 
@@ -162,9 +171,12 @@ export function registerDocumentCommands(ctx: CommandContext) {
         if (button === copyBtn && item.url) {
           qp.hide();
           await vscode.env.clipboard.writeText(item.url);
-          void vscode.window.showInformationMessage(vscode.l10n.t("Share link copied to clipboard."));
+          void vscode.window.showInformationMessage(
+            vscode.l10n.t("Share link copied to clipboard."),
+          );
         } else if (button === revokeBtn && item.id) {
           qp.busy = true;
+
           try {
             await target.shareLinks.revoke(selected.id, item.id);
             links = links.filter((link) => link.id !== item.id);

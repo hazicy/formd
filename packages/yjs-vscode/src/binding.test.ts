@@ -270,13 +270,17 @@ test("non-content version bump during remote applyEdits does not fail the bindin
       // right before the remote edit is applied.
       f.editor.version++;
     };
+
     // Override applyEdits to allow applying after the non-content bump
     const origApply = f.editor.applyEdits.bind(f.editor);
+
     f.editor.applyEdits = async (changes, version) => {
       await f.editor.beforeApply?.();
       f.editor.beforeApply = undefined;
+
       return origApply(changes, version + 1);
     };
+
     f.text.insert(5, " world");
     await f.binding.flush();
     assert.equal(f.editor.text, "hello world");

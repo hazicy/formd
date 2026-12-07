@@ -177,6 +177,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.view.message = undefined;
       this.view.badge = undefined;
       this.setState("unauthenticated");
+
       if (this.snapshot !== nextSnapshot) {
         this.snapshot = nextSnapshot;
         this.changes.fire(undefined);
@@ -206,6 +207,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
         : undefined;
       this.setState("ready", isEmpty);
       const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
+
       if (this.snapshot !== nextSnapshot) {
         this.snapshot = nextSnapshot;
         this.changes.fire(undefined);
@@ -222,6 +224,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
           this.setState("unauthenticated");
           void this.auth.handleUnauthorized();
           const nextSnapshot = "unauthenticated:401";
+
           if (this.snapshot !== nextSnapshot) {
             this.snapshot = nextSnapshot;
             this.changes.fire(undefined);
@@ -231,6 +234,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
           this.setState("offline");
           console.error("Formd documents refresh:", error);
           const nextSnapshot = `offline:${host}`;
+
           if (this.snapshot !== nextSnapshot) {
             this.snapshot = nextSnapshot;
             this.changes.fire(undefined);

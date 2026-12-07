@@ -12,7 +12,9 @@ export function registerWorkspaceCommands(ctx: CommandContext) {
     if (!entry) return;
 
     const { status, persistenceStatus } = entry.session;
+
     type MenuItem = vscode.QuickPickItem & { command?: string };
+
     const items: MenuItem[] = [];
 
     if (status === "connected" && persistenceStatus === "failed") {

@@ -31,6 +31,7 @@ function resolveVersionUri(uri?: vscode.Uri): vscode.Uri | undefined {
   const active = vscode.window.activeTextEditor?.document.uri;
   if (active?.scheme === VERSION_SCHEME) return active;
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+
   if (input instanceof vscode.TabInputTextDiff && input.original.scheme === VERSION_SCHEME) {
     return input.original;
   }

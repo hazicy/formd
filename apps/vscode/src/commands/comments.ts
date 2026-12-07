@@ -12,6 +12,7 @@ export function registerCommentCommands(ctx: CommandContext) {
   register<vscode.Comment>("formd.deleteComment", async (comment) => {
     if (!comment) return;
     const confirm = vscode.l10n.t("Delete");
+
     if (
       (await vscode.window.showWarningMessage(
         vscode.l10n.t("Delete this comment?"),
