@@ -5,16 +5,11 @@ export function registerAuthCommands(ctx: CommandContext) {
   const { auth, register } = ctx;
 
   register("formd.signIn", async () => {
-    const token = await vscode.window.withProgress(
-      {
-        location: vscode.ProgressLocation.Notification,
-        title: vscode.l10n.t("Formd: Waiting for browser sign-in…"),
-        cancellable: true,
-      },
-      (_progress, token) => auth.signInWithBrowser(token),
-    );
+    const session = await vscode.authentication.getSession("formd", [], {
+      createIfNone: true,
+    });
 
-    if (token) {
+    if (session) {
       void vscode.window.showInformationMessage(vscode.l10n.t("Formd: Signed in"));
     }
   });

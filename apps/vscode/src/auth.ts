@@ -10,6 +10,7 @@ const CALLBACK_TIMEOUT_MS = 2 * 60 * 1000;
 export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.Disposable {
   private token: string | undefined;
   private user: User | undefined;
+  private pendingSignIn: Promise<string | undefined> | undefined;
   private readonly changes = new vscode.EventEmitter<boolean>();
   private readonly sessionChanges =
     new vscode.EventEmitter<vscode.AuthenticationProviderAuthenticationSessionsChangeEvent>();
@@ -39,6 +40,10 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
 
   isAuthenticated(): boolean {
     return Boolean(this.token);
+  }
+
+  isSigningIn(): boolean {
+    return Boolean(this.pendingSignIn);
   }
 
   async fetchSessionUser(): Promise<User | undefined> {
@@ -142,15 +147,17 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
 
   async signInWithBrowser(cancellation?: vscode.CancellationToken): Promise<string | undefined> {
     if (cancellation?.isCancellationRequested) return undefined;
+    if (this.pendingSignIn) return this.pendingSignIn;
     const state = randomBytes(16).toString("hex");
 
-    return new Promise<string | undefined>((resolve, reject) => {
+    this.pendingSignIn = new Promise<string | undefined>((resolve, reject) => {
       let settled = false;
       let cancelSub: vscode.Disposable | undefined;
 
       const finish = (fn: () => void) => {
         if (settled) return;
         settled = true;
+        this.pendingSignIn = undefined;
         clearTimeout(timer);
         cancelSub?.dispose();
         server.close();
@@ -221,5 +228,7 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
 
       server.on("error", (err) => finish(() => reject(err)));
     });
+
+    return this.pendingSignIn;
   }
 }
