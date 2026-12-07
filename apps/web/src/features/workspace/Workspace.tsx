@@ -198,6 +198,7 @@ export function Workspace() {
         ) : (
           <DocumentLibrary
             library={library}
+            userName={user.name}
             query={query}
             onQueryChange={setQuery}
             onOpenSidebar={openSidebar}

@@ -1,12 +1,40 @@
 import { m } from "motion/react";
 import { Button, Input } from "../../ui";
-import { pillSpring } from "../../ui/motion";
+import { islandSpring, pillSpring } from "../../ui/motion";
 import { type DocumentMeta, type DocumentSearchHit } from "@formd/shared";
-import { Clock, FileText, FolderPlus, PanelLeft, Pin, Plus, Search, Star } from "lucide-react";
+import {
+  Clock,
+  FileText,
+  FolderPlus,
+  LayoutGrid,
+  List,
+  PanelLeft,
+  Pin,
+  Plus,
+  Search,
+  Star,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { EntryMenu, type EntryCommand } from "./LibraryControls";
 import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
 import styles from "../workspace/workspace.module.css";
+
+type LibraryLayout = "grid" | "list";
+
+function getGreeting(name: string) {
+  const hour = new Date().getHours();
+  const prefix = hour < 6 ? "夜深了" : hour < 12 ? "早上好" : hour < 18 ? "下午好" : "晚上好";
+
+  return name ? `${prefix}，${name}` : prefix;
+}
+
+function readStoredLayout(): LibraryLayout {
+  try {
+    return localStorage.getItem("formd.library.layout") === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
+}
 
 const documentViews = {
   all: { label: "全部文档", empty: "暂无文档", icon: FileText },
@@ -72,9 +100,12 @@ function DocumentFilters({
 
 function LibraryToolbar({
   title,
+  subtitle,
   onOpenSidebar,
   view,
   onViewChange,
+  layout,
+  onLayoutChange,
   busy,
   onCreateFolder,
   onCreateDocument,
@@ -82,9 +113,12 @@ function LibraryToolbar({
   onQueryChange,
 }: {
   title: string;
+  subtitle: string;
   onOpenSidebar: () => void;
   view: DocumentView;
   onViewChange: (view: DocumentView) => void;
+  layout: LibraryLayout;
+  onLayoutChange: (layout: LibraryLayout) => void;
   busy: boolean;
   onCreateFolder: () => void;
   onCreateDocument: () => void;
@@ -99,6 +133,26 @@ function LibraryToolbar({
         </Button>
         <DocumentFilters view={view} onChange={onViewChange} />
         <div className={styles["library-top-actions"]}>
+          <div className={styles["layout-toggle"]} role="group" aria-label="视图切换">
+            <Button
+              className={styles["icon-action"]}
+              aria-label="卡片视图"
+              title="卡片视图"
+              aria-pressed={layout === "grid"}
+              onClick={() => onLayoutChange("grid")}
+            >
+              <LayoutGrid size={15} />
+            </Button>
+            <Button
+              className={styles["icon-action"]}
+              aria-label="列表视图"
+              title="列表视图"
+              aria-pressed={layout === "list"}
+              onClick={() => onLayoutChange("list")}
+            >
+              <List size={15} />
+            </Button>
+          </div>
           <Button
             className={styles["icon-action"]}
             aria-label="新建文件夹"
@@ -121,7 +175,10 @@ function LibraryToolbar({
         </div>
       </div>
       <div className={styles["library-hero"]}>
-        <h1>{title}</h1>
+        <div className={styles["library-greeting"]}>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
         <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
           <Search size={16} aria-hidden="true" />
           <Input
@@ -136,11 +193,12 @@ function LibraryToolbar({
   );
 }
 
-function DocumentTable({
+function DocumentCollection({
   docs,
   searchHits,
   searching,
   view,
+  layout,
   folderId,
   query,
   loading,
@@ -148,6 +206,7 @@ function DocumentTable({
   recent,
   folderPath,
   onOpen,
+  onCreate,
   onPin,
   onFavorite,
   onManage,
@@ -157,6 +216,7 @@ function DocumentTable({
   searchHits: DocumentSearchHit[] | null;
   searching: boolean;
   view: DocumentView;
+  layout: LibraryLayout;
   folderId: string | null;
   query: string;
   loading: boolean;
@@ -164,6 +224,7 @@ function DocumentTable({
   recent: string[];
   folderPath: (id: string) => string;
   onOpen: (id: string) => void;
+  onCreate: () => void;
   onPin: (id: string) => void;
   onFavorite: (id: string) => void;
   onManage: (doc: DocumentMeta, command: EntryCommand) => void;
@@ -192,6 +253,125 @@ function DocumentTable({
     );
     if (view === "recent")
       visibleDocuments.sort((a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!);
+  }
+
+  if (layout === "grid") {
+    return (
+      <section className={styles["library-results"]} aria-label="工作空间文档">
+        {visibleDocuments.length ? (
+          <div className={styles["doc-grid"]}>
+            {visibleDocuments.map((entry) => (
+              <m.article
+                key={entry.id}
+                className={styles["doc-card"]}
+                whileHover={{ y: -2 }}
+                transition={islandSpring}
+                onClick={(event) => {
+                  if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
+                }}
+              >
+                <div className={styles["doc-card-head"]}>
+                  <span className={styles["doc-card-icon"]} aria-hidden="true">
+                    <FileText size={16} />
+                  </span>
+                  <div className={styles["doc-card-actions"]}>
+                    <Button
+                      className={styles["favorite-action"]}
+                      aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
+                      aria-pressed={entry.isPinned}
+                      title={entry.isPinned ? "取消置顶" : "置顶"}
+                      onClick={() => onPin(entry.id)}
+                    >
+                      <Pin size={14} />
+                    </Button>
+                    <Button
+                      className={styles["favorite-action"]}
+                      aria-label={`${entry.isFavorited ? "取消收藏" : "收藏"} ${entry.title}`}
+                      aria-pressed={entry.isFavorited}
+                      title={entry.isFavorited ? "取消收藏" : "收藏"}
+                      onClick={() => onFavorite(entry.id)}
+                    >
+                      <Star size={14} />
+                    </Button>
+                    <EntryMenu
+                      name={entry.title}
+                      busy={busy}
+                      favorite={{
+                        active: entry.isFavorited,
+                        toggle: () => onFavorite(entry.id),
+                      }}
+                      onManage={(command) => onManage(entry, command)}
+                      onDownload={() => void onDownload(entry)}
+                    />
+                  </div>
+                </div>
+                <div className={styles["doc-card-body"]}>
+                  <button
+                    type="button"
+                    className={styles["doc-card-title"]}
+                    onClick={() => onOpen(entry.id)}
+                  >
+                    {entry.title}
+                  </button>
+                  {snippetById.has(entry.id) ? (
+                    <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
+                  ) : (
+                    <div className={styles["doc-card-lines"]} aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  )}
+                </div>
+                <footer className={styles["doc-card-meta"]}>
+                  <span className={styles["doc-card-folder"]}>
+                    {entry.folderId ? folderPath(entry.folderId) : "根目录"}
+                  </span>
+                  <time dateTime={entry.updatedAt}>
+                    {new Date(entry.updatedAt).toLocaleString("zh-CN", {
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </footer>
+              </m.article>
+            ))}
+            {!normalizedQuery && view === "all" && (
+              <button
+                type="button"
+                className={styles["doc-card-new"]}
+                disabled={busy}
+                onClick={onCreate}
+              >
+                <Plus size={18} />
+                <span>新建文档</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className={styles["library-empty"]}>
+            <span className={styles["library-empty-icon"]} aria-hidden="true">
+              <FileText size={22} />
+            </span>
+            <p>
+              {loading || searching
+                ? "正在加载文档…"
+                : normalizedQuery
+                  ? "没有匹配的文档"
+                  : documentViews[view].empty}
+            </p>
+            {!loading && !searching && !normalizedQuery && (
+              <Button className={styles.primary} disabled={busy} onClick={onCreate}>
+                <Plus size={15} />
+                新建文档
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+    );
   }
 
   return (
@@ -293,6 +473,7 @@ function DocumentTable({
 
 export function DocumentLibrary({
   library,
+  userName,
   query,
   onQueryChange,
   onOpenSidebar,
@@ -301,6 +482,7 @@ export function DocumentLibrary({
   children,
 }: {
   library: ReturnType<typeof useDocumentLibrary>;
+  userName: string;
   query: string;
   onQueryChange: (query: string) => void;
   onOpenSidebar: () => void;
@@ -310,10 +492,21 @@ export function DocumentLibrary({
 }) {
   const { searchDocuments } = library;
   const trimmedQuery = query.trim();
+  const [layout, setLayout] = useState<LibraryLayout>(readStoredLayout);
   const [searchState, setSearchState] = useState<{
     query: string;
     hits: DocumentSearchHit[];
   } | null>(null);
+
+  function changeLayout(next: LibraryLayout) {
+    setLayout(next);
+
+    try {
+      localStorage.setItem("formd.library.layout", next);
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   useEffect(() => {
     if (!trimmedQuery) return;
@@ -341,13 +534,24 @@ export function DocumentLibrary({
   const searchHits = trimmedQuery && searchState?.query === trimmedQuery ? searchState.hits : null;
   const searching = Boolean(trimmedQuery) && searchHits === null;
 
+  const folderDocsCount = library.currentFolderId
+    ? library.docs.filter((doc) => doc.folderId === library.currentFolderId).length
+    : library.docs.length;
+
   return (
     <>
       <LibraryToolbar
-        title={library.currentFolder?.name ?? "文档库"}
+        title={library.currentFolder?.name ?? getGreeting(userName)}
+        subtitle={
+          library.currentFolder
+            ? `文件夹 · 共 ${folderDocsCount} 篇文档`
+            : `工作空间 · 共 ${folderDocsCount} 篇文档`
+        }
         onOpenSidebar={onOpenSidebar}
         view={library.view}
         onViewChange={library.setView}
+        layout={layout}
+        onLayoutChange={changeLayout}
         busy={library.busy}
         onCreateFolder={library.createFolder}
         onCreateDocument={library.createDocument}
@@ -355,18 +559,20 @@ export function DocumentLibrary({
         onQueryChange={onQueryChange}
       />
       {children}
-      <DocumentTable
+      <DocumentCollection
         docs={library.docs}
         searchHits={searchHits}
         searching={searching}
         query={query}
         view={library.view}
+        layout={layout}
         folderId={library.currentFolderId}
         loading={library.loading}
         busy={library.busy}
         recent={library.recent}
         folderPath={library.folderPath}
         onOpen={onOpenDocument}
+        onCreate={library.createDocument}
         onPin={library.togglePin}
         onFavorite={library.toggleFavorite}
         onManage={library.manageEntry}
