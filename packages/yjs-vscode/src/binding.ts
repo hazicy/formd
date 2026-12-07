@@ -40,6 +40,30 @@ export function applyTextChanges(text: string, changes: readonly TextChange[]): 
   return text;
 }
 
+export function minimalDiff(before: string, after: string): TextChange | null {
+  if (before === after) return null;
+  let start = 0;
+  const minLen = Math.min(before.length, after.length);
+  while (start < minLen && before.charCodeAt(start) === after.charCodeAt(start)) start++;
+
+  let endBefore = before.length;
+  let endAfter = after.length;
+  while (
+    endBefore > start &&
+    endAfter > start &&
+    before.charCodeAt(endBefore - 1) === after.charCodeAt(endAfter - 1)
+  ) {
+    endBefore--;
+    endAfter--;
+  }
+
+  return {
+    rangeOffset: start,
+    rangeLength: endBefore - start,
+    text: after.slice(start, endAfter),
+  };
+}
+
 // Convert a Y.Text transaction into non-overlapping edits against the old document.
 export function deltaToChanges(delta: Y.YTextEvent["delta"]): TextChange[] {
   const result: TextChange[] = [];
@@ -95,6 +119,7 @@ export class YEditorBinding {
   private disposed = false;
   private failed = false;
   private revision = 0;
+  private resyncTimestamps: number[] = [];
   private readonly sharedDoc: Y.Doc;
   private readonly sharedChanged = () => {
     this.schedule();
@@ -120,18 +145,17 @@ export class YEditorBinding {
       this.remoteOrigin,
     );
     this.text = this.shadow.getText(textName);
-
-    if (editor.snapshot().text !== this.text.toString()) {
-      this.shadow.destroy();
-      throw new Error("Editor snapshot does not match the initial Yjs state");
-    }
-
     this.revision = editor.snapshot().version;
     this.undoManager = new Y.UndoManager(sharedText, {
       trackedOrigins: new Set([this]),
       captureTimeout: 500,
     });
     this.shadow.on("update", this.shadowChanged);
+
+    if (editor.snapshot().text !== this.text.toString()) {
+      this.resyncFromEditor("Editor snapshot does not match the initial Yjs state");
+    }
+
     this.unsubscribe = editor.onChange((event) => {
       if (this.disposed || this.failed) return;
 
@@ -172,12 +196,33 @@ export class YEditorBinding {
     this.onError(error instanceof Error ? error : new Error(String(error)));
   }
 
+  private resyncFromEditor(reason: string) {
+    const now = Date.now();
+    this.resyncTimestamps = this.resyncTimestamps.filter((ts) => now - ts < 5000);
+    if (this.resyncTimestamps.length >= 3) throw new Error(reason);
+    this.resyncTimestamps.push(now);
+
+    const snap = this.editor.snapshot();
+    const diff = minimalDiff(this.content, snap.text);
+    this.revision = Math.max(this.revision, snap.version);
+
+    if (diff) {
+      this.shadow.transact(() => {
+        if (diff.rangeLength) this.text.delete(diff.rangeOffset, diff.rangeLength);
+        if (diff.text) this.text.insert(diff.rangeOffset, diff.text);
+      }, this.localOrigin);
+    }
+  }
+
   private applyLocal(event: EditorChange) {
     if (event.version <= this.revision) return;
-    if (applyTextChanges(this.content, event.changes) !== event.text)
-      throw new Error(
+    if (applyTextChanges(this.content, event.changes) !== event.text) {
+      this.resyncFromEditor(
         "Editor and collaboration state diverged; reopen the doc after exporting your draft",
       );
+
+      return;
+    }
     this.revision = event.version;
     this.shadow.transact(() => {
       for (const change of [...event.changes].sort((a, b) => b.rangeOffset - a.rangeOffset)) {
@@ -234,7 +279,10 @@ export class YEditorBinding {
 
     while (!this.disposed && !this.failed) {
       const base = this.editor.snapshot();
-      if (base.text !== this.content) throw new Error("Editor changed without a content event");
+      if (base.text !== this.content) {
+        this.resyncFromEditor("Editor changed without a content event");
+        continue;
+      }
       const update = Y.encodeStateAsUpdate(this.sharedDoc, Y.encodeStateVector(this.shadow));
       const candidate = new Y.Doc();
       let changes: TextChange[] = [];
@@ -273,8 +321,21 @@ export class YEditorBinding {
       if (applied) {
         const [remote, ...local] = pending.events;
 
-        if (!remote || remote.version !== base.version + 1 || remote.text !== target) {
-          throw new Error("Remote edit acknowledgement did not match the editor revision");
+        if (!remote) {
+          const current = this.editor.snapshot();
+          if (current.text === target && current.version > base.version) {
+            Y.applyUpdate(this.shadow, update, this.remoteOrigin);
+            this.revision = current.version;
+            rejected = 0;
+            continue;
+          }
+          this.resyncFromEditor("Remote edit acknowledgement did not match the editor revision");
+          continue;
+        }
+
+        if (remote.version <= base.version || remote.text !== target) {
+          this.resyncFromEditor("Remote edit acknowledgement did not match the editor revision");
+          continue;
         }
 
         Y.applyUpdate(this.shadow, update, this.remoteOrigin);

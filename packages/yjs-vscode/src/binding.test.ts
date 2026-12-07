@@ -260,3 +260,67 @@ test("disposing detaches editor listeners and prevents further synchronization",
   assert.equal(f.editor.listeners.size, 0);
   f.doc.destroy();
 });
+
+test("non-content version bump during remote applyEdits does not fail the binding", async () => {
+  const f = fixture("hello");
+
+  try {
+    f.editor.beforeApply = async () => {
+      // Simulate VS Code incrementing document.version on a dirty/save notification
+      // right before the remote edit is applied.
+      f.editor.version++;
+    };
+    // Override applyEdits to allow applying after the non-content bump
+    const origApply = f.editor.applyEdits.bind(f.editor);
+    f.editor.applyEdits = async (changes, version) => {
+      await f.editor.beforeApply?.();
+      f.editor.beforeApply = undefined;
+      return origApply(changes, version + 1);
+    };
+    f.text.insert(5, " world");
+    await f.binding.flush();
+    assert.equal(f.editor.text, "hello world");
+    assert.equal(f.binding.isFailed, false);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("dirty editor snapshot on reload self-heals via minimal diff without failing", async () => {
+  const doc = new Y.Doc();
+  const text = doc.getText("content");
+  text.insert(0, "hello world");
+  const initial = Y.encodeStateAsUpdate(doc);
+  const editor = new FakeEditor("hello dirty world");
+  const errors: Error[] = [];
+  const binding = new YEditorBinding(text, editor, (e) => errors.push(e), initial);
+
+  try {
+    await binding.flush();
+    assert.equal(text.toString(), "hello dirty world");
+    assert.equal(editor.text, "hello dirty world");
+    assert.equal(binding.isFailed, false);
+    assert.deepEqual(errors, []);
+  } finally {
+    binding.dispose();
+    doc.destroy();
+  }
+});
+
+test("silent editor mutation self-heals on next drain", async () => {
+  const f = fixture("abc");
+
+  try {
+    f.editor.text = "aXc";
+    f.editor.version++;
+    f.text.insert(3, "!");
+    await f.binding.flush();
+    assert.equal(f.editor.text, "aXc!");
+    assert.equal(f.text.toString(), "aXc!");
+    assert.equal(f.binding.isFailed, false);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    f.dispose();
+  }
+});
