@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { ApiError, FormdApi } from "@formd/client";
 import { type Folder, type DocumentMeta } from "@formd/shared";
 import type { VscodeAuthManager } from "../auth";
-import { formatRelativeTime } from "../utils/format";
+import { createDocumentTreeItem } from "./document-item";
 
 type TreeEntry = Folder | DocumentMeta;
 
@@ -26,7 +26,8 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   constructor(
     private readonly client: () => FormdApi,
     private readonly auth: VscodeAuthManager,
-    private readonly onRefresh?: (server: string, docs: DocumentMeta[]) => void,
+    private readonly onRefresh?: (server: string, docs: DocumentMeta[], folders: Folder[]) => void,
+    private readonly onClear?: () => void,
   ) {
     this.view = vscode.window.createTreeView("formd.documents", {
       treeDataProvider: this,
@@ -62,7 +63,9 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
 
     return [
       ...this.folders.filter((folder) => folder.parentId === parentId),
-      ...this.docs.filter((doc) => doc.folderId === parentId),
+      ...this.docs
+        .filter((doc) => doc.folderId === parentId)
+        .sort((a, b) => (a.isPinned === b.isPinned ? 0 : a.isPinned ? -1 : 1)),
     ];
   }
 
@@ -84,25 +87,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       return item;
     }
 
-    const item = new vscode.TreeItem(doc.title, vscode.TreeItemCollapsibleState.None);
-    item.id = doc.id;
-    item.contextValue = "formdDocument";
-    item.iconPath = new vscode.ThemeIcon("markdown");
-    item.description = formatRelativeTime(doc.updatedAt);
-    const tooltip = new vscode.MarkdownString(undefined, true);
-    tooltip.appendMarkdown(`$(markdown) **${doc.title}**`);
-    tooltip.appendMarkdown(
-      `\n\n$(clock) ${vscode.l10n.t("Updated {0}", new Date(doc.updatedAt).toLocaleString(vscode.env.language))}`,
-    );
-    tooltip.appendMarkdown(`\n\n\`${doc.id}\``);
-    item.tooltip = tooltip;
-    item.command = {
-      command: "formd.openDocument",
-      title: vscode.l10n.t("Open Document"),
-      arguments: [doc],
-    };
-
-    return item;
+    return createDocumentTreeItem(doc);
   }
 
   private async moveEntries(
@@ -173,6 +158,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     if (!this.auth.isAuthenticated()) {
       this.docs = [];
       this.folders = [];
+      this.onClear?.();
       this.view.description = host;
       this.view.message = undefined;
       this.setState("unauthenticated");
@@ -186,7 +172,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       if (this.disposed || generation !== this.generation) return this.docs;
       this.docs = docs;
       this.folders = folders;
-      this.onRefresh?.(client.baseUrl, docs);
+      this.onRefresh?.(client.baseUrl, docs, folders);
       const isEmpty = !docs.length && !folders.length;
       this.view.description = host;
       this.view.message = undefined;

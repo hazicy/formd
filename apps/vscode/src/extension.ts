@@ -13,6 +13,7 @@ import { createVscodePersistence } from "./documents/persistence";
 import { DocumentSessions } from "./documents/session-manager";
 import { createConnectionStatus } from "./views/connection-status";
 import { DocumentsView } from "./views/documents-view";
+import { FavoritesView } from "./views/favorites-view";
 import { RecentView } from "./views/recent-view";
 
 Object.defineProperty(globalThis, "WebSocket", {
@@ -40,8 +41,17 @@ export async function activate(context: vscode.ExtensionContext) {
     void vscode.window.showErrorMessage(`Formd: ${String(error)}`);
   };
 
+  const favorites = new FavoritesView();
   const recent = new RecentView(context.globalState, () => client().baseUrl);
-  const tree = new DocumentsView(client, auth, (server, docs) => recent.reconcile(server, docs));
+  const tree = new DocumentsView(
+    client,
+    auth,
+    (server, docs, folders) => {
+      favorites.sync(docs, folders);
+      recent.reconcile(server, docs);
+    },
+    () => favorites.sync([], []),
+  );
   void tree.refresh();
   const drafts = new DraftStore(vscode.Uri.joinPath(context.globalStorageUri, "drafts").fsPath);
 
@@ -76,6 +86,7 @@ export async function activate(context: vscode.ExtensionContext) {
     changes,
     output,
     tree,
+    favorites,
     presence,
     recent,
     comments,

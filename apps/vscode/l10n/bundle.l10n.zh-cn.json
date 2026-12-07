@@ -117,5 +117,7 @@
   "Version History: {0}": "版本历史：{0}",
   "Restore v{0}": "恢复到 v{0}",
   "Comparing v{0} with current document.": "正在对比 v{0} 与当前文档。",
-  "Restored to v{0}.": "已恢复到 v{0}。"
+  "Restored to v{0}.": "已恢复到 v{0}。",
+  "Pinned": "已置顶",
+  "Favorited": "已收藏"
 }

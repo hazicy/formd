@@ -107,10 +107,34 @@
         "icon": "$(pin)"
       },
       {
+        "command": "formd.pinDocument",
+        "title": "%formd.pinDocument%",
+        "category": "Formd",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "formd.unpinDocument",
+        "title": "%formd.unpinDocument%",
+        "category": "Formd",
+        "icon": "$(pinned)"
+      },
+      {
         "command": "formd.toggleFavorite",
         "title": "%formd.toggleFavorite%",
         "category": "Formd",
         "icon": "$(star-empty)"
+      },
+      {
+        "command": "formd.favoriteDocument",
+        "title": "%formd.favoriteDocument%",
+        "category": "Formd",
+        "icon": "$(star-empty)"
+      },
+      {
+        "command": "formd.unfavoriteDocument",
+        "title": "%formd.unfavoriteDocument%",
+        "category": "Formd",
+        "icon": "$(star-full)"
       },
       {
         "command": "formd.shareDocument",
@@ -300,6 +324,11 @@
           "contextualTitle": "Formd"
         },
         {
+          "id": "formd.favorites",
+          "name": "%view.favorites%",
+          "contextualTitle": "%view.favorites.context%"
+        },
+        {
           "id": "formd.recent",
           "name": "%view.recent%",
           "contextualTitle": "%view.recent.context%"
@@ -316,6 +345,11 @@
         "view": "formd.documents",
         "contents": "%welcome.documents.empty%",
         "when": "formd.documentsState == 'ready' && formd.empty"
+      },
+      {
+        "view": "formd.favorites",
+        "contents": "%welcome.favorites.empty%",
+        "when": "!formd.hasFavorites"
       },
       {
         "view": "formd.documents",
@@ -436,48 +470,63 @@
           "group": "1_create@2"
         },
         {
-          "command": "formd.openInBrowser",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "command": "formd.unfavoriteDocument",
+          "when": "view == formd.favorites && viewItem =~ /^formdDocument.*:favorited/",
           "group": "inline@1"
         },
         {
-          "command": "formd.togglePin",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "command": "formd.openInBrowser",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
+          "group": "inline@2"
+        },
+        {
+          "command": "formd.pinDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument(?!.*:pinned)/",
           "group": "1_state@1"
         },
         {
-          "command": "formd.toggleFavorite",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "command": "formd.unpinDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:pinned/",
+          "group": "1_state@1"
+        },
+        {
+          "command": "formd.favoriteDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument(?!.*:favorited)/",
+          "group": "1_state@2"
+        },
+        {
+          "command": "formd.unfavoriteDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:favorited/",
           "group": "1_state@2"
         },
         {
           "command": "formd.shareDocument",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "1_state@3"
         },
         {
           "command": "formd.versionHistory",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "1_state@4"
         },
         {
           "command": "formd.createVersion",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "1_state@5"
         },
         {
           "command": "formd.renameDocument",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "2_modify@1"
         },
         {
           "command": "formd.moveDocument",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "2_modify@2"
         },
         {
           "command": "formd.deleteDocument",
-          "when": "(view == formd.documents || view == formd.recent) && viewItem == formdDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "3_danger@1"
         },
         {
@@ -497,6 +546,22 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "formd.pinDocument",
+          "when": "false"
+        },
+        {
+          "command": "formd.unpinDocument",
+          "when": "false"
+        },
+        {
+          "command": "formd.favoriteDocument",
+          "when": "false"
+        },
+        {
+          "command": "formd.unfavoriteDocument",
+          "when": "false"
+        },
         {
           "command": "formd.editComment",
           "when": "false"

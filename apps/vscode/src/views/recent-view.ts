@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { type DocumentMeta } from "@formd/shared";
-import { formatRelativeTime } from "../utils/format";
+import { createDocumentTreeItem } from "./document-item";
 
 type RecentDocument = DocumentMeta & { visitedAt: number };
 
@@ -30,24 +30,14 @@ export class RecentView implements vscode.TreeDataProvider<RecentDocument>, vsco
   }
 
   getTreeItem(doc: RecentDocument): vscode.TreeItem {
-    const item = new vscode.TreeItem(doc.title);
-    item.id = doc.id;
-    item.contextValue = "formdDocument";
-    item.iconPath = new vscode.ThemeIcon("markdown");
-    item.description = formatRelativeTime(doc.visitedAt);
-    const tooltip = new vscode.MarkdownString(undefined, true);
-    tooltip.appendMarkdown(`$(markdown) **${doc.title}**`);
-    tooltip.appendMarkdown(
-      `\n\n$(history) ${vscode.l10n.t("Visited {0}", new Date(doc.visitedAt).toLocaleString(vscode.env.language))}`,
-    );
-    item.tooltip = tooltip;
-    item.command = {
-      command: "formd.openDocument",
-      title: vscode.l10n.t("Open Document"),
-      arguments: [doc],
-    };
-
-    return item;
+    return createDocumentTreeItem(doc, {
+      timestamp: doc.visitedAt,
+      timeIcon: "history",
+      timeLabel: vscode.l10n.t(
+        "Visited {0}",
+        new Date(doc.visitedAt).toLocaleString(vscode.env.language),
+      ),
+    });
   }
 
   visit(doc: DocumentMeta) {

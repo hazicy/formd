@@ -73,20 +73,26 @@ export function registerDocumentCommands(ctx: CommandContext) {
       await tree.refresh();
     }
   });
-  register("formd.togglePin", async (doc) => {
+  const setPin = async (doc: Parameters<typeof choose>[1], pinned?: boolean) => {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
-    await target.documents.pin(selected.id, !selected.isPinned);
+    await target.documents.pin(selected.id, pinned ?? !selected.isPinned);
     await tree.refresh();
-  });
-  register("formd.toggleFavorite", async (doc) => {
+  };
+  const setFavorite = async (doc: Parameters<typeof choose>[1], favorited?: boolean) => {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
-    await target.documents.favorite(selected.id, !selected.isFavorited);
+    await target.documents.favorite(selected.id, favorited ?? !selected.isFavorited);
     await tree.refresh();
-  });
+  };
+  register("formd.togglePin", (doc) => setPin(doc));
+  register("formd.pinDocument", (doc) => setPin(doc, true));
+  register("formd.unpinDocument", (doc) => setPin(doc, false));
+  register("formd.toggleFavorite", (doc) => setFavorite(doc));
+  register("formd.favoriteDocument", (doc) => setFavorite(doc, true));
+  register("formd.unfavoriteDocument", (doc) => setFavorite(doc, false));
   register("formd.shareDocument", async (doc) => {
     const target = client();
     const selected = await choose(ctx, doc, target);
