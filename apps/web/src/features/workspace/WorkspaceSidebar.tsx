@@ -7,15 +7,13 @@ import {
   FileText,
   FolderPlus,
   Inbox,
-  KeyRound,
   PanelLeftClose,
   Pin,
   Search,
-  Server,
+  Settings,
   SquarePen,
   Star,
 } from "lucide-react";
-import { formatBackendHost } from "../../lib/backend";
 import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
 import type { DocumentView } from "../library/useDocumentLibrary";
 import { useState } from "react";
@@ -43,9 +41,7 @@ export function WorkspaceSidebar({
   onOpenDocument,
   onManage,
   onDownload,
-  onOpenTokens,
-  serverUrl,
-  onOpenServer,
+  onOpenSettings,
 }: {
   open: boolean;
   collapsed: boolean;
@@ -68,9 +64,7 @@ export function WorkspaceSidebar({
   onOpenDocument: (id: string) => void;
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
-  onOpenTokens: () => void;
-  serverUrl: string;
-  onOpenServer: () => void;
+  onOpenSettings: () => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryExpanded, setLibraryExpanded] = useState(true);
@@ -280,19 +274,11 @@ export function WorkspaceSidebar({
           </span>
           <Button
             className={styles["icon-action"]}
-            aria-label="服务器设置"
-            title={`服务器：${formatBackendHost(serverUrl)}（点击切换）`}
-            onClick={onOpenServer}
+            aria-label="设置"
+            title="设置"
+            onClick={onOpenSettings}
           >
-            <Server size={15} />
-          </Button>
-          <Button
-            className={styles["icon-action"]}
-            aria-label="Agent 令牌"
-            title="Agent 令牌与 MCP 配置"
-            onClick={onOpenTokens}
-          >
-            <KeyRound size={15} />
+            <Settings size={15} />
           </Button>
         </div>
       </aside>

@@ -13,7 +13,7 @@ import { ActionDialog } from "../library/LibraryControls";
 import { useDocumentLibrary } from "../library/useDocumentLibrary";
 import { useBackend } from "../../lib/backend";
 import { createIndexedDbPersistence } from "../../lib/persistence";
-import { ServerSettingsDialog } from "../auth/ServerSettingsDialog";
+import { SettingsDialog } from "../settings/SettingsDialog";
 import { AgentTokensDialog } from "../tokens/AgentTokensDialog";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import styles from "./workspace.module.css";
@@ -54,7 +54,7 @@ export function Workspace() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
-  const [serverOpen, setServerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -165,9 +165,7 @@ export function Workspace() {
         onOpenDocument={openDocument}
         onManage={library.manageEntry}
         onDownload={editor.downloadMarkdown}
-        onOpenTokens={() => setTokensOpen(true)}
-        serverUrl={url}
-        onOpenServer={() => setServerOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
       <main className={styles.main}>
         {documentId ? (
@@ -227,10 +225,21 @@ export function Workspace() {
           </m.div>
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {settingsOpen && (
+          <SettingsDialog
+            key="settings-dialog"
+            user={user}
+            onUpdateProfile={updateProfile}
+            onOpenTokens={() => setTokensOpen(true)}
+            onClose={() => setSettingsOpen(false)}
+            notify={setToast}
+          />
+        )}
+      </AnimatePresence>
       {tokensOpen && (
         <AgentTokensDialog client={client} onClose={() => setTokensOpen(false)} notify={setToast} />
       )}
-      {serverOpen && <ServerSettingsDialog onClose={() => setServerOpen(false)} />}
     </div>
   );
 }
