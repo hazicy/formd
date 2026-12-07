@@ -81,6 +81,7 @@ export function createMemoryStore(): AppStore {
 
   function compareMeta(a: DocumentMeta, b: DocumentMeta): number {
     if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+
     if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
       return b.pinnedAt.localeCompare(a.pinnedAt);
     }
@@ -99,6 +100,7 @@ export function createMemoryStore(): AppStore {
       if (!role) continue;
       if (scope === "owned" && !isOwner) continue;
       if (scope === "shared" && isOwner) continue;
+
       if (options.folderId !== undefined && (!isOwner || doc.folderId !== options.folderId)) {
         continue;
       }
@@ -170,7 +172,11 @@ export function createMemoryStore(): AppStore {
 
     async replaceUnresolvedCommentThreads(documentId, threads) {
       if (threads.length === 0) commentThreads.delete(documentId);
-      else commentThreads.set(documentId, threads.map((t) => ({ ...t })));
+      else
+        commentThreads.set(
+          documentId,
+          threads.map((t) => ({ ...t })),
+        );
     },
 
     async listUnresolvedCommentThreadsForUser(userId) {

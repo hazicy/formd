@@ -4,11 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import { buildCommentInboxFromThreads } from "../comments";
 import type { DocumentService } from "../documents";
-import {
-  parseDocumentQueryFilters,
-  type AppMiddleware,
-  type AppVariables,
-} from "./shared";
+import { parseDocumentQueryFilters, type AppMiddleware, type AppVariables } from "./shared";
 
 const nullableFolderIdSchema = z.union([z.string().refine(isFolderId), z.null()]);
 

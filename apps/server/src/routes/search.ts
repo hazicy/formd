@@ -1,11 +1,7 @@
 import type { Hono } from "hono";
 import type { DocumentService } from "../documents";
 import { searchDocuments } from "../search";
-import {
-  parseDocumentQueryFilters,
-  type AppMiddleware,
-  type AppVariables,
-} from "./shared";
+import { parseDocumentQueryFilters, type AppMiddleware, type AppVariables } from "./shared";
 
 export function registerSearchRoutes(
   app: Hono<{ Variables: AppVariables }>,

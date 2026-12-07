@@ -126,7 +126,10 @@ export interface AppStore {
   deleteDocument(id: string): Promise<void>;
 
   // Unresolved comment threads index (for fast inbox queries)
-  replaceUnresolvedCommentThreads(documentId: string, threads: StoredCommentThread[]): Promise<void>;
+  replaceUnresolvedCommentThreads(
+    documentId: string,
+    threads: StoredCommentThread[],
+  ): Promise<void>;
   listUnresolvedCommentThreadsForUser(userId: string): Promise<StoredCommentThreadEntry[]>;
 
   // Per-user document states (pin / favorite)

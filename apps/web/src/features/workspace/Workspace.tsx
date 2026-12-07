@@ -211,11 +211,7 @@ export function Workspace() {
         </div>
       )}
       {tokensOpen && (
-        <AgentTokensDialog
-          client={client}
-          onClose={() => setTokensOpen(false)}
-          notify={setToast}
-        />
+        <AgentTokensDialog client={client} onClose={() => setTokensOpen(false)} notify={setToast} />
       )}
       {serverOpen && <ServerSettingsDialog onClose={() => setServerOpen(false)} />}
     </div>

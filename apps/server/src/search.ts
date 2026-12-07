@@ -98,8 +98,7 @@ export async function searchDocuments(
   }
 
   hits.sort(
-    (a, b) =>
-      b.score - a.score || b.document.updatedAt.localeCompare(a.document.updatedAt),
+    (a, b) => b.score - a.score || b.document.updatedAt.localeCompare(a.document.updatedAt),
   );
 
   return hits.slice(0, limit);

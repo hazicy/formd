@@ -40,12 +40,12 @@ Most document tools treat AI as an afterthought bolted onto a browser editor. **
 
 ## Clients
 
-| Client | Highlights | Path |
-| --- | --- | --- |
-| **Web** | React + CodeMirror 6 editor, full-text search, comments inbox, sharing, version history, one-click Agent MCP config | [`apps/web`](apps/web) |
-| **VS Code** | Native `formd:` virtual filesystem, instant keystroke sync without saving, incremental undo, remote cursors & follow mode | [`apps/vscode`](apps/vscode) |
-| **Mobile** | Expo / React Native (iOS & Android), native navigation, offline cache, mobile editing & preview | [`apps/mobile`](apps/mobile) |
-| **MCP Agent** | Standard stdio MCP server with 17 collaborative tools for discovery, fine-grained reading, batched editing, comments, and versions | [`apps/mcp`](apps/mcp) |
+| Client        | Highlights                                                                                                                         | Path                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Web**       | React + CodeMirror 6 editor, full-text search, comments inbox, sharing, version history, one-click Agent MCP config                | [`apps/web`](apps/web)       |
+| **VS Code**   | Native `formd:` virtual filesystem, instant keystroke sync without saving, incremental undo, remote cursors & follow mode          | [`apps/vscode`](apps/vscode) |
+| **Mobile**    | Expo / React Native (iOS & Android), native navigation, offline cache, mobile editing & preview                                    | [`apps/mobile`](apps/mobile) |
+| **MCP Agent** | Standard stdio MCP server with 17 collaborative tools for discovery, fine-grained reading, batched editing, comments, and versions | [`apps/mcp`](apps/mcp)       |
 
 ---
 
@@ -71,6 +71,7 @@ Most document tools treat AI as an afterthought bolted onto a browser editor. **
 ```
 
 **Built-in MCP Tools**:
+
 - **Discovery & Search**: `list_folders` · `list_documents` · `search_documents`
 - **Lifecycle**: `create_folder` · `create_document` · `update_document` · `delete_document`
 - **Fine-Grained Reading**: `read_document` (`outline_only`, `start_line`/`end_line`, or `join: false` fast HTTP read)
@@ -109,6 +110,7 @@ packages/
 ## Quick Start
 
 ### Prerequisites
+
 - **Node.js** >= 22.12
 - **pnpm** 12.x
 - **PostgreSQL** 15+
@@ -140,8 +142,8 @@ Open <http://localhost:5173> to get started.
 
 The repository includes a root [`vercel.json`](vercel.json) configured for the pnpm monorepo. Import the repo into Vercel (no Root Directory change needed) and set:
 
-| Variable | Example | Description |
-| --- | --- | --- |
+| Variable       | Example                      | Description                                       |
+| -------------- | ---------------------------- | ------------------------------------------------- |
 | `VITE_API_URL` | `https://api.yourdomain.com` | Public HTTPS URL of your self-hosted Formd server |
 
 ### Server (Self-Hosted)
@@ -155,13 +157,13 @@ node apps/server/dist/index.js
 
 Required production environment variables:
 
-| Variable | Description |
-| --- | --- |
-| `NODE_ENV` | Set to `production` (enables cross-site `SameSite=None; Secure` cookies) |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `BETTER_AUTH_SECRET` | Random secret (at least 32 bytes) |
-| `BETTER_AUTH_URL` | Public HTTPS URL of the server (e.g. `https://api.yourdomain.com`) |
-| `ALLOWED_ORIGINS` | Comma-separated allowed frontend origins (e.g. `https://formd.vercel.app`) |
+| Variable             | Description                                                                |
+| -------------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV`           | Set to `production` (enables cross-site `SameSite=None; Secure` cookies)   |
+| `DATABASE_URL`       | PostgreSQL connection string                                               |
+| `BETTER_AUTH_SECRET` | Random secret (at least 32 bytes)                                          |
+| `BETTER_AUTH_URL`    | Public HTTPS URL of the server (e.g. `https://api.yourdomain.com`)         |
+| `ALLOWED_ORIGINS`    | Comma-separated allowed frontend origins (e.g. `https://formd.vercel.app`) |
 
 ---
 

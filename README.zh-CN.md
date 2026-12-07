@@ -40,12 +40,12 @@
 
 ## 多端体验
 
-| 客户端 | 定位与亮点 | 目录 |
-| --- | --- | --- |
-| **Web** | React + CodeMirror 6，单栏实时编辑、评论收件箱、分享与版本管理、一键生成 Agent MCP 配置 | [`apps/web`](apps/web) |
-| **VS Code** | 原生 `formd:` 虚拟文件系统，无需保存即实时同步、增量撤销、远端光标与成员跟随 | [`apps/vscode`](apps/vscode) |
-| **Mobile** | Expo / React Native（iOS & Android），原生导航、离线缓存、移动端编辑与预览 | [`apps/mobile`](apps/mobile) |
-| **MCP Agent** | 标准 stdio MCP 服务，17 个协作工具（发现/检索/大纲与按行读/批量编辑/评论/版本） | [`apps/mcp`](apps/mcp) |
+| 客户端        | 定位与亮点                                                                              | 目录                         |
+| ------------- | --------------------------------------------------------------------------------------- | ---------------------------- |
+| **Web**       | React + CodeMirror 6，单栏实时编辑、评论收件箱、分享与版本管理、一键生成 Agent MCP 配置 | [`apps/web`](apps/web)       |
+| **VS Code**   | 原生 `formd:` 虚拟文件系统，无需保存即实时同步、增量撤销、远端光标与成员跟随            | [`apps/vscode`](apps/vscode) |
+| **Mobile**    | Expo / React Native（iOS & Android），原生导航、离线缓存、移动端编辑与预览              | [`apps/mobile`](apps/mobile) |
+| **MCP Agent** | 标准 stdio MCP 服务，17 个协作工具（发现/检索/大纲与按行读/批量编辑/评论/版本）         | [`apps/mcp`](apps/mcp)       |
 
 ---
 
@@ -71,6 +71,7 @@
 ```
 
 **内置 MCP 工具一览**：
+
 - **发现与检索**：`list_folders` · `list_documents` · `search_documents`
 - **生命周期**：`create_folder` · `create_document` · `update_document` · `delete_document`
 - **细粒度阅读**：`read_document`（支持 `outline_only`、`start_line`/`end_line`、`join: false` 纯 HTTP 快读）
@@ -109,6 +110,7 @@ packages/
 ## 快速开始
 
 ### 环境要求
+
 - **Node.js** >= 22.12
 - **pnpm** 12.x
 - **PostgreSQL** 15+
@@ -140,8 +142,8 @@ pnpm run dev
 
 仓库根目录已内置 [`vercel.json`](vercel.json)，直接将仓库导入 Vercel，无需修改 Root Directory，只需配置一个环境变量：
 
-| 变量名 | 示例值 | 说明 |
-| --- | --- | --- |
+| 变量名         | 示例值                       | 说明                                  |
+| -------------- | ---------------------------- | ------------------------------------- |
 | `VITE_API_URL` | `https://api.yourdomain.com` | 自部署 Formd Server 的公网 HTTPS 地址 |
 
 ### Server（自部署）
@@ -155,13 +157,13 @@ node apps/server/dist/index.js
 
 生产环境所需环境变量：
 
-| 变量名 | 说明 |
-| --- | --- |
-| `NODE_ENV` | 设为 `production`（自动启用跨站 `SameSite=None; Secure` Cookie） |
-| `DATABASE_URL` | PostgreSQL 连接串 |
-| `BETTER_AUTH_SECRET` | 至少 32 字节的随机密钥 |
-| `BETTER_AUTH_URL` | 服务端公网 HTTPS 地址（如 `https://api.yourdomain.com`） |
-| `ALLOWED_ORIGINS` | 允许跨域的前端域名，逗号分隔（如 `https://formd.vercel.app`） |
+| 变量名               | 说明                                                             |
+| -------------------- | ---------------------------------------------------------------- |
+| `NODE_ENV`           | 设为 `production`（自动启用跨站 `SameSite=None; Secure` Cookie） |
+| `DATABASE_URL`       | PostgreSQL 连接串                                                |
+| `BETTER_AUTH_SECRET` | 至少 32 字节的随机密钥                                           |
+| `BETTER_AUTH_URL`    | 服务端公网 HTTPS 地址（如 `https://api.yourdomain.com`）         |
+| `ALLOWED_ORIGINS`    | 允许跨域的前端域名，逗号分隔（如 `https://formd.vercel.app`）    |
 
 ---
 

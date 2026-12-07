@@ -22,11 +22,13 @@ test("on-demand Y.Doc loading, idle eviction, cold search/inbox, and metadata-on
 
     return origGetDocument(id);
   };
+
   store.upsertDocument = async (doc) => {
     upsertCalls += 1;
 
     return origUpsertDocument(doc);
   };
+
   store.updateDocumentMeta = async (meta) => {
     updateMetaCalls += 1;
 

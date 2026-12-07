@@ -34,8 +34,7 @@ function result(data: object) {
 export function createFormdMcpServer(options: FormdMcpOptions) {
   const normalizedBaseUrl = options.baseUrl.replace(/\/$/, "");
   const client = new FormdApi(normalizedBaseUrl, { token: options.token });
-  const name =
-    options.agentName?.trim().slice(0, MAX_DISPLAY_NAME_LENGTH) || "Formd Agent";
+  const name = options.agentName?.trim().slice(0, MAX_DISPLAY_NAME_LENGTH) || "Formd Agent";
   const agentId = `agent-${randomUUID().slice(0, 8)}`;
   const sessions = new Map<string, AgentSession>();
   const server = new McpServer({ name: "formd", version: "0.2.0" });
@@ -368,7 +367,8 @@ export function createFormdMcpServer(options: FormdMcpOptions) {
   server.registerTool(
     "list_comments",
     {
-      description: "List comment threads in a document, including anchored line numbers and quotes.",
+      description:
+        "List comment threads in a document, including anchored line numbers and quotes.",
       inputSchema: {
         id: documentIdSchema,
         include_resolved: z.boolean().optional().default(false),

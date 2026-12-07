@@ -90,6 +90,7 @@ export async function createDocumentService(
     if (entry.idleTimer) clearTimeout(entry.idleTimer);
     entry.idleTimer = setTimeout(() => {
       entry.idleTimer = undefined;
+
       if (entry.refs > 0 || pendingSaves.has(id)) {
         if (entry.refs === 0 && pendingSaves.has(id)) scheduleIdleEviction(id, entry);
 
@@ -381,6 +382,7 @@ export async function createDocumentService(
 
     for (const item of items) {
       const active = activeDocs.get(item.id);
+
       if (active && active.meta.updatedAt > item.updatedAt) {
         item.updatedAt = active.meta.updatedAt;
         changed = true;
@@ -390,6 +392,7 @@ export async function createDocumentService(
     if (changed) {
       items.sort((a, b) => {
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+
         if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
           return b.pinnedAt.localeCompare(a.pinnedAt);
         }
