@@ -1,7 +1,7 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import type { CollaboratorRole, DocumentMember, DocumentShareLink } from "@formd/shared";
-import { HttpError, type AppStore } from "../index";
-import { documentMembersTable, documentShareLinksTable, user } from "../schema";
+import { and, eq, sql } from "drizzle-orm";
+import type { CollaboratorRole, DocumentMember } from "@formd/shared";
+import { HttpError, type AppStore, type StoredPublicShare } from "../index";
+import { documentMembersTable, documentPublicSharesTable, user } from "../schema";
 import { pgErrorCode, type PgDb } from "./shared";
 
 type SharingStoreMethods = Pick<
@@ -13,10 +13,10 @@ type SharingStoreMethods = Pick<
   | "getDocumentMemberRole"
   | "upsertDocumentMember"
   | "removeDocumentMember"
-  | "listShareLinks"
-  | "createShareLink"
-  | "revokeShareLink"
-  | "findActiveShareLinkByToken"
+  | "getPublicShare"
+  | "upsertPublicShare"
+  | "deletePublicShare"
+  | "findPublicShareByToken"
 >;
 
 export function createPgSharingRepo(db: PgDb): SharingStoreMethods {
@@ -181,86 +181,78 @@ export function createPgSharingRepo(db: PgDb): SharingStoreMethods {
       return deleted.length > 0;
     },
 
-    async listShareLinks(documentId) {
-      const rows = await db
+    async getPublicShare(documentId) {
+      const [row] = await db
         .select()
-        .from(documentShareLinksTable)
-        .where(
-          and(
-            eq(documentShareLinksTable.documentId, documentId),
-            isNull(documentShareLinksTable.revokedAt),
-          ),
-        )
-        .orderBy(desc(documentShareLinksTable.createdAt));
+        .from(documentPublicSharesTable)
+        .where(eq(documentPublicSharesTable.documentId, documentId))
+        .limit(1);
+      if (!row) return null;
 
-      return rows.map((row): DocumentShareLink => ({
-        id: row.id,
+      return {
         documentId: row.documentId,
         token: row.token,
-        role: row.role as DocumentShareLink["role"],
-        createdBy: row.createdBy,
-        expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-        revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
-        createdAt: row.createdAt.toISOString(),
-      }));
+        role: row.role as CollaboratorRole,
+        updatedAt: row.updatedAt.toISOString(),
+      };
     },
 
-    async createShareLink(link) {
+    async upsertPublicShare(share) {
+      const updatedAt = new Date(share.updatedAt);
+
       try {
-        await db.insert(documentShareLinksTable).values({
-          id: link.id,
-          documentId: link.documentId,
-          token: link.token,
-          role: link.role,
-          createdBy: link.createdBy,
-          expiresAt: link.expiresAt ? new Date(link.expiresAt) : null,
-          revokedAt: link.revokedAt ? new Date(link.revokedAt) : null,
-          createdAt: new Date(link.createdAt),
-        });
+        await db
+          .insert(documentPublicSharesTable)
+          .values({
+            documentId: share.documentId,
+            token: share.token,
+            role: share.role,
+            updatedAt,
+          })
+          .onConflictDoUpdate({
+            target: documentPublicSharesTable.documentId,
+            set: {
+              token: share.token,
+              role: share.role,
+              updatedAt,
+            },
+          });
       } catch (error) {
         if (pgErrorCode(error) === "23503") throw new HttpError("文档不存在", 404);
         throw error;
       }
 
-      return link;
+      return share;
     },
 
-    async revokeShareLink(documentId, linkId) {
-      const updated = await db
-        .update(documentShareLinksTable)
-        .set({ revokedAt: new Date() })
-        .where(
-          and(
-            eq(documentShareLinksTable.id, linkId),
-            eq(documentShareLinksTable.documentId, documentId),
-            isNull(documentShareLinksTable.revokedAt),
-          ),
-        )
-        .returning({ id: documentShareLinksTable.id });
-
-      return updated.length > 0;
-    },
-
-    async findActiveShareLinkByToken(token) {
-      const [row] = await db
-        .select()
-        .from(documentShareLinksTable)
-        .where(
-          and(eq(documentShareLinksTable.token, token), isNull(documentShareLinksTable.revokedAt)),
-        )
-        .limit(1);
-      if (!row) return null;
-      if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return null;
+    async deletePublicShare(documentId) {
+      const [deleted] = await db
+        .delete(documentPublicSharesTable)
+        .where(eq(documentPublicSharesTable.documentId, documentId))
+        .returning();
+      if (!deleted) return null;
 
       return {
-        id: row.id,
+        documentId: deleted.documentId,
+        token: deleted.token,
+        role: deleted.role as CollaboratorRole,
+        updatedAt: deleted.updatedAt.toISOString(),
+      } satisfies StoredPublicShare;
+    },
+
+    async findPublicShareByToken(token) {
+      const [row] = await db
+        .select()
+        .from(documentPublicSharesTable)
+        .where(eq(documentPublicSharesTable.token, token))
+        .limit(1);
+      if (!row) return null;
+
+      return {
         documentId: row.documentId,
         token: row.token,
-        role: row.role as DocumentShareLink["role"],
-        createdBy: row.createdBy,
-        expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-        revokedAt: null,
-        createdAt: row.createdAt.toISOString(),
+        role: row.role as CollaboratorRole,
+        updatedAt: row.updatedAt.toISOString(),
       };
     },
   };

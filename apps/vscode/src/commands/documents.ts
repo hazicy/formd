@@ -1,5 +1,10 @@
 import * as vscode from "vscode";
-import { type Folder } from "@formd/shared";
+import {
+  type CollaboratorRole,
+  type DocumentMember,
+  type Folder,
+  type PublicShareAccess,
+} from "@formd/shared";
 import { getWebUrl } from "../config";
 import { pickDestination } from "../views/folder-picker";
 import type { CommandContext } from "./context";
@@ -104,86 +109,201 @@ export function registerDocumentCommands(ctx: CommandContext) {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
-    let links = await target.shareLinks.list(selected.id);
+
     const base = getWebUrl().replace(/\/$/, "");
+    let members = await target.members.list(selected.id);
+    let isOwner = true;
+    let publicShare = await target.publicShare.get(selected.id).catch(() => {
+      isOwner = false;
+
+      return { access: "off" as const, token: null, updatedAt: null };
+    });
 
     type ShareItem = vscode.QuickPickItem & {
-      action: "create" | "link";
-      id?: string;
-      url?: string;
+      action?: "copy" | "access" | "invite" | "member";
+      member?: DocumentMember;
     };
 
-    const copyBtn: vscode.QuickInputButton = {
-      iconPath: new vscode.ThemeIcon("copy"),
-      tooltip: vscode.l10n.t("Copy Share Link"),
+    const resetBtn: vscode.QuickInputButton = {
+      iconPath: new vscode.ThemeIcon("refresh"),
+      tooltip: vscode.l10n.t("Reset Link"),
     };
-    const revokeBtn: vscode.QuickInputButton = {
+    const switchRoleBtn: vscode.QuickInputButton = {
+      iconPath: new vscode.ThemeIcon("arrow-swap"),
+      tooltip: vscode.l10n.t("Switch Role (Editor / Viewer)"),
+    };
+    const removeMemberBtn: vscode.QuickInputButton = {
       iconPath: new vscode.ThemeIcon("trash"),
-      tooltip: vscode.l10n.t("Revoke Share Link"),
+      tooltip: vscode.l10n.t("Remove Collaborator"),
     };
 
-    const buildItems = (): ShareItem[] => [
-      {
-        label: `$(add) ${vscode.l10n.t("Create Read-Only Share Link")}`,
-        action: "create",
-      },
-      ...links.map<ShareItem>((link) => {
-        const url = `${base}/shared/${link.token}`;
+    const currentShareUrl = () =>
+      publicShare.access !== "off" && publicShare.token
+        ? `${base}/?share=${encodeURIComponent(publicShare.token)}`
+        : `${base}/#${selected.id}`;
 
-        return {
-          label: `$(link) ${url}`,
-          description: link.token.slice(0, 12),
-          action: "link",
-          id: link.id,
-          url,
-          buttons: [copyBtn, revokeBtn],
-        };
-      }),
-    ];
+    const accessLabel = (access: PublicShareAccess) =>
+      access === "editor"
+        ? vscode.l10n.t("Anyone with link can edit")
+        : access === "viewer"
+          ? vscode.l10n.t("Anyone with link can read")
+          : vscode.l10n.t("Members only");
+
+    const buildItems = (): ShareItem[] => {
+      const isPublic = publicShare.access !== "off" && Boolean(publicShare.token);
+      const items: ShareItem[] = [
+        {
+          label: `$(copy) ${vscode.l10n.t("Copy Link")}`,
+          description: accessLabel(publicShare.access),
+          action: "copy",
+        },
+      ];
+
+      if (isOwner) {
+        items.push({
+          label: `${isPublic ? "$(globe)" : "$(lock)"} ${vscode.l10n.t("Link Access")}: ${accessLabel(publicShare.access)}`,
+          description: vscode.l10n.t("Select to change"),
+          action: "access",
+          buttons: isPublic ? [resetBtn] : undefined,
+        });
+
+        items.push({
+          label: `$(person-add) ${vscode.l10n.t("Invite Collaborator…")}`,
+          action: "invite",
+        });
+      }
+
+      if (members.length) {
+        items.push({
+          label: vscode.l10n.t("Document Members"),
+          kind: vscode.QuickPickItemKind.Separator,
+        });
+
+        for (const member of members) {
+          const roleLabel =
+            member.role === "owner"
+              ? vscode.l10n.t("Owner")
+              : member.role === "editor"
+                ? vscode.l10n.t("Editor")
+                : vscode.l10n.t("Viewer");
+          items.push({
+            label: `$(account) ${member.name}`,
+            description: roleLabel,
+            detail: member.email,
+            action: "member",
+            member,
+            buttons:
+              isOwner && member.role !== "owner" ? [switchRoleBtn, removeMemberBtn] : undefined,
+          });
+        }
+      }
+
+      return items;
+    };
 
     const qp = vscode.window.createQuickPick<ShareItem>();
     qp.title = vscode.l10n.t("Share “{0}”", selected.title);
-    qp.placeholder = vscode.l10n.t("Select a link to copy, or create a new read-only share link");
+    qp.placeholder = vscode.l10n.t("Manage public access and collaborators");
     qp.items = buildItems();
 
     await new Promise<void>((resolve) => {
       qp.onDidAccept(async () => {
         const picked = qp.selectedItems[0];
         if (!picked) return;
-        qp.hide();
 
-        if (picked.action === "create") {
-          const created = await target.shareLinks.create(selected.id);
-          const url = `${base}/shared/${created.token}`;
-          await vscode.env.clipboard.writeText(url);
-          void vscode.window.showInformationMessage(
-            vscode.l10n.t("Share link copied to clipboard."),
+        if (picked.action === "copy") {
+          qp.hide();
+          await vscode.env.clipboard.writeText(currentShareUrl());
+          void vscode.window.showInformationMessage(vscode.l10n.t("Link copied to clipboard."));
+        } else if (picked.action === "access") {
+          qp.hide();
+          const accessPick = await vscode.window.showQuickPick(
+            [
+              {
+                label: `$(lock) ${vscode.l10n.t("Members only")}`,
+                access: "off" as PublicShareAccess,
+              },
+              {
+                label: `$(globe) ${vscode.l10n.t("Anyone with link can read")}`,
+                access: "viewer" as PublicShareAccess,
+              },
+              {
+                label: `$(edit) ${vscode.l10n.t("Anyone with link can edit")}`,
+                access: "editor" as PublicShareAccess,
+              },
+            ],
+            { title: vscode.l10n.t("Link Access") },
           );
-        } else if (picked.url) {
-          await vscode.env.clipboard.writeText(picked.url);
+          if (!accessPick) return;
+          publicShare = await target.publicShare.set(selected.id, accessPick.access);
           void vscode.window.showInformationMessage(
-            vscode.l10n.t("Share link copied to clipboard."),
+            vscode.l10n.t("Link access updated: {0}", accessLabel(publicShare.access)),
+          );
+        } else if (picked.action === "invite") {
+          qp.hide();
+          const email = await vscode.window.showInputBox({
+            title: vscode.l10n.t("Invite Collaborator"),
+            prompt: vscode.l10n.t("Enter the registered email address"),
+            validateInput: (v) =>
+              v.trim().includes("@") ? undefined : vscode.l10n.t("Enter a valid email address"),
+          });
+          if (!email) return;
+          const rolePick = await vscode.window.showQuickPick(
+            [
+              { label: vscode.l10n.t("Editor"), role: "editor" as CollaboratorRole },
+              { label: vscode.l10n.t("Viewer"), role: "viewer" as CollaboratorRole },
+            ],
+            { title: vscode.l10n.t("Select collaborator role") },
+          );
+          if (!rolePick) return;
+          await target.members.add(selected.id, email.trim(), rolePick.role);
+          void vscode.window.showInformationMessage(
+            vscode.l10n.t("Collaborator added: {0}", email.trim()),
           );
         }
       });
 
       qp.onDidTriggerItemButton(async ({ item, button }) => {
-        if (button === copyBtn && item.url) {
-          qp.hide();
-          await vscode.env.clipboard.writeText(item.url);
-          void vscode.window.showInformationMessage(
-            vscode.l10n.t("Share link copied to clipboard."),
-          );
-        } else if (button === revokeBtn && item.id) {
+        if (item.action === "access" && button === resetBtn) {
           qp.busy = true;
 
           try {
-            await target.shareLinks.revoke(selected.id, item.id);
-            links = links.filter((link) => link.id !== item.id);
+            publicShare = await target.publicShare.reset(selected.id);
             qp.items = buildItems();
-            void vscode.window.showInformationMessage(vscode.l10n.t("Share link revoked."));
+            await vscode.env.clipboard.writeText(currentShareUrl());
+            void vscode.window.showInformationMessage(
+              vscode.l10n.t("Public link reset and copied. Previous link is invalid."),
+            );
           } finally {
             qp.busy = false;
+          }
+        } else if (item.action === "member" && item.member) {
+          const member = item.member;
+
+          if (button === switchRoleBtn) {
+            const nextRole: CollaboratorRole = member.role === "editor" ? "viewer" : "editor";
+            qp.busy = true;
+
+            try {
+              const updated = await target.members.updateRole(selected.id, member.userId, nextRole);
+              members = members.map((m) => (m.userId === member.userId ? updated : m));
+              qp.items = buildItems();
+            } finally {
+              qp.busy = false;
+            }
+          } else if (button === removeMemberBtn) {
+            qp.busy = true;
+
+            try {
+              await target.members.remove(selected.id, member.userId);
+              members = members.filter((m) => m.userId !== member.userId);
+              qp.items = buildItems();
+              void vscode.window.showInformationMessage(
+                vscode.l10n.t("Removed collaborator: {0}", member.name),
+              );
+            } finally {
+              qp.busy = false;
+            }
           }
         }
       });

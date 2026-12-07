@@ -7,11 +7,12 @@ import type {
   DocumentMember,
   DocumentMeta,
   DocumentSearchHit,
-  DocumentShareLink,
   DocumentVersionDetail,
   DocumentVersionMeta,
   Folder,
   PresenceUser,
+  PublicShareAccess,
+  PublicShareState,
   SharedDocumentView,
 } from "@formd/shared";
 import type { DocumentPersistence } from "./persistence";
@@ -228,26 +229,20 @@ export class FormdApi {
       ),
   };
 
-  readonly shareLinks = {
-    list: (documentId: string): Promise<DocumentShareLink[]> =>
-      this.request(`/api/documents/${encodeURIComponent(documentId)}/share-links`),
+  readonly publicShare = {
+    get: (documentId: string): Promise<PublicShareState> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/public-share`),
 
-    create: (
-      documentId: string,
-      options?: { expiresAt?: string | null },
-    ): Promise<DocumentShareLink> =>
-      this.request(`/api/documents/${encodeURIComponent(documentId)}/share-links`, {
-        method: "POST",
-        body: JSON.stringify(options ?? {}),
+    set: (documentId: string, access: PublicShareAccess): Promise<PublicShareState> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/public-share`, {
+        method: "PUT",
+        body: JSON.stringify({ access }),
       }),
 
-    revoke: (documentId: string, linkId: string): Promise<{ ok: boolean }> =>
-      this.request(
-        `/api/documents/${encodeURIComponent(documentId)}/share-links/${encodeURIComponent(linkId)}`,
-        {
-          method: "DELETE",
-        },
-      ),
+    reset: (documentId: string): Promise<PublicShareState> =>
+      this.request(`/api/documents/${encodeURIComponent(documentId)}/public-share/reset`, {
+        method: "POST",
+      }),
   };
 
   readonly shared = {

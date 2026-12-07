@@ -180,23 +180,18 @@ export const documentMembersTable = pgTable(
   ],
 );
 
-export const documentShareLinksTable = pgTable(
-  "document_share_links",
+export const documentPublicSharesTable = pgTable(
+  "document_public_shares",
   {
-    id: uuid("id").primaryKey(),
     documentId: uuid("document_id")
-      .notNull()
+      .primaryKey()
       .references(() => documentsTable.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
     role: text("role").notNull().default("viewer"),
-    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }),
-    revokedAt: timestamp("revoked_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
   (table) => [
-    check("document_share_links_role_check", sql`${table.role} in ('editor', 'viewer')`),
-    index("document_share_links_document_id_idx").on(table.documentId),
+    check("document_public_shares_role_check", sql`${table.role} in ('editor', 'viewer')`),
   ],
 );
 

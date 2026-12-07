@@ -308,8 +308,8 @@ export async function createDocumentService(
     }
 
     if (actor.shareToken) {
-      const link = await store.findActiveShareLinkByToken(actor.shareToken);
-      if (link && link.documentId === id) return link.role;
+      const share = await store.findPublicShareByToken(actor.shareToken);
+      if (share && share.documentId === id) return share.role;
     }
 
     return null;
@@ -571,9 +571,9 @@ export type DocumentService = Pick<
   | "addMember"
   | "updateMemberRole"
   | "removeMember"
-  | "listShareLinks"
-  | "createShareLink"
-  | "revokeShareLink"
+  | "getPublicShare"
+  | "setPublicShare"
+  | "resetPublicShare"
   | "getSharedDocument"
   | "listVersions"
   | "createVersion"

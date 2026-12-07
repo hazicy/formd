@@ -3,9 +3,10 @@ import type {
   CollaboratorRole,
   DocumentMember,
   DocumentRole,
-  DocumentShareLink,
+  PublicShareAccess,
+  PublicShareState,
 } from "@formd/shared";
-import { Copy, Link2, Trash2, UserPlus, X } from "lucide-react";
+import { Copy, Globe, Lock, RefreshCw, Trash2, UserPlus, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Input, SelectField } from "../../ui";
 import styles from "./sharing.module.css";
@@ -13,6 +14,12 @@ import styles from "./sharing.module.css";
 const ROLE_OPTIONS = [
   { value: "editor", label: "可编辑" },
   { value: "viewer", label: "仅查看" },
+];
+
+const PUBLIC_ACCESS_OPTIONS = [
+  { value: "off", label: "仅文档成员可访问" },
+  { value: "viewer", label: "互联网获得链接的人可阅读" },
+  { value: "editor", label: "互联网获得链接的人可编辑" },
 ];
 
 interface ShareDialogProps {
@@ -26,7 +33,11 @@ interface ShareDialogProps {
 export function ShareDialog({ client, documentId, role, onClose, notify }: ShareDialogProps) {
   const isOwner = role === "owner";
   const [members, setMembers] = useState<DocumentMember[]>([]);
-  const [links, setLinks] = useState<DocumentShareLink[]>([]);
+  const [publicShare, setPublicShare] = useState<PublicShareState>({
+    access: "off",
+    token: null,
+    updatedAt: null,
+  });
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<CollaboratorRole>("editor");
   const [loading, setLoading] = useState(true);
@@ -37,12 +48,14 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
     let active = true;
     void Promise.all([
       client.members.list(documentId),
-      isOwner ? client.shareLinks.list(documentId) : Promise.resolve([]),
+      isOwner
+        ? client.publicShare.get(documentId)
+        : Promise.resolve<PublicShareState>({ access: "off", token: null, updatedAt: null }),
     ])
-      .then(([memberList, linkList]) => {
+      .then(([memberList, shareState]) => {
         if (!active) return;
         setMembers(memberList);
-        setLinks(linkList);
+        setPublicShare(shareState);
         setError("");
       })
       .catch((err) => {
@@ -110,31 +123,46 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
     }
   }
 
-  async function handleCreateLink() {
+  const isPublic = publicShare.access !== "off" && Boolean(publicShare.token);
+  const shareUrl = isPublic
+    ? `${location.origin}${location.pathname}?share=${encodeURIComponent(publicShare.token!)}`
+    : location.href;
+
+  async function handlePublicAccessChange(next: PublicShareAccess) {
     setBusy(true);
     setError("");
 
     try {
-      const created = await client.shareLinks.create(documentId);
-      setLinks((prev) => [created, ...prev]);
-      notify("已生成只读分享链接");
+      const updated = await client.publicShare.set(documentId, next);
+      setPublicShare(updated);
+      notify(
+        next === "off"
+          ? "已设为仅文档成员可访问"
+          : next === "editor"
+            ? "已设为互联网获得链接的人可编辑"
+            : "已设为互联网获得链接的人可阅读",
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "创建分享链接失败");
+      setError(err instanceof Error ? err.message : "更新链接权限失败");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleRevokeLink(linkId: string) {
+  async function handleResetLink() {
     setBusy(true);
     setError("");
 
     try {
-      await client.shareLinks.revoke(documentId, linkId);
-      setLinks((prev) => prev.filter((l) => l.id !== linkId));
-      notify("已吊销分享链接");
+      const updated = await client.publicShare.reset(documentId);
+      setPublicShare(updated);
+
+      if (updated.token) {
+        const url = `${location.origin}${location.pathname}?share=${encodeURIComponent(updated.token)}`;
+        await copyText(url, "链接已重置并复制，旧链接已失效");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "吊销链接失败");
+      setError(err instanceof Error ? err.message : "重置链接失败");
     } finally {
       setBusy(false);
     }
@@ -243,52 +271,57 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
 
         {isOwner && (
           <div className={styles.section}>
-            <div className={styles.header}>
-              <p className={styles.sectionTitle}>公开只读分享链接</p>
-              <Button onClick={() => void handleCreateLink()} disabled={busy}>
-                <Link2 size={14} />
-                <span>生成链接</span>
-              </Button>
-            </div>
-            {links.length === 0 ? (
-              <span className={styles.empty}>暂无有效分享链接，生成后任何人均可只读访问。</span>
-            ) : (
-              <div className={styles.list}>
-                {links.map((link) => {
-                  const shareUrl = `${location.origin}${location.pathname}?share=${encodeURIComponent(link.token)}`;
-
-                  return (
-                    <div key={link.id} className={styles.row}>
-                      <span className={styles.linkUrl} title={shareUrl}>
-                        {shareUrl}
-                      </span>
-                      <div className={styles.rowActions}>
-                        <Button
-                          aria-label="复制分享链接"
-                          onClick={() => void copyText(shareUrl, "只读分享链接已复制")}
-                        >
-                          <Copy size={14} />
-                        </Button>
-                        <Button
-                          aria-label="吊销分享链接"
-                          onClick={() => void handleRevokeLink(link.id)}
-                          disabled={busy}
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
+            <p className={styles.sectionTitle}>链接分享</p>
+            <div className={styles.row}>
+              <div className={styles.memberInfo}>
+                <span
+                  className={styles.memberName}
+                  style={{ display: "flex", alignItems: "center", gap: 6 }}
+                >
+                  {isPublic ? <Globe size={14} /> : <Lock size={14} />}
+                  {publicShare.access === "editor"
+                    ? "互联网获得链接的人可编辑"
+                    : isPublic
+                      ? "互联网获得链接的人可阅读"
+                      : "仅文档成员可访问"}
+                </span>
+                <span className={styles.memberEmail}>
+                  {publicShare.access === "editor"
+                    ? "任何获得链接的人均可协作编辑"
+                    : isPublic
+                      ? "任何获得链接的人均可免登录阅读"
+                      : "只有上方文档成员登录后可访问"}
+                </span>
               </div>
-            )}
+              <div className={styles.rowActions}>
+                <SelectField
+                  label="链接权限"
+                  value={publicShare.access}
+                  options={PUBLIC_ACCESS_OPTIONS}
+                  onChange={(next) => {
+                    if (next) void handlePublicAccessChange(next as PublicShareAccess);
+                  }}
+                  disabled={busy || loading}
+                />
+                {isPublic && (
+                  <Button
+                    aria-label="重置链接"
+                    title="重置链接（旧链接将立即失效）"
+                    onClick={() => void handleResetLink()}
+                    disabled={busy}
+                  >
+                    <RefreshCw size={14} />
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
         <div className={styles.header}>
-          <Button onClick={() => void copyText(location.href, "文档链接已复制")}>
+          <Button onClick={() => void copyText(shareUrl, "链接已复制")} disabled={busy || loading}>
             <Copy size={14} />
-            <span>复制协作者链接</span>
+            <span>复制链接</span>
           </Button>
           <Button onClick={onClose}>完成</Button>
         </div>

@@ -6,7 +6,6 @@ import {
   type CommentMessage,
   type DocumentMeta,
   type DocumentMember,
-  type DocumentShareLink,
   type DocumentVersionMeta,
   type Folder,
   type RelativeSelection,
@@ -14,6 +13,13 @@ import {
   type UserDocumentState,
   type VersionSource,
 } from "@formd/shared";
+
+export interface StoredPublicShare {
+  documentId: string;
+  token: string;
+  role: CollaboratorRole;
+  updatedAt: string;
+}
 
 export interface StoredDocumentVersion extends DocumentVersionMeta {
   state: Uint8Array;
@@ -169,11 +175,11 @@ export interface AppStore {
   }): Promise<DocumentMember>;
   removeDocumentMember(documentId: string, userId: string): Promise<boolean>;
 
-  // Document share links
-  listShareLinks(documentId: string): Promise<DocumentShareLink[]>;
-  createShareLink(link: DocumentShareLink): Promise<DocumentShareLink>;
-  revokeShareLink(documentId: string, linkId: string): Promise<boolean>;
-  findActiveShareLinkByToken(token: string): Promise<DocumentShareLink | null>;
+  // Document public share (1:1 per document)
+  getPublicShare(documentId: string): Promise<StoredPublicShare | null>;
+  upsertPublicShare(share: StoredPublicShare): Promise<StoredPublicShare>;
+  deletePublicShare(documentId: string): Promise<StoredPublicShare | null>;
+  findPublicShareByToken(token: string): Promise<StoredPublicShare | null>;
 
   // Document versions
   listDocumentVersions(documentId: string): Promise<DocumentVersionMeta[]>;

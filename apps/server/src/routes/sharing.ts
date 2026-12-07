@@ -16,11 +16,8 @@ const updateMemberRoleSchema = z.object({
   role: collaboratorRoleSchema,
 });
 
-const createShareLinkSchema = z.object({
-  expiresAt: z
-    .union([z.string().refine((val) => !Number.isNaN(Date.parse(val))), z.null()])
-    .optional()
-    .default(null),
+const setPublicShareSchema = z.object({
+  access: z.enum(["off", "viewer", "editor"]),
 });
 
 export function registerSharingRoutes(
@@ -79,33 +76,30 @@ export function registerSharingRoutes(
     return c.json({ ok: true });
   });
 
-  app.get("/api/documents/:id/share-links", async (c) => {
-    return c.json(await documents.listShareLinks(c.req.param("id"), c.get("user").id));
+  app.get("/api/documents/:id/public-share", async (c) => {
+    return c.json(await documents.getPublicShare(c.req.param("id"), c.get("user").id));
   });
 
-  app.post("/api/documents/:id/share-links", limitJsonBody, parseJsonBody, async (c) => {
-    const parsed = createShareLinkSchema.safeParse(c.get("jsonBody"));
-    if (!parsed.success) return c.json({ error: "无效的过期时间" }, 400);
+  app.put("/api/documents/:id/public-share", limitJsonBody, parseJsonBody, async (c) => {
+    const parsed = setPublicShareSchema.safeParse(c.get("jsonBody"));
+    if (!parsed.success) return c.json({ error: "无效的公开访问权限" }, 400);
 
-    const link = await documents.createShareLink(
-      c.req.param("id"),
-      c.get("user").id,
-      parsed.data.expiresAt,
-    );
-
-    return c.json(link, 201);
-  });
-
-  app.delete("/api/documents/:id/share-links/:linkId", async (c) => {
     const documentId = c.req.param("id");
-    const { revoked, token } = await documents.revokeShareLink(
+    const { state, revokedTokens } = await documents.setPublicShare(
       documentId,
       c.get("user").id,
-      c.req.param("linkId"),
+      parsed.data.access,
     );
-    if (!revoked) return c.json({ error: "分享链接不存在" }, 404);
-    if (token) collaboration?.disconnectShareToken(documentId, token);
+    for (const token of revokedTokens) collaboration?.disconnectShareToken(documentId, token);
 
-    return c.json({ ok: true });
+    return c.json(state);
+  });
+
+  app.post("/api/documents/:id/public-share/reset", async (c) => {
+    const documentId = c.req.param("id");
+    const { state, revokedTokens } = await documents.resetPublicShare(documentId, c.get("user").id);
+    for (const token of revokedTokens) collaboration?.disconnectShareToken(documentId, token);
+
+    return c.json(state);
   });
 }

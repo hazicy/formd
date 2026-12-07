@@ -4,7 +4,6 @@ import type {
   DocumentMeta,
   DocumentMember,
   DocumentRole,
-  DocumentShareLink,
   Folder,
   UserDocumentState,
 } from "@formd/shared";
@@ -19,6 +18,7 @@ import {
   type StoredCommentThreadEntry,
   type StoredDocument,
   type StoredDocumentVersion,
+  type StoredPublicShare,
   type StoredUserDocumentState,
 } from "../src/storage/index";
 
@@ -43,7 +43,7 @@ export function createMemoryStore(): AppStore {
       updatedAt: string;
     }
   >();
-  const shareLinks = new Map<string, DocumentShareLink>();
+  const publicShares = new Map<string, StoredPublicShare>();
   const versions = new Map<string, StoredDocumentVersion[]>();
   const commentThreads = new Map<string, StoredCommentThread[]>();
   const apiTokens = new Map<
@@ -225,9 +225,7 @@ export function createMemoryStore(): AppStore {
         if (entry.documentId === id) members.delete(key);
       }
 
-      for (const [key, entry] of shareLinks) {
-        if (entry.documentId === id) shareLinks.delete(key);
-      }
+      publicShares.delete(id);
 
       versions.delete(id);
     },
@@ -424,37 +422,30 @@ export function createMemoryStore(): AppStore {
       return members.delete(memberKey(documentId, userId));
     },
 
-    async listShareLinks(documentId) {
-      return [...shareLinks.values()]
-        .filter((link) => link.documentId === documentId && link.revokedAt === null)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    async getPublicShare(documentId) {
+      const share = publicShares.get(documentId);
+
+      return share ? { ...share } : null;
     },
 
-    async createShareLink(link) {
-      if (!records.has(link.documentId)) throw new HttpError("文档不存在", 404);
-      shareLinks.set(link.id, { ...link });
+    async upsertPublicShare(share) {
+      if (!records.has(share.documentId)) throw new HttpError("文档不存在", 404);
+      publicShares.set(share.documentId, { ...share });
 
-      return { ...link };
+      return { ...share };
     },
 
-    async revokeShareLink(documentId, linkId) {
-      const existing = shareLinks.get(linkId);
+    async deletePublicShare(documentId) {
+      const existing = publicShares.get(documentId);
+      if (!existing) return null;
+      publicShares.delete(documentId);
 
-      if (!existing || existing.documentId !== documentId || existing.revokedAt !== null) {
-        return false;
-      }
-
-      shareLinks.set(linkId, { ...existing, revokedAt: new Date().toISOString() });
-
-      return true;
+      return { ...existing };
     },
 
-    async findActiveShareLinkByToken(token) {
-      for (const link of shareLinks.values()) {
-        if (link.token !== token || link.revokedAt !== null) continue;
-        if (link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now()) return null;
-
-        return { ...link };
+    async findPublicShareByToken(token) {
+      for (const share of publicShares.values()) {
+        if (share.token === token) return { ...share };
       }
 
       return null;

@@ -53,22 +53,19 @@ export interface DocumentMember {
   updatedAt: string;
 }
 
-export interface DocumentShareLink {
-  id: string;
-  documentId: string;
-  token: string;
-  role: "viewer";
-  createdBy: string | null;
-  expiresAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
+export type PublicShareAccess = "off" | "viewer" | "editor";
+
+export interface PublicShareState {
+  access: PublicShareAccess;
+  token: string | null;
+  updatedAt: string | null;
 }
 
 export interface SharedDocumentView {
   id: string;
   title: string;
   content: string;
-  role: "viewer";
+  role: CollaboratorRole;
   updatedAt: string;
 }
 

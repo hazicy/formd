@@ -1,10 +1,11 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type * as Y from "yjs";
 import type {
   CollaboratorRole,
   DocumentMember,
   DocumentRole,
-  DocumentShareLink,
+  PublicShareAccess,
+  PublicShareState,
   SharedDocumentView,
 } from "@formd/shared";
 import { HttpError, type AppStore, type StoredDocumentMeta } from "../storage/index";
@@ -106,62 +107,83 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     return store.removeDocumentMember(documentId, targetUserId);
   }
 
-  async function listShareLinks(documentId: string, actorId: string): Promise<DocumentShareLink[]> {
+  async function getPublicShare(documentId: string, actorId: string): Promise<PublicShareState> {
     const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理分享链接", 403);
+    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理公开访问", 403);
+    const share = await store.getPublicShare(documentId);
 
-    return store.listShareLinks(documentId);
+    return share
+      ? { access: share.role, token: share.token, updatedAt: share.updatedAt }
+      : { access: "off", token: null, updatedAt: null };
   }
 
-  async function createShareLink(
+  async function setPublicShare(
     documentId: string,
     actorId: string,
-    expiresAt: string | null = null,
-  ): Promise<DocumentShareLink> {
+    access: PublicShareAccess,
+  ): Promise<{ state: PublicShareState; revokedTokens: string[] }> {
     const meta = await getMeta(documentId);
     if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以创建分享链接", 403);
-    const link: DocumentShareLink = {
-      id: randomUUID(),
+    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以管理公开访问", 403);
+
+    if (access === "off") {
+      const deleted = await store.deletePublicShare(documentId);
+
+      return {
+        state: { access: "off", token: null, updatedAt: null },
+        revokedTokens: deleted ? [deleted.token] : [],
+      };
+    }
+
+    const existing = await store.getPublicShare(documentId);
+    const updated = await store.upsertPublicShare({
+      documentId,
+      token: existing?.token ?? randomBytes(24).toString("base64url"),
+      role: access,
+      updatedAt: new Date().toISOString(),
+    });
+    // Disconnect existing WS connections when role changes (e.g. editor -> viewer)
+    const revokedTokens = existing && existing.role !== access ? [existing.token] : [];
+
+    return {
+      state: { access: updated.role, token: updated.token, updatedAt: updated.updatedAt },
+      revokedTokens,
+    };
+  }
+
+  async function resetPublicShare(
+    documentId: string,
+    actorId: string,
+  ): Promise<{ state: PublicShareState; revokedTokens: string[] }> {
+    const meta = await getMeta(documentId);
+    if (!meta) throw new HttpError("文档不存在", 404);
+    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以重置公开链接", 403);
+    const existing = await store.getPublicShare(documentId);
+    const updated = await store.upsertPublicShare({
       documentId,
       token: randomBytes(24).toString("base64url"),
-      role: "viewer",
-      createdBy: actorId,
-      expiresAt,
-      revokedAt: null,
-      createdAt: new Date().toISOString(),
+      role: existing?.role ?? "viewer",
+      updatedAt: new Date().toISOString(),
+    });
+
+    return {
+      state: { access: updated.role, token: updated.token, updatedAt: updated.updatedAt },
+      revokedTokens: existing ? [existing.token] : [],
     };
-
-    return store.createShareLink(link);
-  }
-
-  async function revokeShareLink(
-    documentId: string,
-    actorId: string,
-    linkId: string,
-  ): Promise<{ revoked: boolean; token?: string }> {
-    const meta = await getMeta(documentId);
-    if (!meta) throw new HttpError("文档不存在", 404);
-    if (meta.ownerId !== actorId) throw new HttpError("只有文档所有者可以吊销分享链接", 403);
-    const links = await store.listShareLinks(documentId);
-    const target = links.find((l) => l.id === linkId);
-    const revoked = await store.revokeShareLink(documentId, linkId);
-
-    return { revoked, token: target?.token };
   }
 
   async function getSharedDocument(token: string): Promise<SharedDocumentView | null> {
-    const link = await store.findActiveShareLinkByToken(token);
-    if (!link) return null;
-    const [meta, ydoc] = await Promise.all([getMeta(link.documentId), getYDoc(link.documentId)]);
+    const share = await store.findPublicShareByToken(token);
+    if (!share) return null;
+    const [meta, ydoc] = await Promise.all([getMeta(share.documentId), getYDoc(share.documentId)]);
     if (!meta || !ydoc) return null;
 
     return {
       id: meta.id,
       title: meta.title,
       content: ydoc.getText("content").toString(),
-      role: "viewer",
+      role: share.role,
       updatedAt: meta.updatedAt,
     };
   }
@@ -171,9 +193,9 @@ export function createDocumentSharingOps(ctx: DocumentSharingContext) {
     addMember,
     updateMemberRole,
     removeMember,
-    listShareLinks,
-    createShareLink,
-    revokeShareLink,
+    getPublicShare,
+    setPublicShare,
+    resetPublicShare,
     getSharedDocument,
   };
 }
