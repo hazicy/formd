@@ -8,7 +8,7 @@ import type {
 } from "@formd/shared";
 import { History, RotateCcw, Save, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, Input } from "../../ui";
+import { Button, Input, Modal, ModalActions, ModalClose } from "../../ui";
 import styles from "./versions.module.css";
 
 const sourceLabels: Record<VersionSource, string> = {
@@ -37,6 +37,8 @@ export function VersionsPanel({
   const canEdit = role !== "viewer";
   const [versions, setVersions] = useState<DocumentVersionMeta[]>([]);
   const [selected, setSelected] = useState<DocumentVersionDetail | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
   const [label, setLabel] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -66,12 +68,15 @@ export function VersionsPanel({
 
   async function handleSelect(versionId: string) {
     setError("");
+    setLoadingPreview(true);
 
     try {
       const detail = await client.versions.get(documentId, versionId);
       setSelected(detail);
     } catch (err) {
       setError(err instanceof Error ? err.message : "读取版本内容失败");
+    } finally {
+      setLoadingPreview(false);
     }
   }
 
@@ -95,14 +100,7 @@ export function VersionsPanel({
   async function handleRestore() {
     if (!selected) return;
 
-    if (
-      !window.confirm(
-        `确定要将文档恢复到 v${selected.versionNumber} 吗？当前内容会自动保留为保护快照。`,
-      )
-    ) {
-      return;
-    }
-
+    setConfirmRestore(false);
     setBusy(true);
     setError("");
 
@@ -172,7 +170,12 @@ export function VersionsPanel({
                 <span className={styles.sourceBadge}>{sourceLabels[item.source]}</span>
               </div>
               <span className={styles.meta}>
-                {new Date(item.createdAt).toLocaleString()}
+                {new Date(item.createdAt).toLocaleString("zh-CN", {
+                  month: "2-digit",
+                  day: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
                 {item.createdByName ? ` · ${item.createdByName}` : ""}
               </span>
             </button>
@@ -180,21 +183,39 @@ export function VersionsPanel({
         )}
       </div>
 
-      {selected && (
+      {(selected || loadingPreview) && (
         <div className={styles.preview}>
           <div className={styles.previewHeader}>
             <span className={styles.versionNum}>
-              预览 v{selected.versionNumber} · {selected.title}
+              {loadingPreview
+                ? "正在加载版本内容…"
+                : `预览 v${selected!.versionNumber} · ${selected!.title}`}
             </span>
-            {canEdit && (
-              <Button onClick={() => void handleRestore()} disabled={busy}>
+            {canEdit && selected && !loadingPreview && (
+              <Button onClick={() => setConfirmRestore(true)} disabled={busy}>
                 <RotateCcw size={13} />
                 <span>恢复此版本</span>
               </Button>
             )}
           </div>
-          <pre className={styles.previewContent}>{selected.content || "（空文档）"}</pre>
+          {!loadingPreview && selected && (
+            <pre className={styles.previewContent}>{selected.content || "（空文档）"}</pre>
+          )}
         </div>
+      )}
+      {confirmRestore && selected && (
+        <Modal
+          title={`恢复到 v${selected.versionNumber}`}
+          description="确定要将文档恢复到此版本吗？当前内容会自动保留为保护快照。"
+          onClose={() => setConfirmRestore(false)}
+        >
+          <ModalActions>
+            <ModalClose render={<Button />}>取消</ModalClose>
+            <Button onClick={() => void handleRestore()} disabled={busy}>
+              确认恢复
+            </Button>
+          </ModalActions>
+        </Modal>
       )}
     </aside>
   );

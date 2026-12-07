@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { type FormdApi } from "@formd/client";
 import type {
   CollaboratorRole,
@@ -178,14 +179,21 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
   }
 
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="分享与权限管理">
-      <div className={styles.dialog}>
-        <div className={styles.header}>
-          <h2>分享与权限</h2>
-          <Button aria-label="关闭" onClick={onClose}>
-            <X size={16} />
-          </Button>
-        </div>
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.backdrop} />
+        <Dialog.Popup className={styles.dialog} aria-label="分享与权限管理">
+          <div className={styles.header}>
+            <Dialog.Title>分享与权限</Dialog.Title>
+            <Button aria-label="关闭" onClick={onClose}>
+              <X size={16} />
+            </Button>
+          </div>
 
         {error && (
           <div className={styles.error} role="alert">
@@ -325,7 +333,8 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
           </Button>
           <Button onClick={onClose}>完成</Button>
         </div>
-      </div>
-    </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -123,8 +123,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
       }
 
       await refetch();
-    } catch (err) {
-      setError(String(err));
+    } catch {
+      setError("无法连接服务器，请检查网络或服务器地址后重试");
     } finally {
       setBusy(false);
     }

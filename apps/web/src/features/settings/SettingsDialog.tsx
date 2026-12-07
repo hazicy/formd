@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { type PresenceUser } from "@formd/shared";
 import { KeyRound, LogOut, RotateCcw, Server, User, X } from "lucide-react";
 import { m } from "motion/react";
@@ -85,26 +86,22 @@ export function SettingsDialog({
   }
 
   return (
-    <div
-      className={styles.backdrop}
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      <m.div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="设置"
-        initial={{ opacity: 0, scale: 0.96, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        transition={islandSpring}
-      >
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.backdrop} />
+        <Dialog.Popup className={styles.popup} aria-label="设置">
+          <m.div
+            className={styles.dialog}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={islandSpring}
+          >
         <div className={styles.nav} role="tablist" aria-label="设置分类">
           <p className={styles.navTitle}>设置</p>
           {(Object.keys(tabMeta) as SettingsTab[]).map((key) => {
@@ -260,7 +257,9 @@ export function SettingsDialog({
             )}
           </div>
         </section>
-      </m.div>
-    </div>
+          </m.div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

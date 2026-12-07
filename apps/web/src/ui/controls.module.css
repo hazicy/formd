@@ -51,6 +51,9 @@
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   width: min(28rem, calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);

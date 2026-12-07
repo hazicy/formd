@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { type DocumentSession } from "@formd/client";
 import { MAX_COMMENT_LENGTH, resolveSelection } from "@formd/shared";
 import { type RelativeSelection } from "@formd/shared";
 import { MessageSquare, X } from "lucide-react";
+import { Button } from "../../ui";
 import styles from "./CommentsPanel.module.css";
 
 export function CommentsPanel({
@@ -61,6 +62,13 @@ export function CommentsPanel({
     }
   }
 
+  function handleTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   return (
     <aside className={styles.panel} aria-label="文档评论">
       <header className={styles.header}>
@@ -68,11 +76,10 @@ export function CommentsPanel({
           <MessageSquare size={15} />
           <span>评论</span>
         </h2>
-        <button type="button" className={styles.closeBtn} aria-label="关闭评论" onClick={onClose}>
+        <Button className={styles.closeBtn} aria-label="关闭评论" onClick={onClose}>
           <X size={15} />
-        </button>
+        </Button>
       </header>
-      {editable && <p>输入 @显示名称 提及协作者。</p>}
       {editable && draft && (
         <form
           onSubmit={(event) =>
@@ -87,19 +94,27 @@ export function CommentsPanel({
             autoFocus
             name="body"
             aria-label="新评论"
+            placeholder="输入评论，使用 @ 提及协作者（Ctrl/Cmd + Enter 发送）"
             maxLength={MAX_COMMENT_LENGTH}
+            onKeyDown={handleTextareaKeyDown}
             required
           />
           <div className={styles.actions}>
-            <button type="submit">发布评论</button>
-            <button type="button" onClick={() => onDraftChange(null)}>
+            <Button type="button" onClick={() => onDraftChange(null)}>
               取消
-            </button>
+            </Button>
+            <Button type="submit" className={styles.primary}>
+              发布评论
+            </Button>
           </div>
         </form>
       )}
-      {error && <p role="alert">{error}</p>}
-      {!threads.length && !draft && <p>暂无评论</p>}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      {!threads.length && !draft && <p className={styles.empty}>暂无评论，选中正文即可添加评论。</p>}
       {threads.map((thread) => (
         <article
           className={styles.thread}
@@ -127,18 +142,27 @@ export function CommentsPanel({
             <form
               onSubmit={(event) => submit(event, (body) => session.comments.reply(thread.id, body))}
             >
-              <textarea name="body" aria-label="回复内容" maxLength={MAX_COMMENT_LENGTH} required />
-              <button type="submit">回复</button>
+              <textarea
+                name="body"
+                aria-label="回复内容"
+                placeholder="输入回复（Ctrl/Cmd + Enter 发送）"
+                maxLength={MAX_COMMENT_LENGTH}
+                onKeyDown={handleTextareaKeyDown}
+                required
+              />
+              <Button type="submit" className={styles.primary}>
+                回复
+              </Button>
             </form>
           )}
-          {thread.resolved && <p>已解决</p>}
+          {thread.resolved && <p className={styles.resolved}>已解决</p>}
           {editable && (
-            <button
+            <Button
               type="button"
               onClick={() => session.comments.setResolved(thread.id, !thread.resolved)}
             >
               {thread.resolved ? "重新打开" : "标记为已解决"}
-            </button>
+            </Button>
           )}
         </article>
       ))}

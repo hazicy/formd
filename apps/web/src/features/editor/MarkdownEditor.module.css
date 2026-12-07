@@ -75,7 +75,8 @@
   font-weight: 600;
 }
 .selection-toolbar button:last-child:is(:hover, :focus-visible) {
-  background: var(--color-hover);
+  color: var(--color-accent);
+  background: rgb(0 122 255 / 17%);
 }
 .editor :global(.md-heading) {
   font-size: 1.08em;

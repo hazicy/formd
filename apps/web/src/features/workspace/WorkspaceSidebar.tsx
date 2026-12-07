@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
 import type { DocumentView } from "../library/useDocumentLibrary";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./workspace.module.css";
 
 export function WorkspaceSidebar({
@@ -80,6 +80,16 @@ export function WorkspaceSidebar({
   const favoritesCount = docs.filter((doc) => doc.isFavorited).length;
   const pinnedDocs = docs.filter((doc) => doc.isPinned);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   return (
     <>
       {open && <div className={styles["sidebar-backdrop"]} onClick={onClose} aria-hidden="true" />}
@@ -101,6 +111,7 @@ export function WorkspaceSidebar({
           <Button
             className={styles["icon-action"]}
             aria-label="搜索全部文档"
+            title="搜索全部文档"
             aria-expanded={searchOpen}
             onClick={() => {
               setSearchOpen(!searchOpen);

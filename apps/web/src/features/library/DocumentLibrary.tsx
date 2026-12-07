@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Star,
+  X,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { EntryMenu, type EntryCommand } from "./LibraryControls";
@@ -118,11 +119,21 @@ function LibraryToolbar({
           <div className={styles["library-search"]} role="search" aria-label="当前文档视图">
             <Search size={14} aria-hidden="true" />
             <Input
+              type="search"
               aria-label="搜索文档"
               placeholder="搜索文档…"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
             />
+            {query && (
+              <Button
+                className={styles["search-clear"]}
+                aria-label="清空搜索"
+                onClick={() => onQueryChange("")}
+              >
+                <X size={12} />
+              </Button>
+            )}
           </div>
           <div className={styles["layout-toggle"]} role="group" aria-label="视图切换">
             <Button
@@ -273,14 +284,8 @@ function DocumentCollection({
                   >
                     {entry.title}
                   </button>
-                  {snippetById.has(entry.id) ? (
+                  {snippetById.has(entry.id) && (
                     <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
-                  ) : (
-                    <div className={styles["doc-card-lines"]} aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
                   )}
                 </div>
                 <footer className={styles["doc-card-meta"]}>
@@ -406,11 +411,24 @@ function DocumentCollection({
           {!visibleDocuments.length && (
             <tr>
               <td className={styles["list-empty"]} colSpan={5}>
-                {loading || searching
-                  ? "正在加载文档…"
-                  : normalizedQuery
-                    ? "没有匹配的文档"
-                    : documentViews[view].empty}
+                <div className={styles["library-empty"]}>
+                  <span className={styles["library-empty-icon"]} aria-hidden="true">
+                    <FileText size={22} />
+                  </span>
+                  <p>
+                    {loading || searching
+                      ? "正在加载文档…"
+                      : normalizedQuery
+                        ? "没有匹配的文档"
+                        : documentViews[view].empty}
+                  </p>
+                  {!loading && !searching && !normalizedQuery && (
+                    <Button className={styles.primary} disabled={busy} onClick={onCreate}>
+                      <Plus size={15} />
+                      新建文档
+                    </Button>
+                  )}
+                </div>
               </td>
             </tr>
           )}

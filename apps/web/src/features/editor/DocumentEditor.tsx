@@ -116,7 +116,12 @@ export function DocumentEditor({
           )}
           {doc && (
             <>
-              <span className={styles.status} role="img" aria-label={statusLabels[status]}>
+              <span
+                className={styles.status}
+                role="img"
+                tabIndex={0}
+                aria-label={statusLabels[status]}
+              >
                 <span className={`${styles.dot} ${status !== "connected" ? styles.offline : ""}`} />
                 <span className={styles["status-tooltip"]} aria-hidden="true">
                   {statusLabels[status]}
@@ -170,6 +175,7 @@ export function DocumentEditor({
                 <Input
                   className={styles.title}
                   aria-label="文档标题"
+                  placeholder="无标题文档"
                   maxLength={160}
                   value={title}
                   readOnly={isReadOnly}

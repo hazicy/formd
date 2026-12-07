@@ -34,6 +34,7 @@ body {
   padding: var(--space-2) var(--space-3);
   background: transparent;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
@@ -68,6 +69,10 @@ body {
 
 a {
   color: var(--color-link);
+}
+
+:where(h1, h2) {
+  text-wrap: balance;
 }
 
 svg {

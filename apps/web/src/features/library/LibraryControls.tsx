@@ -56,7 +56,11 @@ export function ActionDialog({ action, close }: { action: LibraryAction; close: 
         )}
         <ModalActions>
           <ModalClose render={<Button />}>取消</ModalClose>
-          <Button type="submit" className={styles.primary} disabled={naming && !name.trim()}>
+          <Button
+            type="submit"
+            className={!action.destination && !naming ? styles.danger : styles.primary}
+            disabled={naming && !name.trim()}
+          >
             {action.destination ? "移动" : naming ? "保存" : "删除"}
           </Button>
         </ModalActions>
