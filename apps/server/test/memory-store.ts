@@ -1,7 +1,9 @@
 import { memoryAdapter } from "better-auth/adapters/memory";
 import type {
   CollaboratorRole,
+  DocumentMeta,
   DocumentMember,
+  DocumentRole,
   DocumentShareLink,
   Folder,
   UserDocumentState,
@@ -12,6 +14,9 @@ import {
   toUserDocumentState,
   validateFolder,
   type AppStore,
+  type ListDocumentsFilter,
+  type StoredCommentThread,
+  type StoredCommentThreadEntry,
   type StoredDocument,
   type StoredDocumentVersion,
   type StoredUserDocumentState,
@@ -40,6 +45,7 @@ export function createMemoryStore(): AppStore {
   >();
   const shareLinks = new Map<string, DocumentShareLink>();
   const versions = new Map<string, StoredDocumentVersion[]>();
+  const commentThreads = new Map<string, StoredCommentThread[]>();
   const apiTokens = new Map<
     string,
     {
@@ -73,6 +79,52 @@ export function createMemoryStore(): AppStore {
     return (authData.user ?? []) as MemoryUserRecord[];
   }
 
+  function compareMeta(a: DocumentMeta, b: DocumentMeta): number {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) {
+      return b.pinnedAt.localeCompare(a.pinnedAt);
+    }
+
+    return b.updatedAt.localeCompare(a.updatedAt);
+  }
+
+  function matchDocsForUser(userId: string, options: ListDocumentsFilter = {}) {
+    const scope = options.scope ?? "all";
+    const items: Array<{ meta: DocumentMeta; contentText: string }> = [];
+
+    for (const doc of records.values()) {
+      const isOwner = doc.ownerId === userId;
+      const member = members.get(memberKey(doc.id, userId));
+      const role: DocumentRole | undefined = isOwner ? "owner" : member?.role;
+      if (!role) continue;
+      if (scope === "owned" && !isOwner) continue;
+      if (scope === "shared" && isOwner) continue;
+      if (options.folderId !== undefined && (!isOwner || doc.folderId !== options.folderId)) {
+        continue;
+      }
+
+      const state = toUserDocumentState(states.get(stateKey(userId, doc.id)));
+      if (options.pinned !== undefined && state.isPinned !== options.pinned) continue;
+      if (options.favorited !== undefined && state.isFavorited !== options.favorited) continue;
+
+      items.push({
+        meta: {
+          id: doc.id,
+          ownerId: doc.ownerId,
+          title: doc.title,
+          folderId: doc.folderId,
+          createdAt: doc.createdAt,
+          updatedAt: doc.updatedAt,
+          ...state,
+          role,
+        },
+        contentText: doc.contentText,
+      });
+    }
+
+    return items;
+  }
+
   return {
     authDatabase: memoryAdapter(authData),
 
@@ -80,13 +132,84 @@ export function createMemoryStore(): AppStore {
       return [...records.values()].map((doc) => ({ ...doc }));
     },
 
+    async getDocument(id) {
+      const doc = records.get(id);
+
+      return doc ? { ...doc } : null;
+    },
+
+    async getDocumentMeta(id) {
+      const doc = records.get(id);
+      if (!doc) return null;
+      const { state: _state, contentText: _contentText, ...meta } = doc;
+
+      return { ...meta };
+    },
+
+    async listDocumentsForUser(userId, options = {}) {
+      return matchDocsForUser(userId, options)
+        .map((entry) => entry.meta)
+        .sort(compareMeta);
+    },
+
+    async searchDocumentsForUser(userId, terms, options = {}) {
+      const lowered = terms.map((t) => t.toLowerCase());
+
+      return matchDocsForUser(userId, options).filter(({ meta, contentText }) => {
+        const titleLower = meta.title.toLowerCase();
+        const contentLower = contentText.toLowerCase();
+
+        return lowered.every((term) => titleLower.includes(term) || contentLower.includes(term));
+      });
+    },
+
     async upsertDocument(doc) {
       if (doc.folderId && !folders.has(doc.folderId)) throw new HttpError("文件夹不存在", 404);
       records.set(doc.id, { ...doc });
     },
 
+    async replaceUnresolvedCommentThreads(documentId, threads) {
+      if (threads.length === 0) commentThreads.delete(documentId);
+      else commentThreads.set(documentId, threads.map((t) => ({ ...t })));
+    },
+
+    async listUnresolvedCommentThreadsForUser(userId) {
+      const result: StoredCommentThreadEntry[] = [];
+
+      for (const [documentId, threads] of commentThreads) {
+        const doc = records.get(documentId);
+        if (!doc) continue;
+        const isOwner = doc.ownerId === userId;
+        const hasMember = members.has(memberKey(documentId, userId));
+        if (!isOwner && !hasMember) continue;
+
+        for (const thread of threads) {
+          result.push({
+            documentId,
+            documentTitle: doc.title,
+            thread: { ...thread },
+          });
+        }
+      }
+
+      return result;
+    },
+
+    async updateDocumentMeta(meta) {
+      if (meta.folderId && !folders.has(meta.folderId)) throw new HttpError("文件夹不存在", 404);
+      const existing = records.get(meta.id);
+      if (!existing) return;
+      records.set(meta.id, {
+        ...existing,
+        title: meta.title,
+        folderId: meta.folderId,
+        updatedAt: meta.updatedAt,
+      });
+    },
+
     async deleteDocument(id) {
       records.delete(id);
+      commentThreads.delete(id);
 
       for (const [key, entry] of states) {
         if (entry.documentId === id) states.delete(key);

@@ -45,8 +45,7 @@ function applyTextDiff(text: Y.Text, next: string) {
 
 export interface DocumentVersionsContext {
   store: AppStore;
-  metas: Map<string, StoredDocumentMeta>;
-  ydocs: Map<string, Y.Doc>;
+  ensureLoaded(documentId: string): Promise<{ meta: StoredDocumentMeta; ydoc: Y.Doc } | null>;
   lastAutoSnapshot: Map<string, { at: number; content: string }>;
   resolveRole(documentId: string, userId: string): Promise<DocumentRole | null>;
   write<T>(operation: () => Promise<T>): Promise<T>;
@@ -55,7 +54,7 @@ export interface DocumentVersionsContext {
 }
 
 export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
-  const { store, metas, ydocs, lastAutoSnapshot, resolveRole, write, save, mergeMeta } = ctx;
+  const { store, ensureLoaded, lastAutoSnapshot, resolveRole, write, save, mergeMeta } = ctx;
 
   async function recordVersion(
     documentId: string,
@@ -63,9 +62,9 @@ export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
     label: string | null,
     createdBy: string | null,
   ): Promise<DocumentVersionMeta> {
-    const meta = metas.get(documentId);
-    const ydoc = ydocs.get(documentId);
-    if (!meta || !ydoc) throw new HttpError("文档不存在", 404);
+    const loaded = await ensureLoaded(documentId);
+    if (!loaded) throw new HttpError("文档不存在", 404);
+    const { meta, ydoc } = loaded;
     const created = await store.createDocumentVersion({
       id: randomUUID(),
       documentId,
@@ -128,9 +127,9 @@ export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
     if (!role || role === "viewer") throw new HttpError("无权恢复文档版本", 403);
 
     return write(async () => {
-      const meta = metas.get(documentId);
-      const ydoc = ydocs.get(documentId);
-      if (!meta || !ydoc) return null;
+      const loaded = await ensureLoaded(documentId);
+      if (!loaded) return null;
+      const { meta, ydoc } = loaded;
       const target = await store.getDocumentVersion(documentId, versionId);
       if (!target) return null;
       const targetContent = decodeStateContent(target.state);

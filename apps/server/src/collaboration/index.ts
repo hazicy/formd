@@ -57,7 +57,8 @@ export function createCollaboration() {
 
   function bind(
     server: Server,
-    getYDoc: (id: string) => Y.Doc | undefined,
+    acquireYDoc: (id: string) => Promise<Y.Doc | undefined>,
+    releaseYDoc: (id: string) => void,
     allowedOrigins: string[],
     confirmPersistence: (id: string, connection: object, reply: (saved: boolean) => void) => void,
     authenticateRequest: (
@@ -102,7 +103,7 @@ export function createCollaboration() {
 
       const shareToken = url.searchParams.get("shareToken")?.trim() || undefined;
       void authenticateRequest(id, headers, shareToken)
-        .then((authResult) => {
+        .then(async (authResult) => {
           if (authResult.status !== 200) {
             const statusText =
               authResult.status === 401
@@ -116,9 +117,9 @@ export function createCollaboration() {
             return;
           }
 
-          wss.handleUpgrade(req, socket, head, (ws) => {
-            const ydoc = getYDoc(id);
+          const ydoc = await acquireYDoc(id);
 
+          wss.handleUpgrade(req, socket, head, (ws) => {
             if (!ydoc) {
               ws.send(JSON.stringify({ type: "deleted" }));
               ws.close();
@@ -213,22 +214,29 @@ export function createCollaboration() {
                   return;
                 }
 
-                // Validate on a temporary document before mutating the shared document.
-                const update = toByteArray(message.data);
-                const candidate = new Y.Doc();
-
-                try {
-                  Y.applyUpdate(candidate, Y.encodeStateAsUpdate(ydoc));
-                  Y.applyUpdate(candidate, update);
-                  if (candidate.getText("content").length > MAX_CONTENT_LENGTH)
-                    throw new Error("Document too large");
-                } finally {
-                  candidate.destroy();
-                }
-
                 const { sequence } = message;
                 if (sequence !== undefined && (!Number.isSafeInteger(sequence) || sequence < 1))
                   throw new Error("Invalid update sequence");
+
+                const update = toByteArray(message.data);
+                // Fast-path: validate update framing in O(|update|). Since each inserted UTF-16
+                // code unit requires at least 1 byte in a Yjs update, only fall back to a full
+                // candidate Y.Doc check when the document is close enough to MAX_CONTENT_LENGTH.
+                Y.decodeUpdate(update);
+
+                if (ydoc.getText("content").length + update.byteLength > MAX_CONTENT_LENGTH) {
+                  const candidate = new Y.Doc();
+
+                  try {
+                    Y.applyUpdate(candidate, Y.encodeStateAsUpdate(ydoc));
+                    Y.applyUpdate(candidate, update);
+                    if (candidate.getText("content").length > MAX_CONTENT_LENGTH)
+                      throw new Error("Document too large");
+                  } finally {
+                    candidate.destroy();
+                  }
+                }
+
                 Y.applyUpdate(ydoc, update, ws);
 
                 if (sequence !== undefined) {
@@ -252,6 +260,7 @@ export function createCollaboration() {
               room.delete(ws);
               presence.delete(ws);
               connectionAuth.delete(ws);
+              releaseYDoc(id);
               broadcastPresence(id);
               if (!room.size) peers.delete(id);
             });

@@ -42,7 +42,7 @@ export async function searchDocuments(
 
   const limit = Math.max(1, Math.min(options.limit ?? DEFAULT_LIMIT, MAX_LIMIT));
   const maxMatches = Math.max(1, Math.min(options.maxMatchesPerDoc ?? DEFAULT_MAX_MATCHES, 20));
-  const accessible = await documents.list(userId, {
+  const candidates = await documents.searchCandidates(userId, terms, {
     folderId: options.folderId,
     pinned: options.pinned,
     favorited: options.favorited,
@@ -51,9 +51,8 @@ export async function searchDocuments(
 
   const hits: DocumentSearchHit[] = [];
 
-  for (const doc of accessible) {
+  for (const { meta: doc, contentText: content } of candidates) {
     const titleLower = doc.title.toLowerCase();
-    const content = documents.getYDoc(doc.id)?.getText("content").toString() ?? "";
     const contentLower = content.toLowerCase();
 
     // Every query term must appear in either the title or the content.

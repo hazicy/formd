@@ -1,15 +1,29 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import type { UserDocumentState } from "@formd/shared";
-import { authSchema, documentsTable, foldersTable, userDocumentStatesTable } from "../schema";
+import type {
+  CommentMessage,
+  DocumentMeta,
+  DocumentRole,
+  RelativeSelection,
+  UserDocumentState,
+} from "@formd/shared";
+import {
+  authSchema,
+  documentCommentThreadsTable,
+  documentMembersTable,
+  documentsTable,
+  foldersTable,
+  userDocumentStatesTable,
+} from "../schema";
 import {
   folderRemoval,
   HttpError,
   toUserDocumentState,
   validateFolder,
   type AppStore,
+  type ListDocumentsFilter,
 } from "../index";
 import { pgErrorCode } from "./shared";
 import { createPgSharingRepo } from "./sharing";
@@ -36,6 +50,45 @@ function datesToPg<T extends { createdAt: string; updatedAt: string }>(row: T) {
   };
 }
 
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+function buildDocumentAccessConditions(userId: string, options: ListDocumentsFilter = {}): SQL[] {
+  const conditions: SQL[] = [];
+  const scope = options.scope ?? "all";
+
+  if (scope === "owned") {
+    conditions.push(eq(documentsTable.ownerId, userId));
+  } else if (scope === "shared") {
+    conditions.push(
+      and(ne(documentsTable.ownerId, userId), isNotNull(documentMembersTable.userId))!,
+    );
+  } else {
+    conditions.push(
+      or(eq(documentsTable.ownerId, userId), isNotNull(documentMembersTable.userId))!,
+    );
+  }
+
+  if (options.folderId !== undefined) {
+    conditions.push(eq(documentsTable.ownerId, userId));
+    conditions.push(
+      options.folderId === null
+        ? isNull(documentsTable.folderId)
+        : eq(documentsTable.folderId, options.folderId),
+    );
+  }
+
+  if (options.pinned === true) conditions.push(isNotNull(userDocumentStatesTable.pinnedAt));
+  else if (options.pinned === false) conditions.push(isNull(userDocumentStatesTable.pinnedAt));
+
+  if (options.favorited === true) conditions.push(isNotNull(userDocumentStatesTable.favoritedAt));
+  else if (options.favorited === false)
+    conditions.push(isNull(userDocumentStatesTable.favoritedAt));
+
+  return conditions;
+}
+
 export function createPostgresStore(connectionString: string): AppStore {
   const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
   pool.on("error", (error) => console.error("Formd: PostgreSQL 连接异常", error));
@@ -43,10 +96,10 @@ export function createPostgresStore(connectionString: string): AppStore {
 
   type FolderTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-  function writeFolders<T>(operation: (tx: FolderTransaction) => Promise<T>) {
+  function writeFolders<T>(ownerId: string, operation: (tx: FolderTransaction) => Promise<T>) {
     return db.transaction(
       async (tx) => {
-        await tx.execute(sql`lock table folders in share row exclusive mode`);
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ownerId}))`);
 
         return operation(tx);
       },
@@ -64,15 +117,230 @@ export function createPostgresStore(connectionString: string): AppStore {
       return (await db.select().from(documentsTable)).map(datesToIso);
     },
 
+    async getDocument(id) {
+      const [row] = await db
+        .select()
+        .from(documentsTable)
+        .where(eq(documentsTable.id, id))
+        .limit(1);
+
+      return row ? datesToIso(row) : null;
+    },
+
+    async getDocumentMeta(id) {
+      const [row] = await db
+        .select({
+          id: documentsTable.id,
+          ownerId: documentsTable.ownerId,
+          title: documentsTable.title,
+          folderId: documentsTable.folderId,
+          createdAt: documentsTable.createdAt,
+          updatedAt: documentsTable.updatedAt,
+        })
+        .from(documentsTable)
+        .where(eq(documentsTable.id, id))
+        .limit(1);
+
+      return row ? datesToIso(row) : null;
+    },
+
+    async listDocumentsForUser(userId, options = {}) {
+      const conditions = buildDocumentAccessConditions(userId, options);
+      const rows = await db
+        .select({
+          id: documentsTable.id,
+          ownerId: documentsTable.ownerId,
+          title: documentsTable.title,
+          folderId: documentsTable.folderId,
+          createdAt: documentsTable.createdAt,
+          updatedAt: documentsTable.updatedAt,
+          memberRole: documentMembersTable.role,
+          pinnedAt: userDocumentStatesTable.pinnedAt,
+          favoritedAt: userDocumentStatesTable.favoritedAt,
+        })
+        .from(documentsTable)
+        .leftJoin(
+          documentMembersTable,
+          and(
+            eq(documentMembersTable.documentId, documentsTable.id),
+            eq(documentMembersTable.userId, userId),
+          ),
+        )
+        .leftJoin(
+          userDocumentStatesTable,
+          and(
+            eq(userDocumentStatesTable.documentId, documentsTable.id),
+            eq(userDocumentStatesTable.userId, userId),
+          ),
+        )
+        .where(and(...conditions))
+        .orderBy(
+          sql`${userDocumentStatesTable.pinnedAt} desc nulls last`,
+          desc(documentsTable.updatedAt),
+        );
+
+      return rows.map((row): DocumentMeta => {
+        const state = toUserDocumentState({
+          pinnedAt: row.pinnedAt ? row.pinnedAt.toISOString() : null,
+          favoritedAt: row.favoritedAt ? row.favoritedAt.toISOString() : null,
+        });
+        const role: DocumentRole =
+          row.ownerId === userId ? "owner" : ((row.memberRole as DocumentRole) ?? "viewer");
+
+        return {
+          id: row.id,
+          ownerId: row.ownerId,
+          title: row.title,
+          folderId: row.folderId,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+          ...state,
+          role,
+        };
+      });
+    },
+
+    async searchDocumentsForUser(userId, terms, options = {}) {
+      const conditions = buildDocumentAccessConditions(userId, options);
+
+      for (const term of terms) {
+        const pattern = `%${escapeLike(term)}%`;
+        conditions.push(
+          or(ilike(documentsTable.title, pattern), ilike(documentsTable.contentText, pattern))!,
+        );
+      }
+
+      const rows = await db
+        .select({
+          id: documentsTable.id,
+          ownerId: documentsTable.ownerId,
+          title: documentsTable.title,
+          contentText: documentsTable.contentText,
+          folderId: documentsTable.folderId,
+          createdAt: documentsTable.createdAt,
+          updatedAt: documentsTable.updatedAt,
+          memberRole: documentMembersTable.role,
+          pinnedAt: userDocumentStatesTable.pinnedAt,
+          favoritedAt: userDocumentStatesTable.favoritedAt,
+        })
+        .from(documentsTable)
+        .leftJoin(
+          documentMembersTable,
+          and(
+            eq(documentMembersTable.documentId, documentsTable.id),
+            eq(documentMembersTable.userId, userId),
+          ),
+        )
+        .leftJoin(
+          userDocumentStatesTable,
+          and(
+            eq(userDocumentStatesTable.documentId, documentsTable.id),
+            eq(userDocumentStatesTable.userId, userId),
+          ),
+        )
+        .where(and(...conditions));
+
+      return rows.map((row) => {
+        const state = toUserDocumentState({
+          pinnedAt: row.pinnedAt ? row.pinnedAt.toISOString() : null,
+          favoritedAt: row.favoritedAt ? row.favoritedAt.toISOString() : null,
+        });
+        const role: DocumentRole =
+          row.ownerId === userId ? "owner" : ((row.memberRole as DocumentRole) ?? "viewer");
+
+        return {
+          meta: {
+            id: row.id,
+            ownerId: row.ownerId,
+            title: row.title,
+            folderId: row.folderId,
+            createdAt: row.createdAt.toISOString(),
+            updatedAt: row.updatedAt.toISOString(),
+            ...state,
+            role,
+          },
+          contentText: row.contentText,
+        };
+      });
+    },
+
     async upsertDocument(doc) {
       const row = datesToPg(doc);
-      const { title, updatedAt, state, folderId } = row;
+      const { title, contentText, updatedAt, state, folderId } = row;
 
       try {
         await db.insert(documentsTable).values(row).onConflictDoUpdate({
           target: documentsTable.id,
-          set: { title, updatedAt, state, folderId },
+          set: { title, contentText, updatedAt, state, folderId },
         });
+      } catch (error) {
+        if (pgErrorCode(error) === "23503") throw new HttpError("文件夹不存在", 404);
+        throw error;
+      }
+    },
+
+    async replaceUnresolvedCommentThreads(documentId, threads) {
+      const now = new Date();
+      await db.transaction(async (tx) => {
+        await tx
+          .delete(documentCommentThreadsTable)
+          .where(eq(documentCommentThreadsTable.documentId, documentId));
+
+        if (threads.length > 0) {
+          await tx.insert(documentCommentThreadsTable).values(
+            threads.map((thread) => ({
+              documentId,
+              threadId: thread.threadId,
+              anchorJson: thread.anchor ? JSON.stringify(thread.anchor) : null,
+              messagesJson: JSON.stringify(thread.messages),
+              updatedAt: now,
+            })),
+          );
+        }
+      });
+    },
+
+    async listUnresolvedCommentThreadsForUser(userId) {
+      const rows = await db
+        .select({
+          documentId: documentCommentThreadsTable.documentId,
+          documentTitle: documentsTable.title,
+          threadId: documentCommentThreadsTable.threadId,
+          anchorJson: documentCommentThreadsTable.anchorJson,
+          messagesJson: documentCommentThreadsTable.messagesJson,
+        })
+        .from(documentCommentThreadsTable)
+        .innerJoin(documentsTable, eq(documentCommentThreadsTable.documentId, documentsTable.id))
+        .leftJoin(
+          documentMembersTable,
+          and(
+            eq(documentMembersTable.documentId, documentsTable.id),
+            eq(documentMembersTable.userId, userId),
+          ),
+        )
+        .where(or(eq(documentsTable.ownerId, userId), isNotNull(documentMembersTable.userId)));
+
+      return rows.map((row) => ({
+        documentId: row.documentId,
+        documentTitle: row.documentTitle,
+        thread: {
+          threadId: row.threadId,
+          anchor: row.anchorJson ? (JSON.parse(row.anchorJson) as RelativeSelection) : null,
+          messages: JSON.parse(row.messagesJson) as CommentMessage[],
+        },
+      }));
+    },
+
+    async updateDocumentMeta(meta) {
+      try {
+        await db
+          .update(documentsTable)
+          .set({
+            title: meta.title,
+            folderId: meta.folderId,
+            updatedAt: new Date(meta.updatedAt),
+          })
+          .where(eq(documentsTable.id, meta.id));
       } catch (error) {
         if (pgErrorCode(error) === "23503") throw new HttpError("文件夹不存在", 404);
         throw error;
@@ -210,7 +478,7 @@ export function createPostgresStore(connectionString: string): AppStore {
     },
 
     createFolder(folder) {
-      return writeFolders(async (tx) => {
+      return writeFolders(folder.ownerId, async (tx) => {
         const folders = (
           await tx.select().from(foldersTable).where(eq(foldersTable.ownerId, folder.ownerId))
         ).map(datesToIso);
@@ -222,7 +490,7 @@ export function createPostgresStore(connectionString: string): AppStore {
     },
 
     updateFolder(id, ownerId, changes) {
-      return writeFolders(async (tx) => {
+      return writeFolders(ownerId, async (tx) => {
         const folders = (
           await tx.select().from(foldersTable).where(eq(foldersTable.ownerId, ownerId))
         ).map(datesToIso);
@@ -244,7 +512,7 @@ export function createPostgresStore(connectionString: string): AppStore {
     },
 
     deleteFolder(id, ownerId) {
-      return writeFolders(async (tx) => {
+      return writeFolders(ownerId, async (tx) => {
         await tx
           .select({ id: foldersTable.id })
           .from(foldersTable)

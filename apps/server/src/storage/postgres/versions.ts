@@ -83,6 +83,7 @@ export function createPgVersionsRepo(db: PgDb): VersionsStoreMethods {
 
     async createDocumentVersion(version) {
       return db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${version.documentId}))`);
         const [latest] = await tx
           .select({ maxNum: sql<number>`coalesce(max(${documentVersionsTable.versionNumber}), 0)` })
           .from(documentVersionsTable)

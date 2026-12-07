@@ -3,10 +3,13 @@ import {
   MAX_TITLE_LENGTH,
   type ApiTokenMeta,
   type CollaboratorRole,
+  type CommentMessage,
+  type DocumentMeta,
   type DocumentMember,
   type DocumentShareLink,
   type DocumentVersionMeta,
   type Folder,
+  type RelativeSelection,
   type User,
   type UserDocumentState,
   type VersionSource,
@@ -26,7 +29,27 @@ export interface StoredDocumentMeta {
 }
 
 export interface StoredDocument extends StoredDocumentMeta {
+  contentText: string;
   state: Uint8Array;
+}
+
+export interface ListDocumentsFilter {
+  pinned?: boolean;
+  favorited?: boolean;
+  folderId?: string | null;
+  scope?: "all" | "owned" | "shared";
+}
+
+export interface StoredCommentThread {
+  threadId: string;
+  anchor: RelativeSelection | null;
+  messages: CommentMessage[];
+}
+
+export interface StoredCommentThreadEntry {
+  documentId: string;
+  documentTitle: string;
+  thread: StoredCommentThread;
 }
 
 export interface StoredUserDocumentState {
@@ -88,8 +111,23 @@ export interface AppStore {
 
   // Documents
   loadDocuments(): Promise<StoredDocument[]>;
+  getDocument(id: string): Promise<StoredDocument | null>;
+  getDocumentMeta(id: string): Promise<StoredDocumentMeta | null>;
+  listDocumentsForUser(userId: string, options?: ListDocumentsFilter): Promise<DocumentMeta[]>;
+  searchDocumentsForUser(
+    userId: string,
+    terms: string[],
+    options?: ListDocumentsFilter,
+  ): Promise<Array<{ meta: DocumentMeta; contentText: string }>>;
   upsertDocument(doc: StoredDocument): Promise<void>;
+  updateDocumentMeta(
+    meta: Pick<StoredDocumentMeta, "id" | "title" | "folderId" | "updatedAt">,
+  ): Promise<void>;
   deleteDocument(id: string): Promise<void>;
+
+  // Unresolved comment threads index (for fast inbox queries)
+  replaceUnresolvedCommentThreads(documentId: string, threads: StoredCommentThread[]): Promise<void>;
+  listUnresolvedCommentThreadsForUser(userId: string): Promise<StoredCommentThreadEntry[]>;
 
   // Per-user document states (pin / favorite)
   listUserDocumentStates(userId: string): Promise<Map<string, UserDocumentState>>;
