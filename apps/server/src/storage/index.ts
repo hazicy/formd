@@ -29,6 +29,7 @@ export interface StoredDocumentMeta {
   id: string;
   ownerId: string;
   title: string;
+  excerpt: string;
   folderId: string | null;
   createdAt: string;
   updatedAt: string;

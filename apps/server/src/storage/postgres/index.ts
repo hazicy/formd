@@ -133,6 +133,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           id: documentsTable.id,
           ownerId: documentsTable.ownerId,
           title: documentsTable.title,
+          excerpt: documentsTable.excerpt,
           folderId: documentsTable.folderId,
           createdAt: documentsTable.createdAt,
           updatedAt: documentsTable.updatedAt,
@@ -151,6 +152,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           id: documentsTable.id,
           ownerId: documentsTable.ownerId,
           title: documentsTable.title,
+          excerpt: documentsTable.excerpt,
           folderId: documentsTable.folderId,
           createdAt: documentsTable.createdAt,
           updatedAt: documentsTable.updatedAt,
@@ -191,6 +193,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           id: row.id,
           ownerId: row.ownerId,
           title: row.title,
+          excerpt: row.excerpt,
           folderId: row.folderId,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
@@ -215,6 +218,7 @@ export function createPostgresStore(connectionString: string): AppStore {
           id: documentsTable.id,
           ownerId: documentsTable.ownerId,
           title: documentsTable.title,
+          excerpt: documentsTable.excerpt,
           contentText: documentsTable.contentText,
           folderId: documentsTable.folderId,
           createdAt: documentsTable.createdAt,
@@ -253,6 +257,7 @@ export function createPostgresStore(connectionString: string): AppStore {
             id: row.id,
             ownerId: row.ownerId,
             title: row.title,
+            excerpt: row.excerpt,
             folderId: row.folderId,
             createdAt: row.createdAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
@@ -266,12 +271,12 @@ export function createPostgresStore(connectionString: string): AppStore {
 
     async upsertDocument(doc) {
       const row = datesToPg(doc);
-      const { title, contentText, updatedAt, state, folderId } = row;
+      const { title, excerpt, contentText, updatedAt, state, folderId } = row;
 
       try {
         await db.insert(documentsTable).values(row).onConflictDoUpdate({
           target: documentsTable.id,
-          set: { title, contentText, updatedAt, state, folderId },
+          set: { title, excerpt, contentText, updatedAt, state, folderId },
         });
       } catch (error) {
         if (pgErrorCode(error) === "23503") throw new HttpError("文件夹不存在", 404);

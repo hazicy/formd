@@ -36,10 +36,27 @@ export interface DocumentMeta extends UserDocumentState {
   id: string;
   ownerId: string;
   title: string;
+  excerpt: string;
   folderId: string | null;
   createdAt: string;
   updatedAt: string;
   role?: DocumentRole;
+}
+
+export function extractDocumentExcerpt(content: string, maxLength = 140): string {
+  const cleaned = content
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^[>\-*+]\s+/gm, "")
+    .replace(/[*_~`]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (cleaned.length <= maxLength) return cleaned;
+
+  return `${cleaned.slice(0, maxLength).trimEnd()}…`;
 }
 
 export interface DocumentMember {

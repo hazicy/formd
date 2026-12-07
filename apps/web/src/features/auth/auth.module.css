@@ -11,8 +11,8 @@
   width: 100%;
   max-width: 380px;
   padding: 32px 28px;
-  border-radius: 14px;
-  background: var(--surface, #ffffff);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   border: 1px solid var(--border, #e5e5e5);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
   display: flex;
@@ -55,8 +55,8 @@
 .error {
   margin: 0;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: rgba(220, 38, 38, 0.08);
+  border-radius: var(--radius-xs);
+  background: var(--color-danger-surface);
   color: #b91c1c;
   font-size: 13px;
 }

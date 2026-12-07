@@ -114,6 +114,7 @@ export function createMemoryStore(): AppStore {
           id: doc.id,
           ownerId: doc.ownerId,
           title: doc.title,
+          excerpt: doc.excerpt,
           folderId: doc.folderId,
           createdAt: doc.createdAt,
           updatedAt: doc.updatedAt,

@@ -51,6 +51,7 @@ test("on-demand Y.Doc loading, idle eviction, cold search/inbox, and metadata-on
     id: docId,
     ownerId: "user-alice",
     title: "Cold Doc",
+    excerpt: "Hello cold world",
     contentText: seedDoc.getText("content").toString(),
     folderId: null,
     createdAt: now,

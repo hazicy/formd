@@ -242,9 +242,18 @@ function DocumentCollection({
                   className={styles["doc-card-head"]}
                   style={{ "--card-glow": getCardGlow(entry.id) } as React.CSSProperties}
                 >
-                  <span className={styles["doc-card-icon"]} aria-hidden="true">
-                    <FileText size={15} />
-                  </span>
+                  <div className={styles["doc-card-heading"]}>
+                    <span className={styles["doc-card-icon"]} aria-hidden="true">
+                      <FileText size={14} />
+                    </span>
+                    <button
+                      type="button"
+                      className={styles["doc-card-title"]}
+                      onClick={() => onOpen(entry.id)}
+                    >
+                      {entry.title}
+                    </button>
+                  </div>
                   <div className={styles["doc-card-actions"]}>
                     <Button
                       className={styles["favorite-action"]}
@@ -277,15 +286,12 @@ function DocumentCollection({
                   </div>
                 </div>
                 <div className={styles["doc-card-body"]}>
-                  <button
-                    type="button"
-                    className={styles["doc-card-title"]}
-                    onClick={() => onOpen(entry.id)}
-                  >
-                    {entry.title}
-                  </button>
-                  {snippetById.has(entry.id) && (
+                  {snippetById.has(entry.id) ? (
                     <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
+                  ) : entry.excerpt ? (
+                    <p className={styles["doc-card-snippet"]}>{entry.excerpt}</p>
+                  ) : (
+                    <p className={styles["doc-card-empty"]}>空白文档</p>
                   )}
                 </div>
                 <footer className={styles["doc-card-meta"]}>

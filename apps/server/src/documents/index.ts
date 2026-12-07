@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import {
   normalizeTitle,
+  extractDocumentExcerpt,
   type DocumentMeta,
   type DocumentRole,
   type UserDocumentState,
@@ -77,6 +78,7 @@ export async function createDocumentService(
 
   async function save(meta: StoredDocumentMeta, ydoc: Y.Doc) {
     const contentText = ydoc.getText("content").toString();
+    meta.excerpt = extractDocumentExcerpt(contentText);
     await store.upsertDocument({
       ...meta,
       contentText,
@@ -266,6 +268,7 @@ export async function createDocumentService(
       id: randomUUID(),
       ownerId,
       title: normalizeTitle(title),
+      excerpt: extractDocumentExcerpt(content),
       folderId,
       createdAt: now,
       updatedAt: now,
@@ -383,9 +386,13 @@ export async function createDocumentService(
     for (const item of items) {
       const active = activeDocs.get(item.id);
 
-      if (active && active.meta.updatedAt > item.updatedAt) {
-        item.updatedAt = active.meta.updatedAt;
-        changed = true;
+      if (active) {
+        item.excerpt = active.meta.excerpt;
+
+        if (active.meta.updatedAt > item.updatedAt) {
+          item.updatedAt = active.meta.updatedAt;
+          changed = true;
+        }
       }
     }
 

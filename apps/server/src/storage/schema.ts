@@ -128,6 +128,7 @@ export const documentsTable = pgTable(
       onDelete: "restrict",
     }),
     title: text("title").notNull(),
+    excerpt: text("excerpt").notNull().default(""),
     contentText: text("content_text").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
