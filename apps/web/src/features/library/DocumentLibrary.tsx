@@ -90,7 +90,6 @@ export function LibraryHeader({
 
 function LibraryToolbar({
   title,
-  subtitle,
   onOpenSidebar,
   layout,
   onLayoutChange,
@@ -98,7 +97,6 @@ function LibraryToolbar({
   onQueryChange,
 }: {
   title: string;
-  subtitle: string;
   onOpenSidebar: () => void;
   layout: LibraryLayout;
   onLayoutChange: (layout: LibraryLayout) => void;
@@ -114,7 +112,6 @@ function LibraryToolbar({
           </Button>
           <div className={styles["library-greeting"]}>
             <h1>{title}</h1>
-            <p>{subtitle}</p>
           </div>
         </div>
         <div className={styles["library-top-actions"]}>
@@ -511,10 +508,6 @@ export function DocumentLibrary({
   const searchHits = trimmedQuery && searchState?.query === trimmedQuery ? searchState.hits : null;
   const searching = Boolean(trimmedQuery) && searchHits === null;
 
-  const folderDocsCount = library.currentFolderId
-    ? library.docs.filter((doc) => doc.folderId === library.currentFolderId).length
-    : library.docs.length;
-
   const headingTitle = library.currentFolder
     ? library.currentFolder.name
     : library.view === "all"
@@ -525,11 +518,6 @@ export function DocumentLibrary({
     <>
       <LibraryToolbar
         title={headingTitle}
-        subtitle={
-          library.currentFolder
-            ? `文件夹 · 共 ${folderDocsCount} 篇文档`
-            : `工作空间 · 共 ${folderDocsCount} 篇文档`
-        }
         onOpenSidebar={onOpenSidebar}
         layout={layout}
         onLayoutChange={changeLayout}
