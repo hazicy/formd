@@ -189,5 +189,9 @@
   "Renaming folder…": "正在重命名文件夹…",
   "Moving folder…": "正在移动文件夹…",
   "Deleting folder…": "正在删除文件夹…",
-  "Syncing Formd document…": "正在同步 Formd 文档…"
+  "Syncing Formd document…": "正在同步 Formd 文档…",
+  "Search Formd Documents": "搜索 Formd 文档",
+  "Type to search document titles and content…": "输入关键词搜索文档标题和正文…",
+  "Line {0}": "第 {0} 行",
+  "Title match": "标题匹配"
 }

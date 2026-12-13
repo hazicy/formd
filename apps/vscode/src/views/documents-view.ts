@@ -29,6 +29,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   private stopEvents: (() => void) | undefined;
   private eventHost: string | undefined;
   private eventRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private offlineTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly authSubscription: vscode.Disposable;
   readonly view: vscode.TreeView<TreeEntry>;
 
@@ -68,8 +69,14 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     });
   }
 
+  private clearOfflineTimer() {
+    clearTimeout(this.offlineTimer);
+    this.offlineTimer = undefined;
+  }
+
   private syncEventSubscription() {
     if (this.disposed || !this.auth.isAuthenticated()) {
+      this.clearOfflineTimer();
       this.stopEvents?.();
       this.stopEvents = undefined;
       this.eventHost = undefined;
@@ -81,6 +88,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     const host = this.serverHost(client.baseUrl);
     if (this.stopEvents && this.eventHost === host) return;
 
+    this.clearOfflineTimer();
     this.stopEvents?.();
     this.eventHost = host;
     this.stopEvents = client.events.subscribe(
@@ -90,7 +98,27 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       },
       {
         onConnect: (reconnected) => {
-          if (reconnected && !this.disposed) this.scheduleSilentRefresh();
+          this.clearOfflineTimer();
+          if (this.disposed) return;
+
+          if (this.view.description === vscode.l10n.t("Offline")) {
+            this.view.description = undefined;
+            this.view.message = undefined;
+          }
+
+          if (reconnected) this.scheduleSilentRefresh();
+        },
+        onDisconnect: () => {
+          if (this.disposed || this.offlineTimer) return;
+          this.offlineTimer = setTimeout(() => {
+            this.offlineTimer = undefined;
+            if (this.disposed || !this.auth.isAuthenticated()) return;
+            this.view.description = vscode.l10n.t("Offline");
+
+            if (this.hasCache()) {
+              this.view.message = vscode.l10n.t("Offline — showing cached documents.");
+            }
+          }, 3000);
         },
       },
     );
@@ -415,7 +443,8 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
 
   dispose() {
     this.disposed = true;
-    if (this.eventRefreshTimer) clearTimeout(this.eventRefreshTimer);
+    clearTimeout(this.eventRefreshTimer);
+    this.clearOfflineTimer();
     this.stopEvents?.();
     this.stopEvents = undefined;
     this.authSubscription.dispose();

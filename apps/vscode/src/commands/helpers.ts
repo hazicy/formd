@@ -78,6 +78,7 @@ export async function choose(
       }
     }
   }
+
   const recentOrder = new Map(ctx.recent.getChildren().map((entry, index) => [entry.id, index]));
   const cached = ctx.tree.getCached(target.baseUrl);
 

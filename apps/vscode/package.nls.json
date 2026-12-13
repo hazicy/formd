@@ -30,6 +30,7 @@
   "formd.renameFolder": "Rename Folder",
   "formd.moveFolder": "Move Folder",
   "formd.deleteFolder": "Delete Folder",
+  "formd.searchDocuments": "Search Documents",
   "formd.serverUrl.description": "Formd API server URL",
   "formd.webUrl.description": "Formd Web client URL for opening documents in a browser",
   "formd.displayName.description": "Collaboration display name. Leave blank to use a guest name.",

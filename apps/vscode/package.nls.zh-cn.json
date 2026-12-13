@@ -30,6 +30,7 @@
   "formd.renameFolder": "重命名文件夹",
   "formd.moveFolder": "移动文件夹",
   "formd.deleteFolder": "删除文件夹",
+  "formd.searchDocuments": "搜索文档",
   "formd.serverUrl.description": "Formd API 服务地址",
   "formd.webUrl.description": "Formd Web 客户端地址，用于在浏览器中打开文档",
   "formd.displayName.description": "协作中显示的名称，留空使用访客名称",

@@ -539,5 +539,113 @@ export function registerDocumentCommands(ctx: CommandContext) {
     url.hash = selected.id;
     await vscode.env.openExternal(vscode.Uri.parse(url.toString()));
   });
+  register("formd.searchDocuments", async () => {
+    const target = client();
+
+    type SearchItem = vscode.QuickPickItem & {
+      hit: Awaited<ReturnType<typeof target.documents.search>>[number];
+    };
+
+    const qp = vscode.window.createQuickPick<SearchItem>();
+    qp.title = vscode.l10n.t("Search Formd Documents");
+    qp.placeholder = vscode.l10n.t("Type to search document titles and content…");
+    qp.matchOnDescription = true;
+    qp.matchOnDetail = true;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let abort: AbortController | undefined;
+    let disposed = false;
+
+    const picked = await new Promise<SearchItem | undefined>((resolve) => {
+      let settled = false;
+
+      const finish = (value: SearchItem | undefined) => {
+        if (settled) return;
+        settled = true;
+        disposed = true;
+        if (timer) clearTimeout(timer);
+        abort?.abort();
+        qp.dispose();
+        resolve(value);
+      };
+
+      qp.onDidChangeValue((value) => {
+        if (timer) clearTimeout(timer);
+        abort?.abort();
+        const query = value.trim();
+
+        if (!query) {
+          qp.items = [];
+          qp.busy = false;
+
+          return;
+        }
+
+        qp.busy = true;
+        timer = setTimeout(() => {
+          const controller = new AbortController();
+          abort = controller;
+          void target.documents
+            .search({ q: query, limit: 30 }, controller.signal)
+            .then((hits) => {
+              if (disposed || controller.signal.aborted) return;
+              qp.items = hits.map((hit) => {
+                const match = hit.matches[0];
+
+                return {
+                  label: `$(markdown) ${hit.document.title}`,
+                  description: match
+                    ? vscode.l10n.t("Line {0}", match.line)
+                    : vscode.l10n.t("Title match"),
+                  detail: match?.text.trim(),
+                  alwaysShow: true,
+                  hit,
+                };
+              });
+              qp.busy = false;
+            })
+            .catch(() => {
+              if (!disposed && !controller.signal.aborted) qp.busy = false;
+            });
+        }, 200);
+      });
+
+      qp.onDidAccept(() => {
+        const selected = qp.selectedItems[0];
+        if (!selected) return;
+        finish(selected);
+      });
+      qp.onDidHide(() => finish(undefined));
+      qp.show();
+    });
+
+    if (!picked) return;
+    await openMeta(ctx, picked.hit.document, target.baseUrl);
+    const match = picked.hit.matches[0];
+    const editor = vscode.window.activeTextEditor;
+
+    if (match && editor) {
+      const line = Math.max(0, Math.min(match.line - 1, editor.document.lineCount - 1));
+      const pos = new vscode.Position(line, 0);
+      editor.selection = new vscode.Selection(pos, pos);
+      editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+    }
+  });
+  register("formd.renameSelected", async () => {
+    const selected = tree.view.selection[0];
+    if (!selected) return;
+    await vscode.commands.executeCommand(
+      "parentId" in selected ? "formd.renameFolder" : "formd.renameDocument",
+      selected,
+    );
+  });
+  register("formd.deleteSelected", async () => {
+    const selected = tree.view.selection[0];
+    if (!selected) return;
+    await vscode.commands.executeCommand(
+      "parentId" in selected ? "formd.deleteFolder" : "formd.deleteDocument",
+      selected,
+    );
+  });
   register("formd.refreshDocuments", () => tree.refresh());
 }

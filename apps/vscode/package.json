@@ -292,6 +292,20 @@
         "title": "%formd.deleteFolder%",
         "category": "Formd",
         "icon": "$(trash)"
+      },
+      {
+        "command": "formd.searchDocuments",
+        "title": "%formd.searchDocuments%",
+        "category": "Formd",
+        "icon": "$(search)"
+      },
+      {
+        "command": "formd.renameSelected",
+        "title": "%formd.renameDocument%"
+      },
+      {
+        "command": "formd.deleteSelected",
+        "title": "%formd.deleteDocument%"
       }
     ],
     "configuration": {
@@ -473,9 +487,14 @@
           "group": "navigation@3"
         },
         {
-          "command": "formd.commentInbox",
+          "command": "formd.searchDocuments",
           "when": "view == formd.documents && formd.authenticated",
           "group": "navigation@4"
+        },
+        {
+          "command": "formd.commentInbox",
+          "when": "view == formd.documents && formd.authenticated",
+          "group": "navigation@5"
         },
         {
           "command": "formd.configureServer",
@@ -672,6 +691,14 @@
         {
           "command": "formd.deleteFolder",
           "when": "false"
+        },
+        {
+          "command": "formd.renameSelected",
+          "when": "false"
+        },
+        {
+          "command": "formd.deleteSelected",
+          "when": "false"
         }
       ]
     },
@@ -692,6 +719,17 @@
         "command": "formd.redo",
         "key": "ctrl+shift+z",
         "when": "editorTextFocus && resourceScheme == formd"
+      },
+      {
+        "command": "formd.renameSelected",
+        "key": "f2",
+        "when": "focusedView == formd.documents"
+      },
+      {
+        "command": "formd.deleteSelected",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == formd.documents"
       }
     ]
   },
