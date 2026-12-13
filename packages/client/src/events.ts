@@ -1,6 +1,7 @@
 import type { WorkspaceEvent } from "@formd/shared";
 
 export interface SubscribeEventsOptions {
+  debounceMs?: number;
   onConnect?: (reconnected: boolean) => void;
   onDisconnect?: () => void;
 }
@@ -23,8 +24,23 @@ export function subscribeWorkspaceEvents(
   let closed = false;
   let controller: AbortController | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let retryDelay = INITIAL_RETRY_MS;
   let hasConnectedOnce = false;
+
+  const dispatch = (event: WorkspaceEvent) => {
+    if (!options.debounceMs) {
+      onEvent(event);
+
+      return;
+    }
+
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      debounceTimer = undefined;
+      if (!closed) onEvent(event);
+    }, options.debounceMs);
+  };
 
   const scheduleReconnect = () => {
     if (closed) return;
@@ -87,7 +103,7 @@ export function subscribeWorkspaceEvents(
 
           try {
             const event = JSON.parse(payload) as WorkspaceEvent;
-            if (event && typeof event.type === "string") onEvent(event);
+            if (event && typeof event.type === "string") dispatch(event);
           } catch {
             // Ignore malformed event payloads.
           }
@@ -110,7 +126,8 @@ export function subscribeWorkspaceEvents(
 
   return () => {
     closed = true;
-    if (retryTimer) clearTimeout(retryTimer);
+    clearTimeout(retryTimer);
+    clearTimeout(debounceTimer);
     controller?.abort();
   };
 }

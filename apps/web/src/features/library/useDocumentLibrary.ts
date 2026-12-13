@@ -166,10 +166,14 @@ export function useDocumentLibrary({
 
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 5000);
 
-    return () => window.clearInterval(timer);
-  }, [refresh]);
+    return client.events.subscribe(() => void refresh(), {
+      debounceMs: 150,
+      onConnect: (reconnected) => {
+        if (reconnected) void refresh();
+      },
+    });
+  }, [client, refresh]);
 
   function createDocument() {
     void runMutation(async () => {

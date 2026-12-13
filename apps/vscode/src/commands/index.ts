@@ -5,6 +5,7 @@ import { registerDocumentCommands } from "./documents";
 import { registerEditorCommands } from "./editor";
 import { registerFolderCommands } from "./folders";
 import { registerWorkspaceCommands } from "./settings";
+import { registerShareCommands } from "./share";
 import { registerVersionCommands } from "./versions";
 
 export { createRegister, type CommandContext } from "./context";
@@ -16,5 +17,6 @@ export function registerCommands(ctx: CommandContext) {
   registerFolderCommands(ctx);
   registerEditorCommands(ctx);
   registerWorkspaceCommands(ctx);
+  registerShareCommands(ctx);
   registerVersionCommands(ctx);
 }

@@ -28,7 +28,6 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   private disposed = false;
   private stopEvents: (() => void) | undefined;
   private eventHost: string | undefined;
-  private eventRefreshTimer: ReturnType<typeof setTimeout> | undefined;
   private offlineTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly authSubscription: vscode.Disposable;
   readonly view: vscode.TreeView<TreeEntry>;
@@ -93,10 +92,10 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     this.eventHost = host;
     this.stopEvents = client.events.subscribe(
       () => {
-        if (this.disposed) return;
-        this.scheduleSilentRefresh();
+        if (!this.disposed) void this.refresh({ silent: true });
       },
       {
+        debounceMs: 150,
         onConnect: (reconnected) => {
           this.clearOfflineTimer();
           if (this.disposed) return;
@@ -106,7 +105,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
             this.view.message = undefined;
           }
 
-          if (reconnected) this.scheduleSilentRefresh();
+          if (reconnected) void this.refresh({ silent: true });
         },
         onDisconnect: () => {
           if (this.disposed || this.offlineTimer) return;
@@ -122,14 +121,6 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
         },
       },
     );
-  }
-
-  private scheduleSilentRefresh() {
-    if (this.eventRefreshTimer) clearTimeout(this.eventRefreshTimer);
-    this.eventRefreshTimer = setTimeout(() => {
-      this.eventRefreshTimer = undefined;
-      if (!this.disposed) void this.refresh({ silent: true });
-    }, 150);
   }
 
   private refreshInboxBadge(client: FormdApi, generation: number) {
@@ -316,11 +307,6 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   }
 
   async refresh(options?: { silent?: boolean }): Promise<DocumentMeta[]> {
-    if (this.eventRefreshTimer) {
-      clearTimeout(this.eventRefreshTimer);
-      this.eventRefreshTimer = undefined;
-    }
-
     const client = this.client();
     const host = this.serverHost(client.baseUrl);
 
@@ -443,7 +429,6 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
 
   dispose() {
     this.disposed = true;
-    clearTimeout(this.eventRefreshTimer);
     this.clearOfflineTimer();
     this.stopEvents?.();
     this.stopEvents = undefined;
