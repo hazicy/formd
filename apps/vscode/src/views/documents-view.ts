@@ -84,7 +84,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     this.loadedHost = host;
     this.onRefresh?.(baseUrl, this.docs, this.folders);
     const isEmpty = !this.docs.length && !this.folders.length;
-    this.view.description = host;
+    this.view.description = undefined;
     this.view.message = undefined;
     this.setState("ready", isEmpty);
     this.snapshot = `ready:${host}:${JSON.stringify(this.folders)}:${JSON.stringify(this.docs)}`;
@@ -251,7 +251,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.folders = [];
       this.loadedHost = undefined;
       this.onClear?.();
-      this.view.description = host;
+      this.view.description = undefined;
       this.view.message = undefined;
       this.view.badge = undefined;
       this.setState("unauthenticated");
@@ -282,7 +282,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
         this.saveCache(host);
         this.onRefresh?.(client.baseUrl, docs, folders);
         const isEmpty = !docs.length && !folders.length;
-        this.view.description = host;
+        this.view.description = undefined;
         this.view.message = undefined;
         this.setState("ready", isEmpty);
         const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
