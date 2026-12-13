@@ -23,6 +23,7 @@ async function fixtureServer(content: string) {
     ownerId: "test-user",
     title: "Server identity",
     contentText: content,
+    excerpt: content,
     folderId: null,
     createdAt: now,
     updatedAt: now,

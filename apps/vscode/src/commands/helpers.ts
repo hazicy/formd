@@ -57,13 +57,27 @@ function buildDocumentPickItems(
   return items;
 }
 
-/** Returns the given document, or asks the user to pick one. */
+/** Returns the given document, the active Formd editor document, or asks the user to pick one. */
 export async function choose(
   ctx: CommandContext,
   doc: DocumentMeta | undefined,
   target: FormdApi,
+  options?: { preferActive?: boolean },
 ): Promise<DocumentMeta | undefined> {
   if (doc?.id) return doc;
+
+  if (options?.preferActive !== false) {
+    const uri = vscode.window.activeTextEditor?.document.uri;
+
+    if (uri?.scheme === "formd") {
+      const key = ctx.sessions.getByUri(uri)?.key;
+
+      if (key && key.server === target.baseUrl) {
+        const active = ctx.tree.findDocument(key.documentId);
+        if (active) return active;
+      }
+    }
+  }
   const recentOrder = new Map(ctx.recent.getChildren().map((entry, index) => [entry.id, index]));
   const cached = ctx.tree.getCached(target.baseUrl);
 

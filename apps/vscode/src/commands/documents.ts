@@ -14,7 +14,7 @@ export function registerDocumentCommands(ctx: CommandContext) {
   const { register, client, tree } = ctx;
   register("formd.openDocument", async (doc) => {
     const target = client();
-    const selected = await choose(ctx, doc, target);
+    const selected = await choose(ctx, doc, target, { preferActive: false });
     if (selected) return openMeta(ctx, selected, target.baseUrl);
   });
 

@@ -54,7 +54,6 @@ export function createDocumentTreeItem(
     options?.timeLabel ??
     vscode.l10n.t("Updated {0}", new Date(doc.updatedAt).toLocaleString(vscode.env.language));
   tooltip.appendMarkdown(`\n\n$(${timeIcon}) ${timeText}`);
-  tooltip.appendMarkdown(`\n\n\`${doc.id}\``);
   item.tooltip = tooltip;
 
   item.command = {

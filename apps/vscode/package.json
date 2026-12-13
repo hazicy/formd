@@ -400,9 +400,19 @@
           "group": "1_formd@1"
         },
         {
-          "command": "formd.exportMarkdown",
+          "command": "formd.shareDocument",
           "when": "resourceScheme == formd",
           "group": "1_formd@2"
+        },
+        {
+          "command": "formd.versionHistory",
+          "when": "resourceScheme == formd",
+          "group": "1_formd@3"
+        },
+        {
+          "command": "formd.exportMarkdown",
+          "when": "resourceScheme == formd",
+          "group": "1_formd@4"
         }
       ],
       "comments/comment/title": [
