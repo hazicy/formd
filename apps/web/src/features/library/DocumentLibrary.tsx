@@ -22,6 +22,7 @@ import type { DocumentView, useDocumentLibrary } from "./useDocumentLibrary";
 import styles from "../workspace/workspace.module.css";
 
 type LibraryLayout = "grid" | "list";
+
 type LibrarySort = "updated" | "created" | "title";
 
 const sortLabels: Record<LibrarySort, string> = {
@@ -141,6 +142,7 @@ function LibraryToolbar({
         searchInputRef.current?.select();
       }
     };
+
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -287,6 +289,7 @@ function DocumentCollection({
         (view !== "favorites" || entry.isFavorited) &&
         (view !== "recent" || recentOrder.has(entry.id)),
     );
+
     if (view === "recent") {
       visibleDocuments.sort((a, b) => recentOrder.get(a.id)! - recentOrder.get(b.id)!);
     } else if (sort === "created") {
@@ -301,7 +304,9 @@ function DocumentCollection({
   if (layout === "grid") {
     const showSplit = !normalizedQuery && view === "all" && !folderId;
     const pinnedDocs = showSplit ? visibleDocuments.filter((doc) => doc.isPinned) : [];
-    const regularDocs = showSplit ? visibleDocuments.filter((doc) => !doc.isPinned) : visibleDocuments;
+    const regularDocs = showSplit
+      ? visibleDocuments.filter((doc) => !doc.isPinned)
+      : visibleDocuments;
 
     const renderCard = (entry: DocumentMeta) => (
       <m.article
@@ -390,9 +395,7 @@ function DocumentCollection({
               </div>
             )}
             <div className={styles["library-section"]}>
-              {pinnedDocs.length > 0 && (
-                <h2 className={styles["library-section-title"]}>全部</h2>
-              )}
+              {pinnedDocs.length > 0 && <h2 className={styles["library-section-title"]}>全部</h2>}
               <div className={styles["doc-grid"]}>
                 {regularDocs.map(renderCard)}
                 {!normalizedQuery && view === "all" && (

@@ -17,6 +17,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   readonly onDidChangeTreeData = this.changes.event;
   private docs: DocumentMeta[] = [];
   private folders: Folder[] = [];
+  private loadedHost: string | undefined;
   private snapshot = "";
   private generation = 0;
   private disposed = false;
@@ -46,16 +47,41 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       },
     });
     this.timer = setInterval(() => {
-      if (this.view.visible && this.auth.isAuthenticated()) void this.refresh();
+      if (this.view.visible && this.auth.isAuthenticated()) void this.refresh({ silent: true });
     }, 5000);
     this.view.onDidChangeVisibility((event) => {
-      if (event.visible) void this.refresh();
+      if (event.visible) void this.refresh({ silent: this.loadedHost !== undefined });
     });
     this.authSubscription = this.auth.onDidChangeAuth(() => void this.refresh());
   }
 
   findDocument(id: string) {
     return this.docs.find((doc) => doc.id === id);
+  }
+
+  getCached(server: string): { docs: DocumentMeta[]; folders: Folder[] } | undefined {
+    const host = this.serverHost(server);
+    if (this.loadedHost !== host) return undefined;
+
+    return { docs: [...this.docs], folders: [...this.folders] };
+  }
+
+  patchDocument(id: string, patch: Partial<DocumentMeta>): (() => void) | undefined {
+    const index = this.docs.findIndex((doc) => doc.id === id);
+    if (index === -1) return undefined;
+    const prev = this.docs[index];
+    this.docs = this.docs.map((doc, i) => (i === index ? { ...doc, ...patch } : doc));
+    const host = this.serverHost(this.client().baseUrl);
+    this.snapshot = `ready:${host}:${JSON.stringify(this.folders)}:${JSON.stringify(this.docs)}`;
+    this.onRefresh?.(this.client().baseUrl, this.docs, this.folders);
+    this.changes.fire(undefined);
+
+    return () => {
+      this.docs = this.docs.map((doc) => (doc.id === id ? prev : doc));
+      this.snapshot = `ready:${host}:${JSON.stringify(this.folders)}:${JSON.stringify(this.docs)}`;
+      this.onRefresh?.(this.client().baseUrl, this.docs, this.folders);
+      this.changes.fire(undefined);
+    };
   }
 
   getParent(entry: TreeEntry): TreeEntry | undefined {
@@ -131,22 +157,25 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     }
 
     try {
-      for (const entry of drag.entries) {
-        if (token.isCancellationRequested || this.client().baseUrl !== drag.server) break;
+      await vscode.window.withProgress({ location: { viewId: "formd.documents" } }, async () => {
+        for (const entry of drag.entries) {
+          if (token.isCancellationRequested || this.client().baseUrl !== drag.server) break;
 
-        if ("parentId" in entry) {
-          const folder = folders.get(entry.id);
-          if (folder && folder.parentId !== destination)
-            await client.folders.update(folder.id, { parentId: destination });
-        } else {
-          const doc = this.findDocument(entry.id);
-          if (doc && doc.folderId !== destination) await client.documents.move(doc.id, destination);
+          if ("parentId" in entry) {
+            const folder = folders.get(entry.id);
+            if (folder && folder.parentId !== destination)
+              await client.folders.update(folder.id, { parentId: destination });
+          } else {
+            const doc = this.findDocument(entry.id);
+            if (doc && doc.folderId !== destination)
+              await client.documents.move(doc.id, destination);
+          }
         }
-      }
+      });
     } catch (error) {
       void vscode.window.showErrorMessage(`Formd: ${String(error)}`);
     } finally {
-      await this.refresh();
+      await this.refresh({ silent: true });
     }
   }
 
@@ -163,7 +192,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     }
   }
 
-  async refresh(): Promise<DocumentMeta[]> {
+  async refresh(options?: { silent?: boolean }): Promise<DocumentMeta[]> {
     const generation = ++this.generation;
     const client = this.client();
     const host = this.serverHost(client.baseUrl);
@@ -172,6 +201,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       const nextSnapshot = `unauthenticated:${host}`;
       this.docs = [];
       this.folders = [];
+      this.loadedHost = undefined;
       this.onClear?.();
       this.view.description = host;
       this.view.message = undefined;
@@ -186,64 +216,83 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       return this.docs;
     }
 
-    try {
-      const [docs, folders, inbox] = await Promise.all([
-        client.documents.list(),
-        client.folders.list(),
-        client.documents.commentInbox().catch(() => []),
-      ]);
-      if (this.disposed || generation !== this.generation) return this.docs;
-      this.docs = docs;
-      this.folders = folders;
-      this.onRefresh?.(client.baseUrl, docs, folders);
-      const isEmpty = !docs.length && !folders.length;
-      this.view.description = host;
-      this.view.message = undefined;
-      this.view.badge = inbox.length
-        ? {
-            value: inbox.length,
-            tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
-          }
-        : undefined;
-      this.setState("ready", isEmpty);
-      const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
-
-      if (this.snapshot !== nextSnapshot) {
-        this.snapshot = nextSnapshot;
-        this.changes.fire(undefined);
-      }
-    } catch (error) {
-      if (!this.disposed && generation === this.generation) {
-        this.docs = [];
-        this.folders = [];
+    const run = async () => {
+      try {
+        const [docs, folders, inbox] = await Promise.all([
+          client.documents.list(),
+          client.folders.list(),
+          client.documents.commentInbox().catch(() => []),
+        ]);
+        if (this.disposed || generation !== this.generation) return this.docs;
+        this.docs = docs;
+        this.folders = folders;
+        this.loadedHost = host;
+        this.onRefresh?.(client.baseUrl, docs, folders);
+        const isEmpty = !docs.length && !folders.length;
+        this.view.description = host;
         this.view.message = undefined;
-        this.view.badge = undefined;
+        this.view.badge = inbox.length
+          ? {
+              value: inbox.length,
+              tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
+            }
+          : undefined;
+        this.setState("ready", isEmpty);
+        const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
 
-        if (error instanceof ApiError && error.status === 401) {
-          this.view.description = undefined;
-          this.setState("unauthenticated");
-          void this.auth.handleUnauthorized();
-          const nextSnapshot = "unauthenticated:401";
+        if (this.snapshot !== nextSnapshot) {
+          this.snapshot = nextSnapshot;
+          this.changes.fire(undefined);
+        }
+      } catch (error) {
+        if (!this.disposed && generation === this.generation) {
+          if (error instanceof ApiError && error.status === 401) {
+            this.docs = [];
+            this.folders = [];
+            this.loadedHost = undefined;
+            this.view.description = undefined;
+            this.view.message = undefined;
+            this.view.badge = undefined;
+            this.setState("unauthenticated");
+            void this.auth.handleUnauthorized();
+            const nextSnapshot = "unauthenticated:401";
 
-          if (this.snapshot !== nextSnapshot) {
-            this.snapshot = nextSnapshot;
-            this.changes.fire(undefined);
-          }
-        } else {
-          this.view.description = vscode.l10n.t("Offline");
-          this.setState("offline");
-          console.error("Formd documents refresh:", error);
-          const nextSnapshot = `offline:${host}`;
+            if (this.snapshot !== nextSnapshot) {
+              this.snapshot = nextSnapshot;
+              this.changes.fire(undefined);
+            }
+          } else {
+            const hasCachedForHost =
+              this.loadedHost === host && (this.docs.length > 0 || this.folders.length > 0);
+            this.view.description = vscode.l10n.t("Offline");
+            this.view.badge = undefined;
+            console.error("Formd documents refresh:", error);
 
-          if (this.snapshot !== nextSnapshot) {
-            this.snapshot = nextSnapshot;
-            this.changes.fire(undefined);
+            if (hasCachedForHost) {
+              this.view.message = vscode.l10n.t("Offline — showing cached documents.");
+            } else {
+              this.docs = [];
+              this.folders = [];
+              this.loadedHost = undefined;
+              this.view.message = undefined;
+              this.setState("offline");
+              const nextSnapshot = `offline:${host}`;
+
+              if (this.snapshot !== nextSnapshot) {
+                this.snapshot = nextSnapshot;
+                this.changes.fire(undefined);
+              }
+            }
           }
         }
       }
-    }
 
-    return this.docs;
+      return this.docs;
+    };
+
+    if (options?.silent) return run();
+
+    return vscode.window.withProgress({ location: { viewId: "formd.documents" } }, run);
   }
 
   dispose() {

@@ -1,29 +1,27 @@
 import * as vscode from "vscode";
 import { type FormdApi } from "@formd/client";
-import { markdownFilename, type DocumentMeta } from "@formd/shared";
+import { markdownFilename, type DocumentMeta, type Folder } from "@formd/shared";
 import { folderPath } from "../utils/format";
 import { documentUri, type DocumentKey } from "../documents/document-key";
 import type { CommandContext } from "./context";
 
-/** Returns the given document, or asks the user to pick one. */
-export async function choose(
-  ctx: CommandContext,
-  doc: DocumentMeta | undefined,
-  target: FormdApi,
-): Promise<DocumentMeta | undefined> {
-  if (doc?.id) return doc;
-  const recentOrder = new Map(ctx.recent.getChildren().map((entry, index) => [entry.id, index]));
-  const [docs, folders] = await Promise.all([target.documents.list(), target.folders.list()]);
+type DocPickItem = vscode.QuickPickItem & { doc?: DocumentMeta };
+
+function buildDocumentPickItems(
+  docs: DocumentMeta[],
+  folders: Folder[],
+  recentOrder: Map<string, number>,
+): DocPickItem[] {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
-  docs.sort(
+  const sorted = [...docs].sort(
     (a, b) =>
       (recentOrder.get(a.id) ?? recentOrder.size) - (recentOrder.get(b.id) ?? recentOrder.size),
   );
-  const recentItems: (vscode.QuickPickItem & { doc?: DocumentMeta })[] = [];
-  const otherItems: (vscode.QuickPickItem & { doc?: DocumentMeta })[] = [];
+  const recentItems: DocPickItem[] = [];
+  const otherItems: DocPickItem[] = [];
 
-  for (const item of docs) {
-    const entry = {
+  for (const item of sorted) {
+    const entry: DocPickItem = {
       label: `$(markdown) ${item.title}`,
       description:
         folderPath(byId, item.folderId)
@@ -35,7 +33,7 @@ export async function choose(
     else otherItems.push(entry);
   }
 
-  const items: (vscode.QuickPickItem & { doc?: DocumentMeta })[] = [];
+  const items: DocPickItem[] = [];
 
   if (recentItems.length) {
     items.push({
@@ -56,13 +54,76 @@ export async function choose(
     items.push(...otherItems);
   }
 
-  const picked = await vscode.window.showQuickPick(items, {
-    title: vscode.l10n.t("Open Formd Document"),
-    placeHolder: vscode.l10n.t("Search Formd documents by title or folder path"),
-    matchOnDescription: true,
+  return items;
+}
+
+/** Returns the given document, or asks the user to pick one. */
+export async function choose(
+  ctx: CommandContext,
+  doc: DocumentMeta | undefined,
+  target: FormdApi,
+): Promise<DocumentMeta | undefined> {
+  if (doc?.id) return doc;
+  const recentOrder = new Map(ctx.recent.getChildren().map((entry, index) => [entry.id, index]));
+  const cached = ctx.tree.getCached(target.baseUrl);
+
+  const qp = vscode.window.createQuickPick<DocPickItem>();
+  qp.title = vscode.l10n.t("Open Formd Document");
+  qp.placeholder = cached
+    ? vscode.l10n.t("Search Formd documents by title or folder path")
+    : vscode.l10n.t("Loading documents…");
+  qp.matchOnDescription = true;
+
+  if (cached) {
+    qp.items = buildDocumentPickItems(cached.docs, cached.folders, recentOrder);
+  }
+
+  let disposed = false;
+  let fetchError: unknown;
+
+  const picked = await new Promise<DocumentMeta | undefined>((resolve) => {
+    let settled = false;
+
+    const finish = (value: DocumentMeta | undefined) => {
+      if (settled) return;
+      settled = true;
+      disposed = true;
+      qp.dispose();
+      resolve(value);
+    };
+
+    qp.onDidAccept(() => {
+      const selected = qp.selectedItems[0];
+      if (!selected?.doc) return;
+      finish(selected.doc);
+    });
+
+    qp.onDidHide(() => finish(undefined));
+
+    qp.busy = true;
+    qp.show();
+
+    void Promise.all([target.documents.list(), target.folders.list()])
+      .then(([docs, folders]) => {
+        if (disposed) return;
+        qp.items = buildDocumentPickItems(docs, folders, recentOrder);
+        qp.placeholder = vscode.l10n.t("Search Formd documents by title or folder path");
+        qp.busy = false;
+      })
+      .catch((error) => {
+        if (disposed) return;
+        qp.busy = false;
+
+        if (!cached) {
+          fetchError = error;
+          finish(undefined);
+        }
+      });
   });
 
-  return picked?.doc;
+  if (fetchError) throw fetchError;
+
+  return picked;
 }
 
 export async function openDocument(ctx: CommandContext, key: DocumentKey, filename: string) {

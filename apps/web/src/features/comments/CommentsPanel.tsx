@@ -114,7 +114,9 @@ export function CommentsPanel({
           {error}
         </p>
       )}
-      {!threads.length && !draft && <p className={styles.empty}>暂无评论，选中正文即可添加评论。</p>}
+      {!threads.length && !draft && (
+        <p className={styles.empty}>暂无评论，选中正文即可添加评论。</p>
+      )}
       {threads.map((thread) => (
         <article
           className={styles.thread}

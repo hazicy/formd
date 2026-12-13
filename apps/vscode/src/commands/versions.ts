@@ -53,7 +53,13 @@ export function registerVersionCommands(ctx: CommandContext) {
       restoreLabel,
     );
     if (choice !== restoreLabel) return;
-    await client(meta.server).versions.restore(meta.documentId, meta.versionId);
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: vscode.l10n.t("Restoring v{0}…", meta.versionNumber),
+      },
+      () => client(meta.server).versions.restore(meta.documentId, meta.versionId),
+    );
     void vscode.window.showInformationMessage(
       vscode.l10n.t("Restored to v{0}.", meta.versionNumber),
     );
@@ -68,7 +74,13 @@ export function registerVersionCommands(ctx: CommandContext) {
       prompt: vscode.l10n.t("Optional label for this version"),
     });
     if (label === undefined) return;
-    const created = await target.versions.create(selected.id, label.trim() || undefined);
+    const created = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Saving version snapshot…"),
+      },
+      () => target.versions.create(selected.id, label.trim() || undefined),
+    );
     void vscode.window.showInformationMessage(
       vscode.l10n.t("Saved version v{0}.", created.versionNumber),
     );
@@ -78,24 +90,74 @@ export function registerVersionCommands(ctx: CommandContext) {
     const target = client();
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
-    const versions = await target.versions.list(selected.id);
 
-    if (!versions.length) {
-      void vscode.window.showInformationMessage(vscode.l10n.t("No version history yet."));
+    type VersionPickItem = vscode.QuickPickItem & {
+      version: Awaited<ReturnType<typeof target.versions.list>>[number];
+    };
 
-      return;
-    }
+    const qp = vscode.window.createQuickPick<VersionPickItem>();
+    qp.title = vscode.l10n.t("Version History: {0}", selected.title);
+    qp.placeholder = vscode.l10n.t("Loading version history…");
+    qp.busy = true;
 
-    const picked = await vscode.window.showQuickPick(
-      versions.map((v) => ({
-        label: `v${v.versionNumber}${v.label ? ` — ${v.label}` : ""}`,
-        description: `${v.createdByName ? `${v.createdByName} · ` : ""}${formatRelativeTime(v.createdAt)}`,
-        version: v,
-      })),
-      { title: vscode.l10n.t("Version History: {0}", selected.title) },
-    );
+    let disposed = false;
+    let fetchError: unknown;
+
+    const picked = await new Promise<VersionPickItem | undefined>((resolve) => {
+      let settled = false;
+
+      const finish = (value: VersionPickItem | undefined) => {
+        if (settled) return;
+        settled = true;
+        disposed = true;
+        qp.dispose();
+        resolve(value);
+      };
+
+      qp.onDidAccept(() => {
+        const item = qp.selectedItems[0];
+        if (!item) return;
+        finish(item);
+      });
+      qp.onDidHide(() => finish(undefined));
+      qp.show();
+
+      void target.versions
+        .list(selected.id)
+        .then((versions) => {
+          if (disposed) return;
+
+          if (!versions.length) {
+            finish(undefined);
+            void vscode.window.showInformationMessage(vscode.l10n.t("No version history yet."));
+
+            return;
+          }
+
+          qp.items = versions.map((v) => ({
+            label: `v${v.versionNumber}${v.label ? ` — ${v.label}` : ""}`,
+            description: `${v.createdByName ? `${v.createdByName} · ` : ""}${formatRelativeTime(v.createdAt)}`,
+            version: v,
+          }));
+          qp.placeholder = vscode.l10n.t("Select a version to compare with current");
+          qp.busy = false;
+        })
+        .catch((error) => {
+          if (disposed) return;
+          fetchError = error;
+          finish(undefined);
+        });
+    });
+
+    if (fetchError) throw fetchError;
     if (!picked) return;
-    const detail = await target.versions.get(selected.id, picked.version.id);
+    const detail = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Loading v{0}…", picked.version.versionNumber),
+      },
+      () => target.versions.get(selected.id, picked.version.id),
+    );
     const filename = markdownFilename(selected.title);
     const versionUri = vscode.Uri.from({
       scheme: VERSION_SCHEME,

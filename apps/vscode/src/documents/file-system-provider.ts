@@ -30,7 +30,17 @@ export function createFileSystemProvider(
       const entry = sessions.getOrCreate(uri);
       if (entry.binding) return encoder.encode(entry.binding.content);
       if (entry.session.status === "deleted") throw vscode.FileSystemError.FileNotFound(uri);
-      if (!entry.draft.available) await sessions.ready(entry.session);
+
+      if (!entry.draft.available) {
+        await vscode.window.withProgress(
+          {
+            location: vscode.ProgressLocation.Window,
+            title: vscode.l10n.t("Syncing Formd document…"),
+          },
+          () => sessions.ready(entry.session),
+        );
+      }
+
       // Preserve the exact state returned to VS Code; a remote update may arrive
       // before onDidOpenTextDocument. The binding rebases from this snapshot.
       entry.initialState = Y.encodeStateAsUpdate(entry.session.doc);

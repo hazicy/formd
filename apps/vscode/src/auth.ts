@@ -22,12 +22,19 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
 
   async init(): Promise<void> {
     this.token = await this.secrets.get(TOKEN_SECRET_KEY);
+    this.syncContext();
 
     if (this.token) {
-      await this.fetchSessionUser();
-    }
+      void this.fetchSessionUser().then((user) => {
+        if (!user) return;
+        this.changes.fire(true);
+        const session = this.buildSession();
 
-    this.syncContext();
+        if (session) {
+          this.sessionChanges.fire({ added: [], removed: [], changed: [session] });
+        }
+      });
+    }
   }
 
   getToken(): string | undefined {
@@ -103,7 +110,14 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
   }
 
   async createSession(): Promise<vscode.AuthenticationSession> {
-    const token = await this.signInWithBrowser();
+    const token = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: vscode.l10n.t("Formd: Waiting for browser sign-in…"),
+        cancellable: true,
+      },
+      (_progress, cancelToken) => this.signInWithBrowser(cancelToken),
+    );
     const session = token ? this.buildSession() : undefined;
     if (!session) throw new Error(vscode.l10n.t("Sign-in cancelled."));
 

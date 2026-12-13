@@ -17,8 +17,14 @@ export function registerFolderCommands(ctx: CommandContext) {
       validateInput: (value) => (value.trim() ? undefined : vscode.l10n.t("Enter a folder name")),
     });
     if (!name?.trim()) return;
-    await target.folders.create(name.trim(), folder?.id);
-    await tree.refresh();
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Creating folder…"),
+      },
+      () => target.folders.create(name.trim(), folder?.id),
+    );
+    await tree.refresh({ silent: true });
   };
 
   register("formd.createFolder", () => createFolder());
@@ -39,16 +45,33 @@ export function registerFolderCommands(ctx: CommandContext) {
       })
     )?.trim();
     if (!name || name === folder.name) return;
-    await target.folders.update(folder.id, { name });
-    await tree.refresh();
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Renaming folder…"),
+      },
+      () => target.folders.update(folder.id, { name }),
+    );
+    await tree.refresh({ silent: true });
   });
   register<Folder>("formd.moveFolder", async (folder) => {
     if (!folder?.id) return;
     const target = client();
-    const destination = await pickDestination(target, folder.parentId, folder.id);
+    const destination = await pickDestination(
+      target,
+      folder.parentId,
+      folder.id,
+      tree.getCached(target.baseUrl)?.folders,
+    );
     if (!destination) return;
-    await target.folders.update(folder.id, { parentId: destination.id });
-    await tree.refresh();
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Moving folder…"),
+      },
+      () => target.folders.update(folder.id, { parentId: destination.id }),
+    );
+    await tree.refresh({ silent: true });
   });
   register<Folder>("formd.deleteFolder", async (folder) => {
     if (!folder?.id) return;
@@ -64,7 +87,13 @@ export function registerFolderCommands(ctx: CommandContext) {
       )) !== vscode.l10n.t("Delete")
     )
       return;
-    await target.folders.delete(folder.id);
-    await tree.refresh();
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Deleting folder…"),
+      },
+      () => target.folders.delete(folder.id),
+    );
+    await tree.refresh({ silent: true });
   });
 }

@@ -82,9 +82,11 @@ export function WorkspaceSidebar({
 
   useEffect(() => {
     if (!open) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
+
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -134,7 +136,11 @@ export function WorkspaceSidebar({
             />
           </div>
         )}
-        <Button className={`${styles.doc} ${styles["sidebar-create"]}`} disabled={busy} onClick={onCreate}>
+        <Button
+          className={`${styles.doc} ${styles["sidebar-create"]}`}
+          disabled={busy}
+          onClick={onCreate}
+        >
           <SquarePen size={15} /> 新建文档
         </Button>
         <nav className={styles["sidebar-nav"]} aria-label="文档库导航">

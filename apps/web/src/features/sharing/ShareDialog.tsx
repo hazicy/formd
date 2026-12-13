@@ -195,144 +195,147 @@ export function ShareDialog({ client, documentId, role, onClose, notify }: Share
             </Button>
           </div>
 
-        {error && (
-          <div className={styles.error} role="alert">
-            {error}
-          </div>
-        )}
-
-        {isOwner && (
-          <form className={styles.section} onSubmit={handleInvite}>
-            <p className={styles.sectionTitle}>添加协作者</p>
-            <div className={styles.inviteRow}>
-              <Input
-                type="email"
-                placeholder="输入已注册用户的邮箱"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={busy}
-                required
-              />
-              <SelectField
-                label="协作者角色"
-                value={inviteRole}
-                options={ROLE_OPTIONS}
-                onChange={(next) => {
-                  if (next) setInviteRole(next as CollaboratorRole);
-                }}
-                disabled={busy}
-              />
-              <Button type="submit" disabled={busy || !email.trim()}>
-                <UserPlus size={14} />
-                <span>添加</span>
-              </Button>
-            </div>
-          </form>
-        )}
-
-        <div className={styles.section}>
-          <p className={styles.sectionTitle}>文档成员</p>
-          {loading ? (
-            <span className={styles.empty}>加载中...</span>
-          ) : (
-            <div className={styles.list}>
-              {members.map((member) => (
-                <div key={member.userId} className={styles.row}>
-                  <div className={styles.memberInfo}>
-                    <span className={styles.memberName}>{member.name}</span>
-                    <span className={styles.memberEmail}>{member.email}</span>
-                  </div>
-                  <div className={styles.rowActions}>
-                    {member.role === "owner" ? (
-                      <span className={styles.badge}>所有者</span>
-                    ) : isOwner ? (
-                      <>
-                        <SelectField
-                          label={`${member.name} 的权限`}
-                          value={member.role}
-                          options={ROLE_OPTIONS}
-                          onChange={(next) => {
-                            if (next)
-                              void handleRoleChange(member.userId, next as CollaboratorRole);
-                          }}
-                          disabled={busy}
-                        />
-                        <Button
-                          aria-label={`移除 ${member.name}`}
-                          onClick={() => void handleRemoveMember(member.userId)}
-                          disabled={busy}
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </>
-                    ) : (
-                      <span className={styles.badge}>
-                        {member.role === "editor" ? "可编辑" : "仅查看"}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
+          {error && (
+            <div className={styles.error} role="alert">
+              {error}
             </div>
           )}
-        </div>
 
-        {isOwner && (
-          <div className={styles.section}>
-            <p className={styles.sectionTitle}>链接分享</p>
-            <div className={styles.row}>
-              <div className={styles.memberInfo}>
-                <span
-                  className={styles.memberName}
-                  style={{ display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  {isPublic ? <Globe size={14} /> : <Lock size={14} />}
-                  {publicShare.access === "editor"
-                    ? "互联网获得链接的人可编辑"
-                    : isPublic
-                      ? "互联网获得链接的人可阅读"
-                      : "仅文档成员可访问"}
-                </span>
-                <span className={styles.memberEmail}>
-                  {publicShare.access === "editor"
-                    ? "任何获得链接的人均可协作编辑"
-                    : isPublic
-                      ? "任何获得链接的人均可免登录阅读"
-                      : "只有上方文档成员登录后可访问"}
-                </span>
-              </div>
-              <div className={styles.rowActions}>
-                <SelectField
-                  label="链接权限"
-                  value={publicShare.access}
-                  options={PUBLIC_ACCESS_OPTIONS}
-                  onChange={(next) => {
-                    if (next) void handlePublicAccessChange(next as PublicShareAccess);
-                  }}
-                  disabled={busy || loading}
+          {isOwner && (
+            <form className={styles.section} onSubmit={handleInvite}>
+              <p className={styles.sectionTitle}>添加协作者</p>
+              <div className={styles.inviteRow}>
+                <Input
+                  type="email"
+                  placeholder="输入已注册用户的邮箱"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={busy}
+                  required
                 />
-                {isPublic && (
-                  <Button
-                    aria-label="重置链接"
-                    title="重置链接（旧链接将立即失效）"
-                    onClick={() => void handleResetLink()}
-                    disabled={busy}
+                <SelectField
+                  label="协作者角色"
+                  value={inviteRole}
+                  options={ROLE_OPTIONS}
+                  onChange={(next) => {
+                    if (next) setInviteRole(next as CollaboratorRole);
+                  }}
+                  disabled={busy}
+                />
+                <Button type="submit" disabled={busy || !email.trim()}>
+                  <UserPlus size={14} />
+                  <span>添加</span>
+                </Button>
+              </div>
+            </form>
+          )}
+
+          <div className={styles.section}>
+            <p className={styles.sectionTitle}>文档成员</p>
+            {loading ? (
+              <span className={styles.empty}>加载中...</span>
+            ) : (
+              <div className={styles.list}>
+                {members.map((member) => (
+                  <div key={member.userId} className={styles.row}>
+                    <div className={styles.memberInfo}>
+                      <span className={styles.memberName}>{member.name}</span>
+                      <span className={styles.memberEmail}>{member.email}</span>
+                    </div>
+                    <div className={styles.rowActions}>
+                      {member.role === "owner" ? (
+                        <span className={styles.badge}>所有者</span>
+                      ) : isOwner ? (
+                        <>
+                          <SelectField
+                            label={`${member.name} 的权限`}
+                            value={member.role}
+                            options={ROLE_OPTIONS}
+                            onChange={(next) => {
+                              if (next)
+                                void handleRoleChange(member.userId, next as CollaboratorRole);
+                            }}
+                            disabled={busy}
+                          />
+                          <Button
+                            aria-label={`移除 ${member.name}`}
+                            onClick={() => void handleRemoveMember(member.userId)}
+                            disabled={busy}
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </>
+                      ) : (
+                        <span className={styles.badge}>
+                          {member.role === "editor" ? "可编辑" : "仅查看"}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {isOwner && (
+            <div className={styles.section}>
+              <p className={styles.sectionTitle}>链接分享</p>
+              <div className={styles.row}>
+                <div className={styles.memberInfo}>
+                  <span
+                    className={styles.memberName}
+                    style={{ display: "flex", alignItems: "center", gap: 6 }}
                   >
-                    <RefreshCw size={14} />
-                  </Button>
-                )}
+                    {isPublic ? <Globe size={14} /> : <Lock size={14} />}
+                    {publicShare.access === "editor"
+                      ? "互联网获得链接的人可编辑"
+                      : isPublic
+                        ? "互联网获得链接的人可阅读"
+                        : "仅文档成员可访问"}
+                  </span>
+                  <span className={styles.memberEmail}>
+                    {publicShare.access === "editor"
+                      ? "任何获得链接的人均可协作编辑"
+                      : isPublic
+                        ? "任何获得链接的人均可免登录阅读"
+                        : "只有上方文档成员登录后可访问"}
+                  </span>
+                </div>
+                <div className={styles.rowActions}>
+                  <SelectField
+                    label="链接权限"
+                    value={publicShare.access}
+                    options={PUBLIC_ACCESS_OPTIONS}
+                    onChange={(next) => {
+                      if (next) void handlePublicAccessChange(next as PublicShareAccess);
+                    }}
+                    disabled={busy || loading}
+                  />
+                  {isPublic && (
+                    <Button
+                      aria-label="重置链接"
+                      title="重置链接（旧链接将立即失效）"
+                      onClick={() => void handleResetLink()}
+                      disabled={busy}
+                    >
+                      <RefreshCw size={14} />
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className={styles.header}>
-          <Button onClick={() => void copyText(shareUrl, "链接已复制")} disabled={busy || loading}>
-            <Copy size={14} />
-            <span>复制链接</span>
-          </Button>
-          <Button onClick={onClose}>完成</Button>
-        </div>
+          <div className={styles.header}>
+            <Button
+              onClick={() => void copyText(shareUrl, "链接已复制")}
+              disabled={busy || loading}
+            >
+              <Copy size={14} />
+              <span>复制链接</span>
+            </Button>
+            <Button onClick={onClose}>完成</Button>
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

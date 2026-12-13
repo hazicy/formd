@@ -102,161 +102,163 @@ export function SettingsDialog({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={islandSpring}
           >
-        <div className={styles.nav} role="tablist" aria-label="设置分类">
-          <p className={styles.navTitle}>设置</p>
-          {(Object.keys(tabMeta) as SettingsTab[]).map((key) => {
-            const { label, icon: Icon } = tabMeta[key];
+            <div className={styles.nav} role="tablist" aria-label="设置分类">
+              <p className={styles.navTitle}>设置</p>
+              {(Object.keys(tabMeta) as SettingsTab[]).map((key) => {
+                const { label, icon: Icon } = tabMeta[key];
 
-            return (
-              <Button
-                key={key}
-                role="tab"
-                className={styles.navItem}
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-              >
-                <Icon size={15} />
-                <span>{label}</span>
-              </Button>
-            );
-          })}
-        </div>
-
-        <section className={styles.content}>
-          <header className={styles.header}>
-            <h2>{tabMeta[tab].label}</h2>
-            <Button className={styles.closeBtn} aria-label="关闭设置" onClick={onClose}>
-              <X size={15} />
-            </Button>
-          </header>
-
-          <div className={styles.body}>
-            {tab === "profile" && (
-              <>
-                <form className={styles.field} onSubmit={handleSaveProfile}>
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>显示名称</span>
-                    <Input
-                      value={name}
-                      maxLength={40}
-                      placeholder="你的名字"
-                      onChange={(event) => setName(event.target.value)}
-                    />
-                  </label>
-
-                  <div className={styles.field}>
-                    <span className={styles.fieldLabel}>协作标识色</span>
-                    <div className={styles.swatches} role="group" aria-label="选择头像颜色">
-                      {avatarColors.map((swatch) => (
-                        <button
-                          key={swatch}
-                          type="button"
-                          className={styles.swatch}
-                          style={{ backgroundColor: swatch }}
-                          aria-label={`颜色 ${swatch}`}
-                          aria-pressed={color.toLowerCase() === swatch.toLowerCase()}
-                          onClick={() => setColor(swatch)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className={styles.actions}>
-                    <Button
-                      type="submit"
-                      className={styles.primary}
-                      disabled={!name.trim() || (name.trim() === user.name && color === user.color)}
-                    >
-                      保存更改
-                    </Button>
-                  </div>
-                </form>
-
-                <hr className={styles.divider} />
-
-                <div className={styles.row}>
-                  <div>
-                    <strong style={{ fontSize: "var(--text-sm)" }}>退出当前账号</strong>
-                    <p className={styles.hint}>退出后将返回登录界面。</p>
-                  </div>
+                return (
                   <Button
-                    type="button"
-                    className={styles.dangerBtn}
-                    disabled={signingOut}
-                    onClick={() => void handleSignOut()}
+                    key={key}
+                    role="tab"
+                    className={styles.navItem}
+                    aria-selected={tab === key}
+                    onClick={() => setTab(key)}
                   >
-                    <LogOut size={14} />
-                    {signingOut ? "正在退出…" : "退出登录"}
+                    <Icon size={15} />
+                    <span>{label}</span>
                   </Button>
-                </div>
-              </>
-            )}
+                );
+              })}
+            </div>
 
-            {tab === "server" && (
-              <form className={styles.field} onSubmit={handleSaveServer}>
-                <p className={styles.hint}>
-                  当前连接：<strong>{formatBackendHost(url)}</strong>
-                  。切换后端服务器后将重置工作区并重新验证登录状态。
-                </p>
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>后端服务地址</span>
-                  <Input
-                    type="url"
-                    placeholder={defaultUrl}
-                    value={serverDraft}
-                    onChange={(event) => {
-                      setServerDraft(event.target.value);
-                      if (serverError) setServerError("");
-                    }}
-                  />
-                </label>
+            <section className={styles.content}>
+              <header className={styles.header}>
+                <h2>{tabMeta[tab].label}</h2>
+                <Button className={styles.closeBtn} aria-label="关闭设置" onClick={onClose}>
+                  <X size={15} />
+                </Button>
+              </header>
 
-                {serverError && (
-                  <p className={styles.error} role="alert">
-                    {serverError}
-                  </p>
+              <div className={styles.body}>
+                {tab === "profile" && (
+                  <>
+                    <form className={styles.field} onSubmit={handleSaveProfile}>
+                      <label className={styles.field}>
+                        <span className={styles.fieldLabel}>显示名称</span>
+                        <Input
+                          value={name}
+                          maxLength={40}
+                          placeholder="你的名字"
+                          onChange={(event) => setName(event.target.value)}
+                        />
+                      </label>
+
+                      <div className={styles.field}>
+                        <span className={styles.fieldLabel}>协作标识色</span>
+                        <div className={styles.swatches} role="group" aria-label="选择头像颜色">
+                          {avatarColors.map((swatch) => (
+                            <button
+                              key={swatch}
+                              type="button"
+                              className={styles.swatch}
+                              style={{ backgroundColor: swatch }}
+                              aria-label={`颜色 ${swatch}`}
+                              aria-pressed={color.toLowerCase() === swatch.toLowerCase()}
+                              onClick={() => setColor(swatch)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className={styles.actions}>
+                        <Button
+                          type="submit"
+                          className={styles.primary}
+                          disabled={
+                            !name.trim() || (name.trim() === user.name && color === user.color)
+                          }
+                        >
+                          保存更改
+                        </Button>
+                      </div>
+                    </form>
+
+                    <hr className={styles.divider} />
+
+                    <div className={styles.row}>
+                      <div>
+                        <strong style={{ fontSize: "var(--text-sm)" }}>退出当前账号</strong>
+                        <p className={styles.hint}>退出后将返回登录界面。</p>
+                      </div>
+                      <Button
+                        type="button"
+                        className={styles.dangerBtn}
+                        disabled={signingOut}
+                        onClick={() => void handleSignOut()}
+                      >
+                        <LogOut size={14} />
+                        {signingOut ? "正在退出…" : "退出登录"}
+                      </Button>
+                    </div>
+                  </>
                 )}
 
-                <div className={styles.row}>
-                  <Button
-                    type="button"
-                    disabled={serverDraft.trim().replace(/\/+$/, "") === defaultUrl}
-                    onClick={() => {
-                      setServerDraft(defaultUrl);
-                      setServerError("");
-                    }}
-                  >
-                    <RotateCcw size={14} /> 恢复默认
-                  </Button>
-                  <Button type="submit" className={styles.primary}>
-                    保存并切换
-                  </Button>
-                </div>
-              </form>
-            )}
+                {tab === "server" && (
+                  <form className={styles.field} onSubmit={handleSaveServer}>
+                    <p className={styles.hint}>
+                      当前连接：<strong>{formatBackendHost(url)}</strong>
+                      。切换后端服务器后将重置工作区并重新验证登录状态。
+                    </p>
+                    <label className={styles.field}>
+                      <span className={styles.fieldLabel}>后端服务地址</span>
+                      <Input
+                        type="url"
+                        placeholder={defaultUrl}
+                        value={serverDraft}
+                        onChange={(event) => {
+                          setServerDraft(event.target.value);
+                          if (serverError) setServerError("");
+                        }}
+                      />
+                    </label>
 
-            {tab === "tokens" && (
-              <div className={styles.card}>
-                <div className={styles.cardText}>
-                  <strong>Agent 令牌与 MCP 配置</strong>
-                  <p className={styles.hint}>
-                    创建 API 令牌，让外部 AI Agent 或 MCP 客户端读写你的 Formd 文档。
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  className={styles.primary}
-                  onClick={() => {
-                    onClose();
-                    onOpenTokens();
-                  }}
-                >
-                  管理令牌
-                </Button>
+                    {serverError && (
+                      <p className={styles.error} role="alert">
+                        {serverError}
+                      </p>
+                    )}
+
+                    <div className={styles.row}>
+                      <Button
+                        type="button"
+                        disabled={serverDraft.trim().replace(/\/+$/, "") === defaultUrl}
+                        onClick={() => {
+                          setServerDraft(defaultUrl);
+                          setServerError("");
+                        }}
+                      >
+                        <RotateCcw size={14} /> 恢复默认
+                      </Button>
+                      <Button type="submit" className={styles.primary}>
+                        保存并切换
+                      </Button>
+                    </div>
+                  </form>
+                )}
+
+                {tab === "tokens" && (
+                  <div className={styles.card}>
+                    <div className={styles.cardText}>
+                      <strong>Agent 令牌与 MCP 配置</strong>
+                      <p className={styles.hint}>
+                        创建 API 令牌，让外部 AI Agent 或 MCP 客户端读写你的 Formd 文档。
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      className={styles.primary}
+                      onClick={() => {
+                        onClose();
+                        onOpenTokens();
+                      }}
+                    >
+                      管理令牌
+                    </Button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </section>
+            </section>
           </m.div>
         </Dialog.Popup>
       </Dialog.Portal>

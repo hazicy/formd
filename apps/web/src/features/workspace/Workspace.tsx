@@ -84,6 +84,7 @@ export function Workspace() {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === "\\") {
         event.preventDefault();
+
         if (window.matchMedia("(max-width: 700px)").matches) {
           setSidebarOpen((prev) => !prev);
         } else {
@@ -91,6 +92,7 @@ export function Workspace() {
         }
       }
     };
+
     window.addEventListener("keydown", handleGlobalKeyDown);
 
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);

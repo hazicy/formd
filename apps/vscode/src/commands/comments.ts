@@ -48,31 +48,74 @@ export function registerCommentCommands(ctx: CommandContext) {
     }
 
     const target = ctx.client();
-    const items = await target.documents.commentInbox();
 
-    if (!items.length) {
-      void vscode.window.showInformationMessage(vscode.l10n.t("No Formd mentions or replies."));
+    type InboxPickItem = vscode.QuickPickItem & {
+      item: Awaited<ReturnType<typeof target.documents.commentInbox>>[number];
+    };
 
-      return;
-    }
+    const qp = vscode.window.createQuickPick<InboxPickItem>();
+    qp.title = vscode.l10n.t("Formd Comment Inbox");
+    qp.placeholder = vscode.l10n.t("Loading comments…");
+    qp.matchOnDescription = true;
+    qp.matchOnDetail = true;
+    qp.busy = true;
 
-    const picked = await vscode.window.showQuickPick(
-      items.map((item) => ({
-        label: `${item.reason === "mention" ? "$(mention)" : "$(comment-discussion)"} ${item.documentTitle}`,
-        description:
-          item.reason === "mention"
-            ? vscode.l10n.t("Mention from {0}", item.message.author)
-            : vscode.l10n.t("Reply from {0}", item.message.author),
-        detail: item.message.body.replace(/\s+/g, " ").slice(0, 160),
-        item,
-      })),
-      {
-        title: vscode.l10n.t("Formd Comment Inbox"),
-        placeHolder: vscode.l10n.t("Select a comment to jump to"),
-        matchOnDescription: true,
-        matchOnDetail: true,
-      },
-    );
+    let disposed = false;
+    let fetchError: unknown;
+
+    const picked = await new Promise<InboxPickItem | undefined>((resolve) => {
+      let settled = false;
+
+      const finish = (value: InboxPickItem | undefined) => {
+        if (settled) return;
+        settled = true;
+        disposed = true;
+        qp.dispose();
+        resolve(value);
+      };
+
+      qp.onDidAccept(() => {
+        const selected = qp.selectedItems[0];
+        if (!selected) return;
+        finish(selected);
+      });
+      qp.onDidHide(() => finish(undefined));
+      qp.show();
+
+      void target.documents
+        .commentInbox()
+        .then((items) => {
+          if (disposed) return;
+
+          if (!items.length) {
+            finish(undefined);
+            void vscode.window.showInformationMessage(
+              vscode.l10n.t("No Formd mentions or replies."),
+            );
+
+            return;
+          }
+
+          qp.items = items.map((item) => ({
+            label: `${item.reason === "mention" ? "$(mention)" : "$(comment-discussion)"} ${item.documentTitle}`,
+            description:
+              item.reason === "mention"
+                ? vscode.l10n.t("Mention from {0}", item.message.author)
+                : vscode.l10n.t("Reply from {0}", item.message.author),
+            detail: item.message.body.replace(/\s+/g, " ").slice(0, 160),
+            item,
+          }));
+          qp.placeholder = vscode.l10n.t("Select a comment to jump to");
+          qp.busy = false;
+        })
+        .catch((error) => {
+          if (disposed) return;
+          fetchError = error;
+          finish(undefined);
+        });
+    });
+
+    if (fetchError) throw fetchError;
     if (!picked) return;
     const { documentId, documentTitle, anchor } = picked.item;
     const uri = await openDocument(

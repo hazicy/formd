@@ -532,8 +532,7 @@
   min-height: 0;
   overflow-y: auto;
   background:
-    radial-gradient(ellipse 80% 240px at 50% 0%, rgb(0 122 255 / 4.5%), transparent 70%),
-    #f8f8fa;
+    radial-gradient(ellipse 80% 240px at 50% 0%, rgb(0 122 255 / 4.5%), transparent 70%), #f8f8fa;
 }
 .library-hero {
   width: 100%;
