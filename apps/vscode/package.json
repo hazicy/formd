@@ -595,11 +595,6 @@
           "group": "4_modify@1"
         },
         {
-          "command": "formd.moveDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "4_modify@2"
-        },
-        {
           "command": "formd.deleteDocument",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
           "group": "5_danger@1"
@@ -608,11 +603,6 @@
           "command": "formd.renameFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
           "group": "4_modify@1"
-        },
-        {
-          "command": "formd.moveFolder",
-          "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "4_modify@2"
         },
         {
           "command": "formd.deleteFolder",
