@@ -91,8 +91,14 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     this.stopEvents?.();
     this.eventHost = host;
     this.stopEvents = client.events.subscribe(
-      () => {
-        if (!this.disposed) void this.refresh({ silent: true });
+      (event) => {
+        if (this.disposed) return;
+
+        if (event.type === "inbox") {
+          void this.refreshInboxBadge(client, this.generation);
+        } else {
+          void this.refresh({ silent: true });
+        }
       },
       {
         debounceMs: 150,

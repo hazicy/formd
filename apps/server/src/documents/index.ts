@@ -8,6 +8,7 @@ import {
   type UserDocumentState,
 } from "@formd/shared";
 import { extractUnresolvedCommentThreads } from "../comments";
+import type { WorkspaceEventHub } from "../events";
 import { createLocalSync, type DocumentSync } from "../sync";
 import {
   HttpError,
@@ -36,6 +37,7 @@ interface ActiveDoc {
   meta: StoredDocumentMeta;
   ydoc: Y.Doc;
   refs: number;
+  lastCommentsSnapshot: string;
   idleTimer?: ReturnType<typeof setTimeout>;
 }
 
@@ -55,9 +57,10 @@ export async function createDocumentService(
   store: AppStore,
   events: DocumentEvents,
   sync: DocumentSync = createLocalSync(),
-  options: { idleEvictMs?: number } = {},
+  options: { idleEvictMs?: number; workspaceEvents?: WorkspaceEventHub } = {},
 ) {
   const idleEvictMs = options.idleEvictMs ?? IDLE_EVICT_MS;
+  const workspaceEvents = options.workspaceEvents;
   const activeDocs = new Map<string, ActiveDoc>();
   const loadingDocs = new Map<string, Promise<ActiveDoc | null>>();
   const pendingSaves = new Map<string, Map<object, (saved: boolean) => void>>();
@@ -84,7 +87,22 @@ export async function createDocumentService(
       contentText,
       state: Y.encodeStateAsUpdate(ydoc),
     });
-    await store.replaceUnresolvedCommentThreads(meta.id, extractUnresolvedCommentThreads(ydoc));
+    const threads = extractUnresolvedCommentThreads(ydoc);
+    await store.replaceUnresolvedCommentThreads(meta.id, threads);
+
+    const active = activeDocs.get(meta.id);
+    const nextSnapshot = JSON.stringify(threads);
+
+    if (active && active.lastCommentsSnapshot !== nextSnapshot) {
+      active.lastCommentsSnapshot = nextSnapshot;
+
+      if (workspaceEvents) {
+        const members = await store.listDocumentMembers(meta.id).catch(() => []);
+        workspaceEvents.emitToUsers([meta.ownerId, ...members.map((m) => m.userId)], {
+          type: "inbox",
+        });
+      }
+    }
   }
 
   function scheduleIdleEviction(id: string, entry: ActiveDoc) {
@@ -116,7 +134,12 @@ export async function createDocumentService(
   }
 
   function attachEntry(meta: StoredDocumentMeta, ydoc: Y.Doc): ActiveDoc {
-    const entry: ActiveDoc = { meta, ydoc, refs: 0 };
+    const entry: ActiveDoc = {
+      meta,
+      ydoc,
+      refs: 0,
+      lastCommentsSnapshot: JSON.stringify(extractUnresolvedCommentThreads(ydoc)),
+    };
     activeDocs.set(meta.id, entry);
     ydoc.on("update", (update: Uint8Array, origin: unknown) => {
       const current = activeDocs.get(meta.id);

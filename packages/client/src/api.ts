@@ -16,7 +16,7 @@ import type {
   SharedDocumentView,
   WorkspaceEvent,
 } from "@formd/shared";
-import { subscribeWorkspaceEvents, type SubscribeEventsOptions } from "./events";
+import { createWorkspaceEventClient, type WorkspaceEventClient } from "./events";
 import type { DocumentPersistence } from "./persistence";
 import { DocumentSession } from "./session";
 
@@ -58,6 +58,7 @@ export class FormdApi {
   private credentials: RequestCredentials;
   private onUnauthorized?: () => void;
   private persistence?: DocumentPersistence;
+  readonly events: WorkspaceEventClient;
 
   constructor(baseUrl: string, options: FormdApiOptions = {}) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
@@ -67,6 +68,12 @@ export class FormdApi {
     this.credentials = options.credentials ?? "include";
     this.onUnauthorized = options.onUnauthorized;
     this.persistence = options.persistence;
+    this.events = createWorkspaceEventClient({
+      baseUrl: this.baseUrl,
+      getToken: () => this.resolveToken(),
+      credentials: this.credentials,
+      onUnauthorized: () => this.onUnauthorized?.(),
+    });
   }
 
   private resolveToken(): string | undefined {
@@ -293,23 +300,6 @@ export class FormdApi {
       this.request(`/api/tokens/${encodeURIComponent(id)}`, {
         method: "DELETE",
       }),
-  };
-
-  readonly events = {
-    subscribe: (
-      onEvent: (event: WorkspaceEvent) => void,
-      options?: SubscribeEventsOptions,
-    ): (() => void) =>
-      subscribeWorkspaceEvents(
-        {
-          baseUrl: this.baseUrl,
-          getToken: () => this.resolveToken(),
-          credentials: this.credentials,
-          onUnauthorized: this.onUnauthorized,
-        },
-        onEvent,
-        options,
-      ),
   };
 
   connect(id: string, user = this.user, options?: { shareToken?: string }): DocumentSession {

@@ -16,6 +16,95 @@ export interface WorkspaceEventStreamConfig {
 const INITIAL_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 30_000;
 
+export interface WorkspaceEventClient {
+  subscribe(onEvent: (event: WorkspaceEvent) => void, options?: SubscribeEventsOptions): () => void;
+}
+
+export function createWorkspaceEventClient(
+  config: WorkspaceEventStreamConfig,
+): WorkspaceEventClient {
+  type Subscriber = {
+    dispatch: (event: WorkspaceEvent) => void;
+    onConnect?: (reconnected: boolean) => void;
+    onDisconnect?: () => void;
+    clear: () => void;
+  };
+
+  const subscribers = new Set<Subscriber>();
+  let stopStream: (() => void) | undefined;
+  let connected = false;
+
+  const ensureStream = () => {
+    if (stopStream) return;
+    stopStream = subscribeWorkspaceEvents(
+      config,
+      (event) => {
+        for (const sub of subscribers) sub.dispatch(event);
+      },
+      {
+        onConnect: (reconnected) => {
+          connected = true;
+          for (const sub of subscribers) sub.onConnect?.(reconnected);
+        },
+        onDisconnect: () => {
+          connected = false;
+          for (const sub of subscribers) sub.onDisconnect?.();
+        },
+      },
+    );
+  };
+
+  return {
+    subscribe(onEvent, options = {}) {
+      let removed = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      const sub: Subscriber = {
+        dispatch(event) {
+          if (!options.debounceMs) {
+            onEvent(event);
+
+            return;
+          }
+
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            timer = undefined;
+            if (!removed) onEvent(event);
+          }, options.debounceMs);
+        },
+        onConnect: options.onConnect,
+        onDisconnect: options.onDisconnect,
+        clear() {
+          clearTimeout(timer);
+        },
+      };
+
+      subscribers.add(sub);
+      ensureStream();
+
+      if (connected && options.onConnect) {
+        queueMicrotask(() => {
+          if (!removed && connected) options.onConnect?.(false);
+        });
+      }
+
+      return () => {
+        if (removed) return;
+        removed = true;
+        sub.clear();
+        subscribers.delete(sub);
+
+        if (subscribers.size === 0) {
+          stopStream?.();
+          stopStream = undefined;
+          connected = false;
+        }
+      };
+    },
+  };
+}
+
 export function subscribeWorkspaceEvents(
   config: WorkspaceEventStreamConfig,
   onEvent: (event: WorkspaceEvent) => void,

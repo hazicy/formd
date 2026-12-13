@@ -16,7 +16,9 @@ export async function createFormdServer(
   const auth = createAuthService(store, { trustedOrigins: allowedOrigins });
   const collaboration = createCollaboration();
   const events = createWorkspaceEvents();
-  const documents = await createDocumentService(store, collaboration, sync).catch(async (error) => {
+  const documents = await createDocumentService(store, collaboration, sync, {
+    workspaceEvents: events,
+  }).catch(async (error) => {
     events.close();
     await collaboration.close();
     throw error;

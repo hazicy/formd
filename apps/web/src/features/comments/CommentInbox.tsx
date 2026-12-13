@@ -40,11 +40,21 @@ export function CommentInbox({
     }
 
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 5000);
+    const unsubscribe = client.events.subscribe(
+      (event) => {
+        if (event.type === "inbox") void refresh();
+      },
+      {
+        debounceMs: 150,
+        onConnect: (reconnected) => {
+          if (reconnected) void refresh();
+        },
+      },
+    );
 
     return () => {
       controller.abort();
-      window.clearInterval(timer);
+      unsubscribe();
     };
   }, [client, name, attempt]);
 

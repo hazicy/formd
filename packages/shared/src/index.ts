@@ -159,7 +159,7 @@ export function isFolderId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value);
 }
 
-export type WorkspaceEventType = "documents" | "folders";
+export type WorkspaceEventType = "documents" | "folders" | "inbox";
 
 export interface WorkspaceEvent {
   type: WorkspaceEventType;
