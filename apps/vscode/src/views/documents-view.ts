@@ -26,7 +26,9 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   private inFlight: { host: string; promise: Promise<DocumentMeta[]> } | undefined;
   private lastAuthenticated: boolean;
   private disposed = false;
-  private readonly timer: ReturnType<typeof setInterval>;
+  private stopEvents: (() => void) | undefined;
+  private eventHost: string | undefined;
+  private eventRefreshTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly authSubscription: vscode.Disposable;
   readonly view: vscode.TreeView<TreeEntry>;
 
@@ -54,17 +56,67 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       },
     });
     this.hydrateFromCache();
-    this.timer = setInterval(() => {
-      if (this.view.visible && this.auth.isAuthenticated()) void this.refresh({ silent: true });
-    }, 5000);
+    this.syncEventSubscription();
     this.view.onDidChangeVisibility((event) => {
-      if (event.visible) void this.refresh({ silent: this.loadedHost !== undefined });
+      if (event.visible && !this.hasCache()) void this.refresh();
     });
     this.authSubscription = this.auth.onDidChangeAuth((authenticated) => {
       if (authenticated === this.lastAuthenticated) return;
       this.lastAuthenticated = authenticated;
+      this.syncEventSubscription();
       void this.refresh();
     });
+  }
+
+  private syncEventSubscription() {
+    if (this.disposed || !this.auth.isAuthenticated()) {
+      this.stopEvents?.();
+      this.stopEvents = undefined;
+      this.eventHost = undefined;
+
+      return;
+    }
+
+    const client = this.client();
+    const host = this.serverHost(client.baseUrl);
+    if (this.stopEvents && this.eventHost === host) return;
+
+    this.stopEvents?.();
+    this.eventHost = host;
+    this.stopEvents = client.events.subscribe(
+      () => {
+        if (this.disposed) return;
+        this.scheduleSilentRefresh();
+      },
+      {
+        onConnect: (reconnected) => {
+          if (reconnected && !this.disposed) this.scheduleSilentRefresh();
+        },
+      },
+    );
+  }
+
+  private scheduleSilentRefresh() {
+    if (this.eventRefreshTimer) clearTimeout(this.eventRefreshTimer);
+    this.eventRefreshTimer = setTimeout(() => {
+      this.eventRefreshTimer = undefined;
+      if (!this.disposed) void this.refresh({ silent: true });
+    }, 150);
+  }
+
+  private refreshInboxBadge(client: FormdApi, generation: number) {
+    return client.documents
+      .commentInbox()
+      .then((inbox) => {
+        if (this.disposed || generation !== this.generation) return;
+        this.view.badge = inbox.length
+          ? {
+              value: inbox.length,
+              tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
+            }
+          : undefined;
+      })
+      .catch(() => {});
   }
 
   hasCache(): boolean {
@@ -236,6 +288,11 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   }
 
   async refresh(options?: { silent?: boolean }): Promise<DocumentMeta[]> {
+    if (this.eventRefreshTimer) {
+      clearTimeout(this.eventRefreshTimer);
+      this.eventRefreshTimer = undefined;
+    }
+
     const client = this.client();
     const host = this.serverHost(client.baseUrl);
 
@@ -268,6 +325,8 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       this.hydrateFromCache();
     }
 
+    this.syncEventSubscription();
+
     if (this.loadedHost !== host && !this.docs.length && !this.folders.length) {
       this.view.message = vscode.l10n.t("Loading documents…");
     }
@@ -293,18 +352,7 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
         }
 
         // Update unread badge independently so it never blocks first-screen tree rendering.
-        void client.documents
-          .commentInbox()
-          .then((inbox) => {
-            if (this.disposed || generation !== this.generation) return;
-            this.view.badge = inbox.length
-              ? {
-                  value: inbox.length,
-                  tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
-                }
-              : undefined;
-          })
-          .catch(() => {});
+        void this.refreshInboxBadge(client, generation);
       } catch (error) {
         if (!this.disposed && generation === this.generation) {
           if (error instanceof ApiError && error.status === 401) {
@@ -367,7 +415,9 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
 
   dispose() {
     this.disposed = true;
-    clearInterval(this.timer);
+    if (this.eventRefreshTimer) clearTimeout(this.eventRefreshTimer);
+    this.stopEvents?.();
+    this.stopEvents = undefined;
     this.authSubscription.dispose();
     this.changes.dispose();
     this.view.dispose();

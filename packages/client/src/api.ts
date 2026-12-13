@@ -14,7 +14,9 @@ import type {
   PublicShareAccess,
   PublicShareState,
   SharedDocumentView,
+  WorkspaceEvent,
 } from "@formd/shared";
+import { subscribeWorkspaceEvents, type SubscribeEventsOptions } from "./events";
 import type { DocumentPersistence } from "./persistence";
 import { DocumentSession } from "./session";
 
@@ -291,6 +293,23 @@ export class FormdApi {
       this.request(`/api/tokens/${encodeURIComponent(id)}`, {
         method: "DELETE",
       }),
+  };
+
+  readonly events = {
+    subscribe: (
+      onEvent: (event: WorkspaceEvent) => void,
+      options?: SubscribeEventsOptions,
+    ): (() => void) =>
+      subscribeWorkspaceEvents(
+        {
+          baseUrl: this.baseUrl,
+          getToken: () => this.resolveToken(),
+          credentials: this.credentials,
+          onUnauthorized: this.onUnauthorized,
+        },
+        onEvent,
+        options,
+      ),
   };
 
   connect(id: string, user = this.user, options?: { shareToken?: string }): DocumentSession {

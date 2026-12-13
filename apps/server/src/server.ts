@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { createAuthService } from "./auth";
 import { createCollaboration } from "./collaboration/index";
 import { createDocumentService } from "./documents";
+import { createWorkspaceEvents } from "./events";
 import { createHttpApp } from "./http";
 import type { AppStore } from "./storage/index";
 import type { DocumentSync } from "./sync";
@@ -14,11 +15,13 @@ export async function createFormdServer(
 ) {
   const auth = createAuthService(store, { trustedOrigins: allowedOrigins });
   const collaboration = createCollaboration();
+  const events = createWorkspaceEvents();
   const documents = await createDocumentService(store, collaboration, sync).catch(async (error) => {
+    events.close();
     await collaboration.close();
     throw error;
   });
-  const app = createHttpApp(documents, store, auth, allowedOrigins, collaboration);
+  const app = createHttpApp(documents, store, auth, allowedOrigins, collaboration, events);
   const server = createServer(getRequestListener(app.fetch));
   collaboration.bind(
     server,
@@ -47,6 +50,7 @@ export async function createFormdServer(
 
   async function shutdown() {
     try {
+      events.close();
       const httpClosed = server.listening
         ? new Promise<void>((resolve, reject) =>
             server.close((error) => (error ? reject(error) : resolve())),

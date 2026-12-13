@@ -4,6 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import { buildCommentInboxFromThreads } from "../comments";
 import type { DocumentService } from "../documents";
+import type { WorkspaceEventHub } from "../events";
 import { parseDocumentQueryFilters, type AppMiddleware, type AppVariables } from "./shared";
 
 const nullableFolderIdSchema = z.union([z.string().refine(isFolderId), z.null()]);
@@ -36,6 +37,7 @@ export function registerDocumentRoutes(
     limitJsonBody: AppMiddleware;
     parseJsonBody: AppMiddleware;
   },
+  events: WorkspaceEventHub,
 ) {
   const { requireAuth, limitJsonBody, parseJsonBody } = middlewares;
 
@@ -61,8 +63,11 @@ export function registerDocumentRoutes(
     }
 
     const { title, content, folderId } = parsed.data;
+    const userId = c.get("user").id;
+    const created = await documents.create(userId, title, content, folderId);
+    events.emitToUser(userId, { type: "documents" });
 
-    return c.json(await documents.create(c.get("user").id, title, content, folderId), 201);
+    return c.json(created, 201);
   });
 
   const requireDocument = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
@@ -82,9 +87,19 @@ export function registerDocumentRoutes(
     const parsed = updateDocumentSchema.safeParse(c.get("jsonBody"));
     if (!parsed.success) return c.json({ error: "无效的标题或目录" }, 400);
 
-    const meta = await documents.update(c.req.param("id"), c.get("user").id, parsed.data);
+    const id = c.req.param("id");
+    const userId = c.get("user").id;
+    const meta = await documents.update(id, userId, parsed.data);
+    if (!meta) return c.json({ error: "文档不存在" }, 404);
 
-    return meta ? c.json(meta) : c.json({ error: "文档不存在" }, 404);
+    if (parsed.data.title !== undefined) {
+      const members = await documents.listMembers(id, userId).catch(() => []);
+      events.emitToUsers([userId, ...members.map((m) => m.userId)], { type: "documents" });
+    } else {
+      events.emitToUser(userId, { type: "documents" });
+    }
+
+    return c.json(meta);
   });
 
   app.patch("/api/documents/:id/state", limitJsonBody, parseJsonBody, async (c) => {
@@ -94,9 +109,12 @@ export function registerDocumentRoutes(
       return c.json({ error: "请提供有效的 pinned 或 favorited 布尔值" }, 400);
     }
 
-    const meta = await documents.setUserState(c.get("user").id, c.req.param("id"), parsed.data);
+    const userId = c.get("user").id;
+    const meta = await documents.setUserState(userId, c.req.param("id"), parsed.data);
+    if (!meta) return c.json({ error: "文档不存在" }, 404);
+    events.emitToUser(userId, { type: "documents" });
 
-    return meta ? c.json(meta) : c.json({ error: "文档不存在" }, 404);
+    return c.json(meta);
   });
 
   app.get("/api/documents/:id", async (c) => {
@@ -110,8 +128,13 @@ export function registerDocumentRoutes(
   });
 
   app.delete("/api/documents/:id", async (c) => {
-    const deleted = await documents.remove(c.req.param("id"), c.get("user").id);
+    const id = c.req.param("id");
+    const userId = c.get("user").id;
+    const members = await documents.listMembers(id, userId).catch(() => []);
+    const deleted = await documents.remove(id, userId);
+    if (!deleted) return c.json({ error: "文档不存在" }, 404);
+    events.emitToUsers([userId, ...members.map((m) => m.userId)], { type: "documents" });
 
-    return deleted ? c.json({ ok: true }) : c.json({ error: "文档不存在" }, 404);
+    return c.json({ ok: true });
   });
 }

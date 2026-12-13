@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import type { AuthService } from "./auth";
 import type { DocumentService } from "./documents";
+import { createWorkspaceEvents, registerEventRoutes, type WorkspaceEventHub } from "./events";
 import { registerDocumentRoutes } from "./routes/documents";
 import { registerFolderRoutes } from "./routes/folders";
 import { registerSearchRoutes } from "./routes/search";
@@ -24,6 +25,7 @@ export function createHttpApp(
   auth: AuthService,
   allowedOrigins: string[],
   collaboration?: CollaborationAccessHooks,
+  events: WorkspaceEventHub = createWorkspaceEvents(),
 ) {
   const app = new Hono<{ Variables: AppVariables }>();
 
@@ -90,11 +92,12 @@ export function createHttpApp(
 
   // Domain routes
   const middlewares = { requireAuth, limitJsonBody, parseJsonBody };
-  registerFolderRoutes(app, store, documents, middlewares);
+  registerEventRoutes(app, events, requireAuth);
+  registerFolderRoutes(app, store, documents, middlewares, events);
   registerTokenRoutes(app, store, middlewares);
   registerSearchRoutes(app, documents, requireAuth);
-  registerDocumentRoutes(app, documents, middlewares);
-  registerSharingRoutes(app, documents, middlewares, collaboration);
+  registerDocumentRoutes(app, documents, middlewares, events);
+  registerSharingRoutes(app, documents, middlewares, collaboration, events);
   registerVersionRoutes(app, documents, middlewares);
 
   app.onError((error, c) => {

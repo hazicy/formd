@@ -2,6 +2,7 @@ import { isCollaboratorRole } from "@formd/shared";
 import type { Hono } from "hono";
 import { z } from "zod";
 import type { DocumentService } from "../documents";
+import type { WorkspaceEventHub } from "../events";
 import type { CollaborationAccessHooks } from "../http";
 import type { AppMiddleware, AppVariables } from "./shared";
 
@@ -27,7 +28,8 @@ export function registerSharingRoutes(
     limitJsonBody: AppMiddleware;
     parseJsonBody: AppMiddleware;
   },
-  collaboration?: CollaborationAccessHooks,
+  collaboration: CollaborationAccessHooks | undefined,
+  events: WorkspaceEventHub,
 ) {
   const { limitJsonBody, parseJsonBody } = middlewares;
 
@@ -39,12 +41,14 @@ export function registerSharingRoutes(
     const parsed = addMemberSchema.safeParse(c.get("jsonBody"));
     if (!parsed.success) return c.json({ error: "请提供有效的邮箱与协作者角色" }, 400);
 
+    const userId = c.get("user").id;
     const member = await documents.addMember(
       c.req.param("id"),
-      c.get("user").id,
+      userId,
       parsed.data.email,
       parsed.data.role,
     );
+    events.emitToUsers([userId, member.userId], { type: "documents" });
 
     return c.json(member, 201);
   });
@@ -55,13 +59,15 @@ export function registerSharingRoutes(
 
     const documentId = c.req.param("id");
     const targetUserId = c.req.param("userId");
+    const userId = c.get("user").id;
     const member = await documents.updateMemberRole(
       documentId,
-      c.get("user").id,
+      userId,
       targetUserId,
       parsed.data.role,
     );
     collaboration?.disconnectUser(documentId, targetUserId);
+    events.emitToUsers([userId, targetUserId], { type: "documents" });
 
     return c.json(member);
   });
@@ -69,9 +75,11 @@ export function registerSharingRoutes(
   app.delete("/api/documents/:id/members/:userId", async (c) => {
     const documentId = c.req.param("id");
     const targetUserId = c.req.param("userId");
-    const removed = await documents.removeMember(documentId, c.get("user").id, targetUserId);
+    const userId = c.get("user").id;
+    const removed = await documents.removeMember(documentId, userId, targetUserId);
     if (!removed) return c.json({ error: "协作者不存在" }, 404);
     collaboration?.disconnectUser(documentId, targetUserId);
+    events.emitToUsers([userId, targetUserId], { type: "documents" });
 
     return c.json({ ok: true });
   });
