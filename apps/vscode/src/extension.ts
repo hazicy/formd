@@ -78,13 +78,14 @@ export async function activate(context: vscode.ExtensionContext) {
   const tree = new DocumentsView(
     client,
     auth,
+    context.globalState,
     (server, docs, folders) => {
       favorites.sync(docs, folders);
       recent.reconcile(server, docs);
     },
     () => favorites.sync([], []),
   );
-  void tree.refresh();
+  void tree.refresh({ silent: tree.hasCache() });
   const drafts = new DraftStore(vscode.Uri.joinPath(context.globalStorageUri, "drafts").fsPath);
 
   const comments = new DocumentComments(() => auth.getUser()?.id);

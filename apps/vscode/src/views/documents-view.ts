@@ -9,8 +9,11 @@ type TreeEntry = Folder | DocumentMeta;
 type DocumentsViewState = "unauthenticated" | "offline" | "ready";
 
 const treeMime = "application/vnd.code.tree.formd.documents";
+const cacheKey = "formd.documentsCache";
 
 type TreeDrag = { server: string; entries: readonly TreeEntry[] };
+
+type CachedTree = { docs: DocumentMeta[]; folders: Folder[] };
 
 export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode.Disposable {
   private readonly changes = new vscode.EventEmitter<TreeEntry | undefined>();
@@ -20,6 +23,8 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   private loadedHost: string | undefined;
   private snapshot = "";
   private generation = 0;
+  private inFlight: { host: string; promise: Promise<DocumentMeta[]> } | undefined;
+  private lastAuthenticated: boolean;
   private disposed = false;
   private readonly timer: ReturnType<typeof setInterval>;
   private readonly authSubscription: vscode.Disposable;
@@ -28,9 +33,11 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   constructor(
     private readonly client: () => FormdApi,
     private readonly auth: VscodeAuthManager,
+    private readonly state: vscode.Memento,
     private readonly onRefresh?: (server: string, docs: DocumentMeta[], folders: Folder[]) => void,
     private readonly onClear?: () => void,
   ) {
+    this.lastAuthenticated = this.auth.isAuthenticated();
     this.view = vscode.window.createTreeView("formd.documents", {
       treeDataProvider: this,
       showCollapseAll: true,
@@ -46,13 +53,49 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
           this.moveEntries(target, transfer.get(treeMime)?.value, token),
       },
     });
+    this.hydrateFromCache();
     this.timer = setInterval(() => {
       if (this.view.visible && this.auth.isAuthenticated()) void this.refresh({ silent: true });
     }, 5000);
     this.view.onDidChangeVisibility((event) => {
       if (event.visible) void this.refresh({ silent: this.loadedHost !== undefined });
     });
-    this.authSubscription = this.auth.onDidChangeAuth(() => void this.refresh());
+    this.authSubscription = this.auth.onDidChangeAuth((authenticated) => {
+      if (authenticated === this.lastAuthenticated) return;
+      this.lastAuthenticated = authenticated;
+      void this.refresh();
+    });
+  }
+
+  hasCache(): boolean {
+    return this.loadedHost === this.serverHost(this.client().baseUrl);
+  }
+
+  private hydrateFromCache() {
+    if (!this.auth.isAuthenticated()) return;
+    const baseUrl = this.client().baseUrl;
+    const host = this.serverHost(baseUrl);
+    const all = this.state.get<Record<string, CachedTree>>(cacheKey, {});
+    const cached = all[host];
+    if (!cached) return;
+
+    this.docs = cached.docs;
+    this.folders = cached.folders;
+    this.loadedHost = host;
+    this.onRefresh?.(baseUrl, this.docs, this.folders);
+    const isEmpty = !this.docs.length && !this.folders.length;
+    this.view.description = host;
+    this.view.message = undefined;
+    this.setState("ready", isEmpty);
+    this.snapshot = `ready:${host}:${JSON.stringify(this.folders)}:${JSON.stringify(this.docs)}`;
+  }
+
+  private saveCache(host: string) {
+    const all = { ...this.state.get<Record<string, CachedTree>>(cacheKey, {}) };
+    all[host] = { docs: this.docs, folders: this.folders };
+    void this.state
+      .update(cacheKey, all)
+      .then(undefined, (error) => console.error("Formd documents cache:", error));
   }
 
   findDocument(id: string) {
@@ -193,9 +236,14 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
   }
 
   async refresh(options?: { silent?: boolean }): Promise<DocumentMeta[]> {
-    const generation = ++this.generation;
     const client = this.client();
     const host = this.serverHost(client.baseUrl);
+
+    if (options?.silent && this.inFlight?.host === host) {
+      return this.inFlight.promise;
+    }
+
+    const generation = ++this.generation;
 
     if (!this.auth.isAuthenticated()) {
       const nextSnapshot = `unauthenticated:${host}`;
@@ -216,27 +264,26 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       return this.docs;
     }
 
+    if (this.loadedHost !== host) {
+      this.hydrateFromCache();
+    }
+
+    if (this.loadedHost !== host && !this.docs.length && !this.folders.length) {
+      this.view.message = vscode.l10n.t("Loading documents…");
+    }
+
     const run = async () => {
       try {
-        const [docs, folders, inbox] = await Promise.all([
-          client.documents.list(),
-          client.folders.list(),
-          client.documents.commentInbox().catch(() => []),
-        ]);
+        const [docs, folders] = await Promise.all([client.documents.list(), client.folders.list()]);
         if (this.disposed || generation !== this.generation) return this.docs;
         this.docs = docs;
         this.folders = folders;
         this.loadedHost = host;
+        this.saveCache(host);
         this.onRefresh?.(client.baseUrl, docs, folders);
         const isEmpty = !docs.length && !folders.length;
         this.view.description = host;
         this.view.message = undefined;
-        this.view.badge = inbox.length
-          ? {
-              value: inbox.length,
-              tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
-            }
-          : undefined;
         this.setState("ready", isEmpty);
         const nextSnapshot = `ready:${host}:${JSON.stringify(folders)}:${JSON.stringify(docs)}`;
 
@@ -244,6 +291,20 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
           this.snapshot = nextSnapshot;
           this.changes.fire(undefined);
         }
+
+        // Update unread badge independently so it never blocks first-screen tree rendering.
+        void client.documents
+          .commentInbox()
+          .then((inbox) => {
+            if (this.disposed || generation !== this.generation) return;
+            this.view.badge = inbox.length
+              ? {
+                  value: inbox.length,
+                  tooltip: vscode.l10n.t("{0} unread mentions or replies", inbox.length),
+                }
+              : undefined;
+          })
+          .catch(() => {});
       } catch (error) {
         if (!this.disposed && generation === this.generation) {
           if (error instanceof ApiError && error.status === 401) {
@@ -290,9 +351,18 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
       return this.docs;
     };
 
-    if (options?.silent) return run();
+    const promise = options?.silent
+      ? run()
+      : Promise.resolve(
+          vscode.window.withProgress({ location: { viewId: "formd.documents" } }, run),
+        );
 
-    return vscode.window.withProgress({ location: { viewId: "formd.documents" } }, run);
+    this.inFlight = { host, promise };
+    void promise.finally(() => {
+      if (this.inFlight?.promise === promise) this.inFlight = undefined;
+    });
+
+    return promise;
   }
 
   dispose() {
