@@ -118,12 +118,14 @@
       {
         "command": "formd.pinDocument",
         "title": "%formd.pinDocument%",
+        "shortTitle": "%formd.pinDocument.short%",
         "category": "Formd",
         "icon": "$(pin)"
       },
       {
         "command": "formd.unpinDocument",
         "title": "%formd.unpinDocument%",
+        "shortTitle": "%formd.unpinDocument.short%",
         "category": "Formd",
         "icon": "$(pinned)"
       },
@@ -136,18 +138,21 @@
       {
         "command": "formd.favoriteDocument",
         "title": "%formd.favoriteDocument%",
+        "shortTitle": "%formd.favoriteDocument.short%",
         "category": "Formd",
         "icon": "$(star-empty)"
       },
       {
         "command": "formd.unfavoriteDocument",
         "title": "%formd.unfavoriteDocument%",
+        "shortTitle": "%formd.unfavoriteDocument.short%",
         "category": "Formd",
         "icon": "$(star-full)"
       },
       {
         "command": "formd.shareDocument",
         "title": "%formd.shareDocument%",
+        "shortTitle": "%formd.shareDocument.short%",
         "category": "Formd",
         "icon": "$(link)"
       },
@@ -178,28 +183,33 @@
       {
         "command": "formd.createDocument",
         "title": "%formd.createDocument%",
+        "shortTitle": "%formd.createDocument.short%",
         "category": "Formd",
         "icon": "$(new-file)"
       },
       {
         "command": "formd.createDocumentInFolder",
         "title": "%formd.createDocument%",
+        "shortTitle": "%formd.createDocument.short%",
         "icon": "$(new-file)"
       },
       {
         "command": "formd.createFolder",
         "title": "%formd.createFolder%",
+        "shortTitle": "%formd.createFolder.short%",
         "category": "Formd",
         "icon": "$(new-folder)"
       },
       {
         "command": "formd.createFolderInFolder",
         "title": "%formd.createFolder%",
+        "shortTitle": "%formd.createFolder.short%",
         "icon": "$(new-folder)"
       },
       {
         "command": "formd.deleteDocument",
         "title": "%formd.deleteDocument%",
+        "shortTitle": "%formd.deleteDocument.short%",
         "category": "Formd",
         "icon": "$(trash)"
       },
@@ -212,6 +222,7 @@
       {
         "command": "formd.renameDocument",
         "title": "%formd.renameDocument%",
+        "shortTitle": "%formd.renameDocument.short%",
         "category": "Formd",
         "icon": "$(edit)"
       },
@@ -224,6 +235,7 @@
       {
         "command": "formd.configureServer",
         "title": "%formd.configureServer%",
+        "shortTitle": "%formd.configureServer.short%",
         "category": "Formd",
         "icon": "$(gear)"
       },
@@ -272,24 +284,28 @@
       {
         "command": "formd.moveDocument",
         "title": "%formd.moveDocument%",
+        "shortTitle": "%formd.moveDocument.short%",
         "category": "Formd",
         "icon": "$(file-symlink-directory)"
       },
       {
         "command": "formd.renameFolder",
         "title": "%formd.renameFolder%",
+        "shortTitle": "%formd.renameFolder.short%",
         "category": "Formd",
         "icon": "$(edit)"
       },
       {
         "command": "formd.moveFolder",
         "title": "%formd.moveFolder%",
+        "shortTitle": "%formd.moveFolder.short%",
         "category": "Formd",
         "icon": "$(folder-active)"
       },
       {
         "command": "formd.deleteFolder",
         "title": "%formd.deleteFolder%",
+        "shortTitle": "%formd.deleteFolder.short%",
         "category": "Formd",
         "icon": "$(trash)"
       },
@@ -482,24 +498,24 @@
           "group": "navigation@2"
         },
         {
-          "command": "formd.refreshDocuments",
-          "when": "view == formd.documents",
+          "command": "formd.searchDocuments",
+          "when": "view == formd.documents && formd.authenticated",
           "group": "navigation@3"
         },
         {
-          "command": "formd.searchDocuments",
-          "when": "view == formd.documents && formd.authenticated",
+          "command": "formd.refreshDocuments",
+          "when": "view == formd.documents",
           "group": "navigation@4"
         },
         {
           "command": "formd.commentInbox",
           "when": "view == formd.documents && formd.authenticated",
-          "group": "navigation@5"
+          "group": "1_collaboration@1"
         },
         {
           "command": "formd.configureServer",
           "when": "view == formd.documents",
-          "group": "1_settings@1"
+          "group": "2_settings@1"
         },
         {
           "command": "formd.clearRecent",
@@ -534,72 +550,137 @@
           "group": "inline@2"
         },
         {
-          "command": "formd.pinDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument(?!.*:pinned)/",
-          "group": "1_state@1"
-        },
-        {
-          "command": "formd.unpinDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:pinned/",
-          "group": "1_state@1"
-        },
-        {
-          "command": "formd.favoriteDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument(?!.*:favorited)/",
-          "group": "1_state@2"
-        },
-        {
-          "command": "formd.unfavoriteDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:favorited/",
-          "group": "1_state@2"
+          "command": "formd.openInBrowser",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
+          "group": "1_open@1"
         },
         {
           "command": "formd.shareDocument",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "1_state@3"
+          "group": "1_open@2"
+        },
+        {
+          "command": "formd.pinDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument(?!.*:pinned)/",
+          "group": "2_mark@1"
+        },
+        {
+          "command": "formd.unpinDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:pinned/",
+          "group": "2_mark@1"
+        },
+        {
+          "command": "formd.favoriteDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument(?!.*:favorited)/",
+          "group": "2_mark@2"
+        },
+        {
+          "command": "formd.unfavoriteDocument",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:favorited/",
+          "group": "2_mark@2"
         },
         {
           "command": "formd.versionHistory",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "1_state@4"
+          "group": "3_version@1"
         },
         {
           "command": "formd.createVersion",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "1_state@5"
+          "group": "3_version@2"
         },
         {
           "command": "formd.renameDocument",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "2_modify@1"
+          "group": "4_modify@1"
         },
         {
           "command": "formd.moveDocument",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "2_modify@2"
+          "group": "4_modify@2"
         },
         {
           "command": "formd.deleteDocument",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "3_danger@1"
+          "group": "5_danger@1"
         },
         {
           "command": "formd.renameFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "2_modify@1"
+          "group": "4_modify@1"
         },
         {
           "command": "formd.moveFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "2_modify@2"
+          "group": "4_modify@2"
         },
         {
           "command": "formd.deleteFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "3_danger@1"
+          "group": "5_danger@1"
         }
       ],
       "commandPalette": [
+        {
+          "command": "formd.signIn",
+          "when": "!formd.authenticated"
+        },
+        {
+          "command": "formd.signOut",
+          "when": "formd.authenticated"
+        },
+        {
+          "command": "formd.commentInbox",
+          "when": "formd.authenticated"
+        },
+        {
+          "command": "formd.searchDocuments",
+          "when": "formd.authenticated"
+        },
+        {
+          "command": "formd.openDocument",
+          "when": "formd.authenticated"
+        },
+        {
+          "command": "formd.createDocument",
+          "when": "formd.authenticated"
+        },
+        {
+          "command": "formd.createFolder",
+          "when": "formd.authenticated"
+        },
+        {
+          "command": "formd.togglePin",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.toggleFavorite",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.shareDocument",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.versionHistory",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.createVersion",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.showMembers",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.stopFollowing",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.openInBrowser",
+          "when": "resourceScheme == formd"
+        },
         {
           "command": "formd.pinDocument",
           "when": "false"
