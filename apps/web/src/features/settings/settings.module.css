@@ -206,7 +206,7 @@
 }
 
 .primary:not(:disabled, [data-disabled]):hover {
-  background: rgb(0 122 255 / 17%);
+  background: rgb(28 28 30 / 12%);
 }
 
 @media (max-width: 640px) {

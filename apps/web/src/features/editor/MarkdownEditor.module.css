@@ -76,7 +76,7 @@
 }
 .selection-toolbar button:last-child:is(:hover, :focus-visible) {
   color: var(--color-accent);
-  background: rgb(0 122 255 / 17%);
+  background: rgb(28 28 30 / 12%);
 }
 .editor :global(.md-heading) {
   font-size: 1.08em;

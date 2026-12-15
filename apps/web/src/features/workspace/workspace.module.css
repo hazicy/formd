@@ -61,14 +61,15 @@
   }
 }
 .primary {
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 500;
   border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-primary);
 }
 
 .primary:not(:disabled, [data-disabled]):hover {
-  background: rgb(0 122 255 / 17%);
+  background: var(--color-accent-hover);
 }
 .danger {
   background: var(--color-danger-surface);
@@ -178,6 +179,7 @@
   background: var(--color-selected);
   color: var(--color-text);
   font-weight: 500;
+  box-shadow: var(--shadow-control);
 }
 .sidebar-create {
   margin-bottom: var(--space-2);
@@ -531,8 +533,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  background:
-    radial-gradient(ellipse 80% 240px at 50% 0%, rgb(0 122 255 / 4.5%), transparent 70%), #f8f8fa;
+  background: var(--color-paper-tint);
 }
 .library-hero {
   width: 100%;
@@ -553,8 +554,9 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  background: rgb(248 248 250 / 82%);
-  backdrop-filter: blur(14px);
+  background: rgb(251 251 250 / 84%);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .library-top {
   width: 100%;
@@ -660,8 +662,10 @@
 .library-search:focus-within {
   width: 260px;
   background: var(--color-surface);
-  border-color: rgb(0 122 255 / 45%);
-  box-shadow: 0 0 0 3px rgb(0 122 255 / 14%);
+  border-color: var(--color-control-border);
+  box-shadow:
+    var(--shadow-control),
+    0 0 0 3px rgb(28 28 30 / 6%);
 }
 .library-search input {
   min-width: 0;
@@ -1049,21 +1053,33 @@
 .doc-paper {
   position: relative;
   height: 244px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 6%),
-    0 2px 6px rgb(0 0 0 / 2.5%),
-    0 10px 24px rgb(0 0 0 / 3%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfcfb 100%);
+  box-shadow: var(--shadow-paper);
   overflow: hidden;
-  transition: box-shadow var(--duration-normal) var(--ease-out);
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out);
+}
+
+.doc-paper::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 44px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0%) 0%,
+    rgb(248 247 244 / 72%) 68%,
+    rgb(246 245 241 / 92%) 100%
+  );
+  border-top: 0.5px solid rgb(255 255 255 / 55%);
 }
 
 .doc-card:hover .doc-paper {
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 11%),
-    0 6px 16px rgb(0 0 0 / 6%),
-    0 18px 36px rgb(0 0 0 / 6%);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-paper-hover);
 }
 
 .doc-paper-content {
@@ -1184,13 +1200,16 @@
 
 @media (hover: hover) and (pointer: fine) {
   .doc-card-actions > button:not([aria-pressed="true"]) {
-    display: none;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out);
   }
 
   .doc-card:hover .doc-card-actions > button,
   .doc-card:focus-within .doc-card-actions > button,
   .doc-card-actions:has(> button[data-popup-open]) > button {
-    display: inline-flex;
     opacity: 1;
     pointer-events: auto;
   }
@@ -1388,20 +1407,24 @@
   display: grid;
   place-items: center;
   height: 244px;
-  border-radius: var(--radius-md);
-  border: 1px dashed rgb(0 0 0 / 13%);
-  background: rgb(255 255 255 / 45%);
+  border-radius: 14px;
+  border: 1px dashed rgb(28 28 30 / 12%);
+  background: rgb(255 255 255 / 55%);
   color: var(--color-meta);
   transition:
+    transform var(--duration-normal) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
 }
 
 .doc-card-new:not(:disabled, [data-disabled]):hover .doc-paper-new {
-  border-color: var(--color-accent);
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  transform: translateY(-2px);
+  border-color: rgb(28 28 30 / 24%);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-paper);
+  color: var(--color-text);
 }
 
 .library-empty {
