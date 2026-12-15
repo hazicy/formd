@@ -12,6 +12,7 @@ import {
   type RelativeSelection,
 } from "@formd/shared";
 
+import { createBackoff } from "./backoff";
 import type { DocumentPersistence } from "./persistence";
 
 export type ConnectionStatus = "connecting" | "connected" | "offline" | "deleted" | "error";
@@ -44,7 +45,7 @@ export class DocumentSession {
   private ready = false;
   private sequence = 0;
   persistenceStatus: PersistenceStatus = "saving";
-  private retry = 500;
+  private readonly backoff = createBackoff({ initialMs: 500, maxMs: 10_000 });
   private remote = {};
   private localCache = {};
   private baseUrl: string;
@@ -300,7 +301,7 @@ export class DocumentSession {
 
             this.ready = true;
             this.sendPresence();
-            this.retry = 500;
+            this.backoff.reset();
             this.setStatus("connected");
           }
         }
@@ -320,8 +321,7 @@ export class DocumentSession {
       this.clearPresence();
       if (this.disposed || this.status === "deleted" || this.status === "error") return;
       this.setStatus("offline");
-      this.timer = setTimeout(() => this.open(), this.retry);
-      this.retry = Math.min(this.retry * 2, 10000);
+      this.timer = setTimeout(() => this.open(), this.backoff.next());
     };
   }
 

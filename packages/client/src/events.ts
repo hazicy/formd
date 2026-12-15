@@ -1,4 +1,5 @@
 import type { WorkspaceEvent } from "@formd/shared";
+import { createBackoff } from "./backoff";
 
 export interface SubscribeEventsOptions {
   debounceMs?: number;
@@ -114,7 +115,7 @@ export function subscribeWorkspaceEvents(
   let controller: AbortController | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-  let retryDelay = INITIAL_RETRY_MS;
+  const backoff = createBackoff({ initialMs: INITIAL_RETRY_MS, maxMs: MAX_RETRY_MS });
   let hasConnectedOnce = false;
 
   const dispatch = (event: WorkspaceEvent) => {
@@ -133,12 +134,10 @@ export function subscribeWorkspaceEvents(
 
   const scheduleReconnect = () => {
     if (closed) return;
-    const delay = retryDelay;
-    retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       void connect();
-    }, delay);
+    }, backoff.next());
   };
 
   const connect = async () => {
@@ -171,7 +170,7 @@ export function subscribeWorkspaceEvents(
 
       const reconnected = hasConnectedOnce;
       hasConnectedOnce = true;
-      retryDelay = INITIAL_RETRY_MS;
+      backoff.reset();
       options.onConnect?.(reconnected);
 
       const reader = response.body.getReader();

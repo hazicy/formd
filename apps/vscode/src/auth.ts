@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import * as vscode from "vscode";
+import { AuthSessionStore } from "@formd/client";
 import type { User } from "@formd/shared";
 import { getServerUrl, getWebUrl } from "./config";
 
@@ -9,10 +10,9 @@ const USER_STATE_KEY = "formd.authUser";
 const CALLBACK_TIMEOUT_MS = 2 * 60 * 1000;
 
 export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.Disposable {
-  private token: string | undefined;
-  private user: User | undefined;
+  private readonly store: AuthSessionStore;
+  private readonly unsubscribeStore: () => void;
   private pendingSignIn: Promise<string | undefined> | undefined;
-  private pendingUserFetch: Promise<User | undefined> | undefined;
   private readonly changes = new vscode.EventEmitter<boolean>();
   private readonly sessionChanges =
     new vscode.EventEmitter<vscode.AuthenticationProviderAuthenticationSessionsChangeEvent>();
@@ -23,105 +23,76 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
   constructor(
     private readonly secrets: vscode.SecretStorage,
     private readonly state?: vscode.Memento,
-  ) {}
+  ) {
+    this.store = new AuthSessionStore({
+      getBaseUrl: getServerUrl,
+      storage: {
+        getToken: () => this.secrets.get(TOKEN_SECRET_KEY),
+        setToken: async (token) => {
+          if (token) await this.secrets.store(TOKEN_SECRET_KEY, token);
+          else await this.secrets.delete(TOKEN_SECRET_KEY);
+        },
+        getUser: () => this.state?.get<User>(USER_STATE_KEY),
+        setUser: async (user) => {
+          await this.state?.update(USER_STATE_KEY, user);
+        },
+      },
+    });
+
+    let lastSession: vscode.AuthenticationSession | undefined;
+    this.unsubscribeStore = this.store.subscribe((snap) => {
+      this.syncContext();
+      this.changes.fire(snap.authenticated);
+      const next = this.buildSession();
+
+      if (next && !lastSession) {
+        this.sessionChanges.fire({ added: [next], removed: [], changed: [] });
+      } else if (!next && lastSession) {
+        this.sessionChanges.fire({ added: [], removed: [lastSession], changed: [] });
+      } else if (next && lastSession) {
+        this.sessionChanges.fire({ added: [], removed: [], changed: [next] });
+      }
+
+      lastSession = next;
+    });
+  }
 
   async init(): Promise<void> {
-    this.token = await this.secrets.get(TOKEN_SECRET_KEY);
-    this.user = this.token ? this.state?.get<User>(USER_STATE_KEY) : undefined;
+    await this.store.init();
     this.syncContext();
-
-    if (this.token) {
-      const refresh = this.fetchSessionUser().then((user) => {
-        if (!user) return;
-        this.changes.fire(true);
-        const session = this.buildSession();
-
-        if (session) {
-          this.sessionChanges.fire({ added: [], removed: [], changed: [session] });
-        }
-      });
-
-      if (!this.user) {
-        await refresh;
-      }
-    }
   }
 
   getToken(): string | undefined {
-    return this.token;
+    return this.store.getToken();
   }
 
   getUser(): User | undefined {
-    return this.user;
+    return this.store.getUser();
   }
 
   isAuthenticated(): boolean {
-    return Boolean(this.token);
+    return this.store.isAuthenticated();
   }
 
   isSigningIn(): boolean {
     return Boolean(this.pendingSignIn);
   }
 
-  async fetchSessionUser(): Promise<User | undefined> {
-    if (!this.token) {
-      this.user = undefined;
-
-      return undefined;
-    }
-
-    if (this.pendingUserFetch) return this.pendingUserFetch;
-
-    const run = (async () => {
-      try {
-        const baseUrl = getServerUrl().replace(/\/$/, "");
-        const res = await fetch(`${baseUrl}/api/auth/get-session`, {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
-
-        if (res.status === 401) {
-          await this.signOut();
-
-          return undefined;
-        }
-
-        if (!res.ok) return this.user;
-        const data = (await res.json()) as { user?: User } | null;
-
-        if (!data?.user) {
-          await this.signOut();
-
-          return undefined;
-        }
-
-        this.user = data.user;
-        await this.state?.update(USER_STATE_KEY, data.user);
-
-        return this.user;
-      } catch {
-        return this.user;
-      }
-    })();
-
-    this.pendingUserFetch = run;
-    void run.finally(() => {
-      if (this.pendingUserFetch === run) {
-        this.pendingUserFetch = undefined;
-      }
-    });
-
-    return run;
+  fetchSessionUser(): Promise<User | undefined> {
+    return this.store.fetchSessionUser();
   }
 
   private buildSession(): vscode.AuthenticationSession | undefined {
-    if (!this.token) return undefined;
+    const token = this.store.getToken();
+    const user = this.store.getUser();
+    if (!token) return undefined;
 
     return {
       id: "formd-default",
-      accessToken: this.token,
+      accessToken: token,
       account: {
-        id: this.user?.id ?? "formd-user",
-        label: this.user?.name || this.user?.email || "Formd",
+        id: user?.id ?? "formd-user",
+        label: user?.name || user?.email || "Formd",
       },
       scopes: [],
     };
@@ -153,22 +124,11 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
   }
 
   async signOut(): Promise<void> {
-    if (!this.token && !this.user) return;
-    const removed = this.buildSession();
-    this.token = undefined;
-    this.user = undefined;
-    await this.secrets.delete(TOKEN_SECRET_KEY);
-    await this.state?.update(USER_STATE_KEY, undefined);
-    this.syncContext();
-    this.changes.fire(false);
-
-    if (removed) {
-      this.sessionChanges.fire({ added: [], removed: [removed], changed: [] });
-    }
+    await this.store.signOut();
   }
 
   async handleUnauthorized(): Promise<void> {
-    await this.signOut();
+    await this.store.handleUnauthorized();
   }
 
   private syncContext(): void {
@@ -180,6 +140,7 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
   }
 
   dispose(): void {
+    this.unsubscribeStore();
     this.changes.dispose();
     this.sessionChanges.dispose();
   }
@@ -230,24 +191,10 @@ export class VscodeAuthManager implements vscode.AuthenticationProvider, vscode.
         res.end(
           "<h2>已登录 Formd</h2><p>授权成功，请返回 VS Code 编辑器。</p><script>window.close()</script>",
         );
-        this.token = token;
-        void this.secrets
-          .store(TOKEN_SECRET_KEY, token)
-          .then(() => this.fetchSessionUser())
-          .then(
-            () => {
-              this.syncContext();
-              this.changes.fire(true);
-              const added = this.buildSession();
-
-              if (added) {
-                this.sessionChanges.fire({ added: [added], removed: [], changed: [] });
-              }
-
-              finish(() => resolve(token));
-            },
-            (err) => finish(() => reject(err)),
-          );
+        void this.store.setToken(token).then(
+          () => finish(() => resolve(token)),
+          (err) => finish(() => reject(err)),
+        );
       });
 
       const timer = setTimeout(() => {
