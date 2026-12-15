@@ -308,13 +308,11 @@ export class FormdApi {
       throw new Error("FormdApi.connect requires an authenticated PresenceUser");
     }
 
-    return new DocumentSession(
-      this.baseUrl,
-      id,
-      user ?? createGuestUser("web"),
-      () => this.resolveToken(),
+    return new DocumentSession(id, user ?? createGuestUser("web"), {
+      baseUrl: this.baseUrl,
+      getToken: () => this.resolveToken(),
       shareToken,
-      shareToken ? undefined : this.persistence,
-    );
+      persistence: shareToken ? undefined : this.persistence,
+    });
   }
 }

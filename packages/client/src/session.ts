@@ -19,6 +19,16 @@ export type ConnectionStatus = "connecting" | "connected" | "offline" | "deleted
 
 export type PersistenceStatus = "saving" | "saved" | "failed";
 
+export interface DocumentSessionOptions {
+  baseUrl: string;
+  getToken?: () => string | undefined;
+  shareToken?: string;
+  persistence?: DocumentPersistence;
+}
+
+const REMOTE_ORIGIN = Symbol("remote");
+const LOCAL_CACHE_ORIGIN = Symbol("localCache");
+
 export class DocumentSession {
   readonly doc = new Y.Doc();
   readonly text = this.doc.getText("content");
@@ -38,46 +48,31 @@ export class DocumentSession {
   role: DocumentRole | null = null;
   private listeners = new Set<() => void>();
   private socket?: WebSocket;
-  private timer?: ReturnType<typeof setTimeout>;
+  private reconnectTimer?: ReturnType<typeof setTimeout>;
   private saveTimer?: ReturnType<typeof setTimeout>;
   private updateTimer?: ReturnType<typeof setTimeout>;
   private pendingUpdates: Uint8Array[] = [];
   private dirtyCache = false;
   private disposed = false;
-  private ready = false;
   private sequence = 0;
   persistenceStatus: PersistenceStatus = "saving";
   private readonly backoff = createBackoff({ initialMs: 500, maxMs: 10_000 });
-  private remote = {};
-  private localCache = {};
-  private baseUrl: string;
-  private getToken?: () => string | undefined;
-  private shareToken?: string;
-  private persistence?: DocumentPersistence;
+  private readonly options: DocumentSessionOptions;
   readonly id: string;
-  constructor(
-    baseUrl: string,
-    id: string,
-    user: PresenceUser,
-    getToken?: () => string | undefined,
-    shareToken?: string,
-    persistence?: DocumentPersistence,
-  ) {
+
+  constructor(id: string, user: PresenceUser, options: DocumentSessionOptions) {
     if (!validPresenceUser(user)) throw new Error("Invalid presence profile");
     this.user = { ...user, name: user.name.trim() };
-    this.baseUrl = baseUrl;
-    this.getToken = getToken;
-    this.shareToken = shareToken;
-    this.persistence = persistence;
     this.id = id;
+    this.options = options;
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
-      if (origin !== this.remote) {
+      if (origin !== REMOTE_ORIGIN) {
         if (this.role === "viewer") return;
         this.persistenceStatus = "saving";
-        if (this.ready && this.socket?.readyState === 1) this.queueUpdate(update);
+        if (this.isConnected) this.queueUpdate(update);
       }
 
-      if (origin !== this.localCache) {
+      if (origin !== LOCAL_CACHE_ORIGIN) {
         this.scheduleCacheSave();
       }
 
@@ -87,14 +82,19 @@ export class DocumentSession {
     this.open();
   }
 
+  private get isConnected(): boolean {
+    return this.status === "connected" && this.socket?.readyState === 1;
+  }
+
   private async hydrateFromCache() {
-    if (!this.persistence) return;
+    const persistence = this.options.persistence;
+    if (!persistence) return;
 
     try {
-      const cached = await this.persistence.load(this.id);
+      const cached = await persistence.load(this.id);
 
       if (cached && cached.byteLength > 0 && !this.disposed) {
-        Y.applyUpdate(this.doc, cached, this.localCache);
+        Y.applyUpdate(this.doc, cached, LOCAL_CACHE_ORIGIN);
       }
     } catch {
       /* ignore local cache read failures */
@@ -102,7 +102,7 @@ export class DocumentSession {
   }
 
   private scheduleCacheSave() {
-    if (!this.persistence || this.disposed) return;
+    if (!this.options.persistence || this.disposed) return;
     this.dirtyCache = true;
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flushCacheSave(), 300);
@@ -126,18 +126,19 @@ export class DocumentSession {
     const updates = this.pendingUpdates;
     this.pendingUpdates = [];
 
-    if (!this.ready || this.socket?.readyState !== 1) return;
+    if (!this.isConnected || !this.socket) return;
 
     const merged = updates.length === 1 ? updates[0] : Y.mergeUpdates(updates);
     this.sendUpdate(this.socket, merged);
   }
 
   private flushCacheSave() {
-    if (!this.persistence || !this.dirtyCache) return;
+    const persistence = this.options.persistence;
+    if (!persistence || !this.dirtyCache) return;
     this.dirtyCache = false;
     clearTimeout(this.saveTimer);
     const snapshot = Y.encodeStateAsUpdate(this.doc);
-    void this.persistence.save(this.id, snapshot).catch(() => {});
+    void persistence.save(this.id, snapshot).catch(() => {});
   }
 
   get isReadOnly(): boolean {
@@ -173,7 +174,7 @@ export class DocumentSession {
   }
 
   isRemoteOrigin(origin: unknown) {
-    return origin === this.remote;
+    return origin === REMOTE_ORIGIN;
   }
 
   setUser(user: PresenceUser) {
@@ -202,14 +203,14 @@ export class DocumentSession {
   }
 
   retryPersistence() {
-    if (this.ready && this.socket?.readyState === 1) {
+    if (this.isConnected && this.socket) {
       this.sendUpdate(this.socket, Y.encodeStateAsUpdate(this.doc));
       this.emit();
     }
   }
 
   private sendPresence() {
-    if (this.ready && this.socket?.readyState === 1)
+    if (this.isConnected && this.socket)
       this.socket.send(
         JSON.stringify({
           type: "presence",
@@ -236,15 +237,14 @@ export class DocumentSession {
 
   private open() {
     if (this.disposed) return;
-    this.ready = false;
     this.setStatus("connecting");
-    const token = this.getToken?.();
+    const token = this.options.getToken?.();
     const query = new URLSearchParams();
     if (token) query.set("token", token);
-    if (this.shareToken) query.set("shareToken", this.shareToken);
+    if (this.options.shareToken) query.set("shareToken", this.options.shareToken);
     const suffix = query.toString() ? `?${query}` : "";
     const socket = new WebSocket(
-      this.baseUrl.replace(/^http/, "ws") + `/sync/${encodeURIComponent(this.id)}${suffix}`,
+      this.options.baseUrl.replace(/^http/, "ws") + `/sync/${encodeURIComponent(this.id)}${suffix}`,
     );
     this.socket = socket;
 
@@ -264,7 +264,7 @@ export class DocumentSession {
         if (message.type === "deleted") {
           this.dirtyCache = false;
           clearTimeout(this.saveTimer);
-          void this.persistence?.delete?.(this.id)?.catch(() => {});
+          void this.options.persistence?.delete?.(this.id)?.catch(() => {});
           this.clearPresence();
           this.setStatus("deleted");
           socket.close();
@@ -309,7 +309,7 @@ export class DocumentSession {
         }
 
         if (message.type === "sync" || message.type === "update") {
-          Y.applyUpdate(this.doc, toByteArray(message.data), this.remote);
+          Y.applyUpdate(this.doc, toByteArray(message.data), REMOTE_ORIGIN);
 
           if (message.type === "sync") {
             if (!isDocumentRole(message.role)) {
@@ -328,10 +328,9 @@ export class DocumentSession {
               this.sendUpdate(socket, Y.encodeStateAsUpdate(this.doc));
             }
 
-            this.ready = true;
-            this.sendPresence();
             this.backoff.reset();
             this.setStatus("connected");
+            this.sendPresence();
           }
         }
       } catch {
@@ -346,11 +345,10 @@ export class DocumentSession {
     };
 
     socket.onclose = () => {
-      this.ready = false;
       this.clearPresence();
       if (this.disposed || this.status === "deleted" || this.status === "error") return;
       this.setStatus("offline");
-      this.timer = setTimeout(() => this.open(), this.backoff.next());
+      this.reconnectTimer = setTimeout(() => this.open(), this.backoff.next());
     };
   }
 
@@ -377,8 +375,8 @@ export class DocumentSession {
   reconnect() {
     if (this.disposed || this.status === "deleted" || this.status === "error") return;
     if (this.socket && (this.socket.readyState === 0 || this.socket.readyState === 1)) return;
-    clearTimeout(this.timer);
-    this.timer = undefined;
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = undefined;
     this.backoff.reset();
     this.open();
   }
@@ -387,7 +385,7 @@ export class DocumentSession {
     this.flushPendingUpdates();
     this.flushCacheSave();
     this.disposed = true;
-    clearTimeout(this.timer);
+    clearTimeout(this.reconnectTimer);
     clearTimeout(this.saveTimer);
     clearTimeout(this.updateTimer);
     this.socket?.close();
