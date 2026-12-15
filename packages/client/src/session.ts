@@ -40,6 +40,8 @@ export class DocumentSession {
   private socket?: WebSocket;
   private timer?: ReturnType<typeof setTimeout>;
   private saveTimer?: ReturnType<typeof setTimeout>;
+  private updateTimer?: ReturnType<typeof setTimeout>;
+  private pendingUpdates: Uint8Array[] = [];
   private dirtyCache = false;
   private disposed = false;
   private ready = false;
@@ -72,7 +74,7 @@ export class DocumentSession {
       if (origin !== this.remote) {
         if (this.role === "viewer") return;
         this.persistenceStatus = "saving";
-        if (this.ready && this.socket?.readyState === 1) this.sendUpdate(this.socket, update);
+        if (this.ready && this.socket?.readyState === 1) this.queueUpdate(update);
       }
 
       if (origin !== this.localCache) {
@@ -104,6 +106,30 @@ export class DocumentSession {
     this.dirtyCache = true;
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flushCacheSave(), 300);
+  }
+
+  private queueUpdate(update: Uint8Array) {
+    this.pendingUpdates.push(update);
+
+    if (this.updateTimer) return;
+
+    this.updateTimer = setTimeout(() => this.flushPendingUpdates(), 30);
+  }
+
+  private flushPendingUpdates() {
+    clearTimeout(this.updateTimer);
+
+    this.updateTimer = undefined;
+
+    if (!this.pendingUpdates.length) return;
+
+    const updates = this.pendingUpdates;
+    this.pendingUpdates = [];
+
+    if (!this.ready || this.socket?.readyState !== 1) return;
+
+    const merged = updates.length === 1 ? updates[0] : Y.mergeUpdates(updates);
+    this.sendUpdate(this.socket, merged);
   }
 
   private flushCacheSave() {
@@ -227,7 +253,7 @@ export class DocumentSession {
         const message = JSON.parse(String(event.data));
 
         if (message.type === "saved" || message.type === "saveFailed") {
-          if (message.sequence === this.sequence) {
+          if (message.sequence === this.sequence && this.pendingUpdates.length === 0) {
             this.persistenceStatus = message.type === "saved" ? "saved" : "failed";
             this.emit();
           }
@@ -296,6 +322,9 @@ export class DocumentSession {
             if (this.role === "viewer") {
               this.persistenceStatus = "saved";
             } else {
+              clearTimeout(this.updateTimer);
+              this.updateTimer = undefined;
+              this.pendingUpdates = [];
               this.sendUpdate(socket, Y.encodeStateAsUpdate(this.doc));
             }
 
@@ -355,10 +384,12 @@ export class DocumentSession {
   }
 
   destroy() {
+    this.flushPendingUpdates();
     this.flushCacheSave();
     this.disposed = true;
     clearTimeout(this.timer);
     clearTimeout(this.saveTimer);
+    clearTimeout(this.updateTimer);
     this.socket?.close();
     this.clearPresence();
     this.presenceListeners.clear();
