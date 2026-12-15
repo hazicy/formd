@@ -25,9 +25,14 @@ const connectionStates = (): Record<string, StatusPresentation> => ({
   },
   offline: {
     text: vscode.l10n.t("$(cloud-offline) Formd Offline"),
-    description: vscode.l10n.t("Waiting to reconnect to the collaboration server."),
+    description: vscode.l10n.t("Click to reconnect now, or wait for automatic retry."),
     tone: "warning",
+    command: "formd.reconnect",
     actions: [
+      {
+        label: vscode.l10n.t("Reconnect Now"),
+        command: "formd.reconnect",
+      },
       {
         label: vscode.l10n.t("Configure Server"),
         command: "formd.configureServer",
@@ -133,9 +138,27 @@ export function createConnectionStatus(sessions: DocumentSessions) {
       return;
     }
 
-    const { status, persistenceStatus } = entry.session;
+    const { status, persistenceStatus, isReadOnly } = entry.session;
     let state: StatusPresentation =
-      status === "connected" ? persistenceStates()[persistenceStatus] : connectionStates()[status];
+      status === "connected"
+        ? isReadOnly
+          ? {
+              text: vscode.l10n.t("$(lock) Formd Read-Only"),
+              description: vscode.l10n.t("You have read-only access to this document."),
+              tone: "default",
+              actions: [
+                {
+                  label: vscode.l10n.t("Open in Web"),
+                  command: "formd.openInBrowser",
+                },
+                {
+                  label: vscode.l10n.t("Export Markdown"),
+                  command: "formd.exportMarkdown",
+                },
+              ],
+            }
+          : persistenceStates()[persistenceStatus]
+        : connectionStates()[status];
 
     if (status === "offline" && entry.draft.available) {
       state = {

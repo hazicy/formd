@@ -84,6 +84,10 @@ export function registerEditorCommands(ctx: CommandContext) {
     if (document?.uri.scheme === "formd")
       sessions.getByUri(document.uri)?.session.retryPersistence();
   });
+  register("formd.reconnect", async () => {
+    const document = vscode.window.activeTextEditor?.document;
+    if (document?.uri.scheme === "formd") sessions.getByUri(document.uri)?.session.reconnect();
+  });
   for (const command of ["undo", "redo"] as const)
     register(`formd.${command}`, async () => {
       const document = vscode.window.activeTextEditor?.document;

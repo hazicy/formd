@@ -17,6 +17,14 @@ export function registerWorkspaceCommands(ctx: CommandContext) {
 
     const items: MenuItem[] = [];
 
+    if (status === "offline") {
+      items.push({
+        label: `$(sync) ${vscode.l10n.t("Reconnect Now")}`,
+        description: vscode.l10n.t("Reconnect to the collaboration server immediately"),
+        command: "formd.reconnect",
+      });
+    }
+
     if (status === "connected" && persistenceStatus === "failed") {
       items.push({
         label: `$(sync) ${vscode.l10n.t("Retry Sync")}`,

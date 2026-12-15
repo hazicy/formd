@@ -110,6 +110,12 @@
         "icon": "$(sync)"
       },
       {
+        "command": "formd.reconnect",
+        "title": "%formd.reconnect%",
+        "category": "Formd",
+        "icon": "$(sync)"
+      },
+      {
         "command": "formd.togglePin",
         "title": "%formd.togglePin%",
         "category": "Formd",
@@ -729,6 +735,10 @@
         },
         {
           "command": "formd.retrySync",
+          "when": "resourceScheme == formd"
+        },
+        {
+          "command": "formd.reconnect",
           "when": "resourceScheme == formd"
         },
         {

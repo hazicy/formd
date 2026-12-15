@@ -10,6 +10,7 @@
   "formd.recoverDraft": "恢复本地草稿",
   "formd.exportMarkdown": "导出当前 Markdown",
   "formd.retrySync": "重试同步",
+  "formd.reconnect": "立即重连",
   "extension.description": "在 VS Code 中编辑和协作 Formd Markdown 文档",
   "formd.openDocument": "打开文档",
   "formd.createDocument": "新建文档",

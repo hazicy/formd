@@ -10,6 +10,7 @@
   "formd.recoverDraft": "Recover Local Draft",
   "formd.exportMarkdown": "Export Current Markdown",
   "formd.retrySync": "Retry Sync",
+  "formd.reconnect": "Reconnect Now",
   "extension.description": "Edit and collaborate on Formd Markdown documents in VS Code",
   "formd.openDocument": "Open Document",
   "formd.createDocument": "New Document",
