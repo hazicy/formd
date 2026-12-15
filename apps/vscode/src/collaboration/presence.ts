@@ -148,7 +148,7 @@ export class PresenceController implements vscode.Disposable {
 
       return {
         label: `$(account) ${member.user.name}${self ? vscode.l10n.t(" (you)") : ""}`,
-        description: `${member.user.client === "vscode" ? "VS Code" : member.user.client === "web" ? "Web" : member.user.client === "agent" ? "Agent" : vscode.l10n.t("Other client")}${isFollowing ? vscode.l10n.t(" · Following") : ""}`,
+        description: `${member.user.client === "vscode" ? "VS Code" : member.user.client === "web" ? "Web" : member.user.client === "mobile" ? "Mobile" : member.user.client === "agent" ? "Agent" : vscode.l10n.t("Other client")}${isFollowing ? vscode.l10n.t(" · Following") : ""}`,
         detail: location
           ? vscode.l10n.t(
               "Line {0}, column {1}",

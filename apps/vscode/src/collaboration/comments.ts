@@ -101,6 +101,7 @@ export class DocumentComments implements vscode.Disposable {
       if (
         !target ||
         !entry ||
+        entry.session.isReadOnly ||
         entry.session.status === "error" ||
         entry.session.status === "deleted"
       )
@@ -115,7 +116,8 @@ export class DocumentComments implements vscode.Disposable {
 
     this.controller.commentingRangeProvider = {
       provideCommentingRanges: (document) => {
-        if (!this.documents.has(document.uri.toString())) return [];
+        const record = this.documents.get(document.uri.toString());
+        if (!record || record.entry.session.isReadOnly) return [];
 
         return [
           new vscode.Range(
@@ -251,7 +253,8 @@ export class DocumentComments implements vscode.Disposable {
             if (thread.state !== state) thread.state = state;
             const context = record.resolved ? "formd-resolved" : "formd-open";
             if (thread.contextValue !== context) thread.contextValue = context;
-            if (thread.canReply !== !record.resolved) thread.canReply = !record.resolved;
+            const canReply = !record.resolved && !entry.session.isReadOnly;
+            if (thread.canReply !== canReply) thread.canReply = canReply;
           }
         }
       } catch {

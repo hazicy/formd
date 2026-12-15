@@ -91,65 +91,39 @@ export function registerVersionCommands(ctx: CommandContext) {
     const selected = await choose(ctx, doc, target);
     if (!selected) return;
 
-    type VersionPickItem = vscode.QuickPickItem & {
-      version: Awaited<ReturnType<typeof target.versions.list>>[number];
-    };
+    const versions = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Loading version history…"),
+      },
+      () => target.versions.list(selected.id),
+    );
 
-    const qp = vscode.window.createQuickPick<VersionPickItem>();
-    qp.title = vscode.l10n.t("Version History: {0}", selected.title);
-    qp.placeholder = vscode.l10n.t("Loading version history…");
-    qp.busy = true;
+    if (!versions.length) {
+      const saveLabel = vscode.l10n.t("Save Version Snapshot");
+      const action = await vscode.window.showInformationMessage(
+        vscode.l10n.t("No version history yet."),
+        saveLabel,
+      );
+      if (action === saveLabel) {
+        await vscode.commands.executeCommand("formd.createVersion", selected);
+      }
 
-    let disposed = false;
-    let fetchError: unknown;
+      return;
+    }
 
-    const picked = await new Promise<VersionPickItem | undefined>((resolve) => {
-      let settled = false;
+    const picked = await vscode.window.showQuickPick(
+      versions.map((v) => ({
+        label: `v${v.versionNumber}${v.label ? ` — ${v.label}` : ""}`,
+        description: `${v.createdByName ? `${v.createdByName} · ` : ""}${formatRelativeTime(v.createdAt)}`,
+        version: v,
+      })),
+      {
+        title: vscode.l10n.t("Version History: {0}", selected.title),
+        placeHolder: vscode.l10n.t("Select a version to compare with current"),
+      },
+    );
 
-      const finish = (value: VersionPickItem | undefined) => {
-        if (settled) return;
-        settled = true;
-        disposed = true;
-        qp.dispose();
-        resolve(value);
-      };
-
-      qp.onDidAccept(() => {
-        const item = qp.selectedItems[0];
-        if (!item) return;
-        finish(item);
-      });
-      qp.onDidHide(() => finish(undefined));
-      qp.show();
-
-      void target.versions
-        .list(selected.id)
-        .then((versions) => {
-          if (disposed) return;
-
-          if (!versions.length) {
-            finish(undefined);
-            void vscode.window.showInformationMessage(vscode.l10n.t("No version history yet."));
-
-            return;
-          }
-
-          qp.items = versions.map((v) => ({
-            label: `v${v.versionNumber}${v.label ? ` — ${v.label}` : ""}`,
-            description: `${v.createdByName ? `${v.createdByName} · ` : ""}${formatRelativeTime(v.createdAt)}`,
-            version: v,
-          }));
-          qp.placeholder = vscode.l10n.t("Select a version to compare with current");
-          qp.busy = false;
-        })
-        .catch((error) => {
-          if (disposed) return;
-          fetchError = error;
-          finish(undefined);
-        });
-    });
-
-    if (fetchError) throw fetchError;
     if (!picked) return;
     const detail = await vscode.window.withProgress(
       {
