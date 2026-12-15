@@ -23,8 +23,6 @@ import { createDocumentSharingOps } from "./sharing";
 import { createDocumentVersionsOps } from "./versions";
 
 const REMOTE_INSTANCE = Symbol("remote-instance");
-const AUTO_SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000;
-const MAX_AUTO_VERSIONS = 50;
 const IDLE_EVICT_MS = 30 * 1000;
 
 interface DocumentEvents {
@@ -65,7 +63,6 @@ export async function createDocumentService(
   const activeDocs = new Map<string, ActiveDoc>();
   const loadingDocs = new Map<string, Promise<ActiveDoc | null>>();
   const pendingSaves = new Map<string, Map<object, (saved: boolean) => void>>();
-  const lastAutoSnapshot = new Map<string, { at: number; content: string }>();
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   const pendingWrites = new Map<string, Promise<void>>();
   let closing = false;
@@ -124,9 +121,22 @@ export async function createDocumentService(
       }
 
       if (activeDocs.get(id) === entry) {
-        activeDocs.delete(id);
-        lastAutoSnapshot.delete(id);
-        entry.ydoc.destroy();
+        const content = entry.ydoc.getText("content").toString();
+
+        void writeDoc(id, async () => {
+          if (activeDocs.get(id) !== entry || entry.refs > 0 || pendingSaves.has(id)) return;
+          await versionsOps.flushAutoSnapshot(id, content);
+          activeDocs.delete(id);
+          entry.ydoc.destroy();
+        }).catch((error) => {
+          logger.error("idle auto-snapshot failed", { err: error, documentId: id });
+
+          if (activeDocs.get(id) === entry && entry.refs === 0 && !pendingSaves.has(id)) {
+            versionsOps.clearAutoSnapshot(id);
+            activeDocs.delete(id);
+            entry.ydoc.destroy();
+          }
+        });
       }
     }, idleEvictMs);
     entry.idleTimer.unref();
@@ -147,6 +157,7 @@ export async function createDocumentService(
       lastCommentsSnapshot: JSON.stringify(extractUnresolvedCommentThreads(ydoc)),
     };
     activeDocs.set(meta.id, entry);
+    versionsOps.initSnapshotBaseline(meta.id, ydoc.getText("content").toString());
     ydoc.on("update", (update: Uint8Array, origin: unknown) => {
       const current = activeDocs.get(meta.id);
       if (!current) return;
@@ -215,17 +226,7 @@ export async function createDocumentService(
             if (entry) {
               await save(entry.meta, entry.ydoc);
               saved = true;
-              const content = entry.ydoc.getText("content").toString();
-              const nowMs = Date.now();
-              const prev = lastAutoSnapshot.get(id);
-
-              if (!prev) {
-                lastAutoSnapshot.set(id, { at: nowMs, content });
-              } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
-                await versionsOps.recordVersion(id, "auto", null, null);
-                await store.pruneAutoVersions(id, MAX_AUTO_VERSIONS);
-                lastAutoSnapshot.set(id, { at: nowMs, content });
-              }
+              await versionsOps.onDocumentSaved(id, entry.ydoc.getText("content").toString());
             }
           } catch (error) {
             queueSave(id);
@@ -270,8 +271,14 @@ export async function createDocumentService(
     return batch;
   }
 
-  function confirmPersistence(id: string, connection: object, reply: (saved: boolean) => void) {
+  function confirmPersistence(
+    id: string,
+    connection: object,
+    reply: (saved: boolean) => void,
+    userId?: string | null,
+  ) {
     if (!activeDocs.has(id)) return;
+    if (userId) versionsOps.noteEditor(id, userId);
     queueSave(id).set(connection, reply);
   }
 
@@ -285,7 +292,7 @@ export async function createDocumentService(
       if (!entry) return;
       cancelIdleEviction(entry);
       pendingSaves.delete(id);
-      lastAutoSnapshot.delete(id);
+      versionsOps.clearAutoSnapshot(id);
       activeDocs.delete(id);
       events.onDelete(id);
       entry.ydoc.destroy();
@@ -396,7 +403,7 @@ export async function createDocumentService(
       if (meta.ownerId !== userId) throw new HttpError("无权删除此文档", 403);
       await store.deleteDocument(id);
       pendingSaves.delete(id);
-      lastAutoSnapshot.delete(id);
+      versionsOps.clearAutoSnapshot(id);
       const entry = activeDocs.get(id);
 
       if (entry) {
@@ -539,7 +546,6 @@ export async function createDocumentService(
   const versionsOps = createDocumentVersionsOps({
     store,
     ensureLoaded,
-    lastAutoSnapshot,
     resolveRole,
     writeDoc,
     save,
@@ -604,6 +610,7 @@ export async function createDocumentService(
           entry.ydoc.destroy();
         }
 
+        versionsOps.clearAllAutoSnapshots();
         activeDocs.clear();
         await sync.close();
         await store.close();

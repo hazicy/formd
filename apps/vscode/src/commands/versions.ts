@@ -105,6 +105,7 @@ export function registerVersionCommands(ctx: CommandContext) {
         vscode.l10n.t("No version history yet."),
         saveLabel,
       );
+
       if (action === saveLabel) {
         await vscode.commands.executeCommand("formd.createVersion", selected);
       }

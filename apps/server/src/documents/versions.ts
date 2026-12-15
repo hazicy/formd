@@ -9,6 +9,18 @@ import type {
   VersionSource,
 } from "@formd/shared";
 import { HttpError, type AppStore, type StoredDocumentMeta } from "../storage/index";
+import { logger } from "../logger";
+
+const AUTO_SNAPSHOT_INTERVAL_MS = 5 * 60 * 1000;
+const IDLE_SNAPSHOT_MS = 60 * 1000;
+const MAX_AUTO_VERSIONS = 50;
+
+interface AutoSnapshotState {
+  at: number;
+  content: string;
+  lastActorId: string | null;
+  idleTimer?: ReturnType<typeof setTimeout>;
+}
 
 function decodeStateContent(state: Uint8Array): string {
   const temp = new Y.Doc();
@@ -46,7 +58,6 @@ function applyTextDiff(text: Y.Text, next: string) {
 export interface DocumentVersionsContext {
   store: AppStore;
   ensureLoaded(documentId: string): Promise<{ meta: StoredDocumentMeta; ydoc: Y.Doc } | null>;
-  lastAutoSnapshot: Map<string, { at: number; content: string }>;
   resolveRole(documentId: string, userId: string): Promise<DocumentRole | null>;
   writeDoc<T>(documentId: string, operation: () => Promise<T>): Promise<T>;
   save(meta: StoredDocumentMeta, ydoc: Y.Doc): Promise<void>;
@@ -54,7 +65,90 @@ export interface DocumentVersionsContext {
 }
 
 export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
-  const { store, ensureLoaded, lastAutoSnapshot, resolveRole, writeDoc, save, mergeMeta } = ctx;
+  const { store, ensureLoaded, resolveRole, writeDoc, save, mergeMeta } = ctx;
+  const autoSnapshots = new Map<string, AutoSnapshotState>();
+
+  function cancelIdleTimer(state: AutoSnapshotState | undefined) {
+    if (state?.idleTimer) {
+      clearTimeout(state.idleTimer);
+      state.idleTimer = undefined;
+    }
+  }
+
+  function initSnapshotBaseline(documentId: string, content: string) {
+    if (!autoSnapshots.has(documentId)) {
+      autoSnapshots.set(documentId, { at: Date.now(), content, lastActorId: null });
+    }
+  }
+
+  function noteEditor(documentId: string, userId: string | null) {
+    if (!userId) return;
+    const state = autoSnapshots.get(documentId);
+    if (state) state.lastActorId = userId;
+  }
+
+  async function saveAutoSnapshot(documentId: string, content: string) {
+    const state = autoSnapshots.get(documentId);
+    if (!state || state.content === content) return;
+    cancelIdleTimer(state);
+    await recordVersion(documentId, "auto", null, state.lastActorId);
+    await store.pruneAutoVersions(documentId, MAX_AUTO_VERSIONS);
+  }
+
+  async function onDocumentSaved(documentId: string, content: string) {
+    const nowMs = Date.now();
+    const state = autoSnapshots.get(documentId);
+
+    if (!state) {
+      autoSnapshots.set(documentId, { at: nowMs, content, lastActorId: null });
+
+      return;
+    }
+
+    if (state.content === content) return;
+
+    if (nowMs - state.at >= AUTO_SNAPSHOT_INTERVAL_MS) {
+      await saveAutoSnapshot(documentId, content);
+
+      return;
+    }
+
+    cancelIdleTimer(state);
+    state.idleTimer = setTimeout(() => {
+      state.idleTimer = undefined;
+      void writeDoc(documentId, async () => {
+        const loaded = await ensureLoaded(documentId);
+        if (!loaded) return;
+        await saveAutoSnapshot(documentId, loaded.ydoc.getText("content").toString());
+      }).catch((error) => {
+        logger.error("idle auto-snapshot failed", { err: error, documentId });
+      });
+    }, IDLE_SNAPSHOT_MS);
+    state.idleTimer.unref();
+  }
+
+  async function flushAutoSnapshot(documentId: string, content: string) {
+    const state = autoSnapshots.get(documentId);
+    if (!state) return;
+    cancelIdleTimer(state);
+
+    if (state.content !== content) {
+      await recordVersion(documentId, "auto", null, state.lastActorId);
+      await store.pruneAutoVersions(documentId, MAX_AUTO_VERSIONS);
+    }
+
+    autoSnapshots.delete(documentId);
+  }
+
+  function clearAutoSnapshot(documentId: string) {
+    cancelIdleTimer(autoSnapshots.get(documentId));
+    autoSnapshots.delete(documentId);
+  }
+
+  function clearAllAutoSnapshots() {
+    for (const state of autoSnapshots.values()) cancelIdleTimer(state);
+    autoSnapshots.clear();
+  }
 
   async function recordVersion(
     documentId: string,
@@ -75,9 +169,12 @@ export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
       createdBy,
       createdAt: new Date().toISOString(),
     });
-    lastAutoSnapshot.set(documentId, {
+    const prev = autoSnapshots.get(documentId);
+    cancelIdleTimer(prev);
+    autoSnapshots.set(documentId, {
       at: Date.now(),
       content: ydoc.getText("content").toString(),
+      lastActorId: null,
     });
 
     return created;
@@ -163,6 +260,12 @@ export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
   }
 
   return {
+    initSnapshotBaseline,
+    noteEditor,
+    onDocumentSaved,
+    flushAutoSnapshot,
+    clearAutoSnapshot,
+    clearAllAutoSnapshots,
     recordVersion,
     listVersions,
     createVersion,

@@ -60,7 +60,12 @@ export function createCollaboration() {
     acquireYDoc: (id: string) => Promise<Y.Doc | undefined>,
     releaseYDoc: (id: string) => void,
     allowedOrigins: string[],
-    confirmPersistence: (id: string, connection: object, reply: (saved: boolean) => void) => void,
+    confirmPersistence: (
+      id: string,
+      connection: object,
+      reply: (saved: boolean) => void,
+      userId?: string | null,
+    ) => void,
     authenticateRequest: (
       id: string,
       headers: Headers,
@@ -240,15 +245,20 @@ export function createCollaboration() {
                 Y.applyUpdate(ydoc, update, ws);
 
                 if (sequence !== undefined) {
-                  confirmPersistence(id, ws, (saved) => {
-                    if (ws.readyState !== WebSocket.OPEN) return;
-                    ws.send(
-                      JSON.stringify({
-                        type: saved ? "saved" : "saveFailed",
-                        sequence,
-                      }),
-                    );
-                  });
+                  confirmPersistence(
+                    id,
+                    ws,
+                    (saved) => {
+                      if (ws.readyState !== WebSocket.OPEN) return;
+                      ws.send(
+                        JSON.stringify({
+                          type: saved ? "saved" : "saveFailed",
+                          sequence,
+                        }),
+                      );
+                    },
+                    connectionAuth.get(ws)?.userId ?? null,
+                  );
                 }
               } catch {
                 ws.send(JSON.stringify({ type: "error", message: "无效内容或文档过大" }));
