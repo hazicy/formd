@@ -275,7 +275,7 @@ export async function createDocumentService(
     id: string,
     connection: object,
     reply: (saved: boolean) => void,
-    userId?: string | null,
+    userId: string | null,
   ) {
     if (!activeDocs.has(id)) return;
     if (userId) versionsOps.noteEditor(id, userId);

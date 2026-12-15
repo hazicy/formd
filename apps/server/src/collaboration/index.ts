@@ -64,7 +64,7 @@ export function createCollaboration() {
       id: string,
       connection: object,
       reply: (saved: boolean) => void,
-      userId?: string | null,
+      userId: string | null,
     ) => void,
     authenticateRequest: (
       id: string,
