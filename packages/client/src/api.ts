@@ -14,7 +14,6 @@ import type {
   PublicShareAccess,
   PublicShareState,
   SharedDocumentView,
-  WorkspaceEvent,
 } from "@formd/shared";
 import { createWorkspaceEventClient, type WorkspaceEventClient } from "./events";
 import type { DocumentPersistence } from "./persistence";

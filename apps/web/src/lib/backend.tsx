@@ -1,4 +1,5 @@
 /* oxlint-disable react/only-export-components */
+import { normalizeServerUrl } from "@formd/shared";
 import { createAuthClient } from "better-auth/react";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
@@ -7,28 +8,6 @@ export const DEFAULT_BACKEND_URL = (
 ).replace(/\/+$/, "");
 
 export const BACKEND_STORAGE_KEY = "formd.backend-url";
-
-export function normalizeBackendUrl(raw: string): string {
-  const trimmed = raw.trim();
-
-  if (!trimmed) {
-    throw new Error("请输入服务器地址");
-  }
-
-  let parsed: URL;
-
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    throw new Error("请输入有效的 http:// 或 https:// 地址");
-  }
-
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("服务器地址必须以 http:// 或 https:// 开头");
-  }
-
-  return parsed.href.replace(/\/+$/, "");
-}
 
 export function formatBackendHost(raw: string): string {
   try {
@@ -41,7 +20,7 @@ export function formatBackendHost(raw: string): string {
 function readStoredBackendUrl(): string {
   try {
     const saved = window.localStorage.getItem(BACKEND_STORAGE_KEY);
-    if (saved) return normalizeBackendUrl(saved);
+    if (saved) return normalizeServerUrl(saved);
   } catch {
     // Ignore storage read errors or malformed values and fall back to default.
   }
@@ -75,7 +54,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
   const [url, setUrl] = useState<string>(readStoredBackendUrl);
 
   const save = useCallback((next: string) => {
-    const normalized = normalizeBackendUrl(next);
+    const normalized = normalizeServerUrl(next);
 
     try {
       if (normalized === DEFAULT_BACKEND_URL) {

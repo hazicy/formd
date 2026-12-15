@@ -3,7 +3,8 @@ import { type PresenceUser } from "@formd/shared";
 import { KeyRound, LogOut, RotateCcw, Server, User, X } from "lucide-react";
 import { m } from "motion/react";
 import { type FormEvent, useState } from "react";
-import { formatBackendHost, normalizeBackendUrl, useBackend } from "../../lib/backend";
+import { normalizeServerUrl } from "@formd/shared";
+import { formatBackendHost, useBackend } from "../../lib/backend";
 import { Button, Input } from "../../ui";
 import { islandSpring } from "../../ui/motion";
 import styles from "./settings.module.css";
@@ -63,7 +64,7 @@ export function SettingsDialog({
     let next: string;
 
     try {
-      next = normalizeBackendUrl(serverDraft);
+      next = normalizeServerUrl(serverDraft);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : "请输入有效的服务器地址");
 

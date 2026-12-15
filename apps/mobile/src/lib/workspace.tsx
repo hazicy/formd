@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { FormdApi } from "@formd/client";
+import { AuthSessionStore, FormdApi } from "@formd/client";
 import type { CommentInboxItem } from "@formd/shared";
 import {
   toPresenceUser,
@@ -61,15 +61,41 @@ export function useWorkspace() {
  * own state and re-fetching on mount.
  */
 export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; children: ReactNode }) {
+  const authStore = useMemo(
+    () =>
+      new AuthSessionStore({
+        getBaseUrl: () => apiUrl,
+        storage: {
+          getToken: async () => (await AsyncStorage.getItem("formd.authToken")) ?? undefined,
+          setToken: async (next) => {
+            if (next) await AsyncStorage.setItem("formd.authToken", next);
+            else await AsyncStorage.removeItem("formd.authToken");
+          },
+          getUser: async () => {
+            const raw = await AsyncStorage.getItem("formd.authUser");
+            if (!raw) return undefined;
+
+            try {
+              return JSON.parse(raw) as User;
+            } catch {
+              return undefined;
+            }
+          },
+          setUser: async (next) => {
+            if (next) await AsyncStorage.setItem("formd.authUser", JSON.stringify(next));
+            else await AsyncStorage.removeItem("formd.authUser");
+          },
+        },
+      }),
+    [apiUrl],
+  );
+
   const [token, setToken] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
-
   const [authUser, setAuthUser] = useState<User | null>(null);
   const signOut = useCallback(() => {
-    setToken(null);
-    setAuthUser(null);
-    void AsyncStorage.removeItem("formd.authToken");
-  }, []);
+    void authStore.signOut();
+  }, [authStore]);
 
   const profile = useMemo<PresenceUser | null>(
     () => (authUser ? toPresenceUser(authUser, "mobile") : null),
@@ -102,40 +128,25 @@ export function WorkspaceProvider({ apiUrl, children }: { apiUrl: string; childr
   }, []);
 
   useEffect(() => {
-    void AsyncStorage.getItem("formd.authToken").then((savedToken) => {
-      if (mounted.current) {
-        setToken(savedToken);
-        setAuthReady(true);
-      }
+    const sync = () => {
+      if (!mounted.current) return;
+      setToken(authStore.getToken() ?? null);
+      setAuthUser(authStore.getUser() ?? null);
+    };
+
+    const unsubscribe = authStore.subscribe(sync);
+    void authStore.init().then(() => {
+      sync();
+      if (mounted.current) setAuthReady(true);
     });
-  }, []);
+
+    return unsubscribe;
+  }, [authStore]);
 
   useEffect(() => {
-    if (!token) return;
-    const baseUrl = apiUrl.replace(/\/$/, "");
-    void fetch(`${baseUrl}/api/auth/get-session`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (res) => {
-        if (res.status === 401) {
-          signOut();
-
-          return;
-        }
-
-        if (!res.ok) return;
-        const data = (await res.json()) as { user?: User } | null;
-
-        if (!data?.user) {
-          signOut();
-
-          return;
-        }
-
-        if (mounted.current) setAuthUser(data.user);
-      })
-      .catch(() => {});
-  }, [apiUrl, token, signOut]);
+    if (!authReady || !token) return;
+    void authStore.fetchSessionUser();
+  }, [apiUrl, authReady, authStore, token]);
 
   const favoriteIds = useMemo(
     () => new Set(docs.filter((doc) => doc.isFavorited).map((doc) => doc.id)),
@@ -374,8 +385,7 @@ API: ${apiUrl}`,
       <AuthScreen
         apiUrl={apiUrl}
         onAuthenticated={(nextToken) => {
-          setToken(nextToken);
-          void AsyncStorage.setItem("formd.authToken", nextToken);
+          void authStore.setToken(nextToken);
         }}
       />
     );

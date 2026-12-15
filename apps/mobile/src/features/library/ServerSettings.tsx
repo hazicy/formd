@@ -1,6 +1,7 @@
 import { useContext, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { BackendContext, defaultBackend, normalizeBackend } from "../../lib/backend";
+import { normalizeServerUrl } from "@formd/shared";
+import { BackendContext, defaultBackend } from "../../lib/backend";
 import {
   Button,
   Dialog,
@@ -28,7 +29,7 @@ export function ServerSettings({ open = true, onClose }: { open?: boolean; onClo
     let next: string;
 
     try {
-      next = draft.trim() === defaultBackend ? defaultBackend : normalizeBackend(draft);
+      next = draft.trim() === defaultBackend ? defaultBackend : normalizeServerUrl(draft);
     } catch (err) {
       setError((err as Error).message);
 

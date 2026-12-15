@@ -1,6 +1,7 @@
 import { RotateCcw, Server, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { normalizeBackendUrl, useBackend } from "../../lib/backend";
+import { normalizeServerUrl } from "@formd/shared";
+import { useBackend } from "../../lib/backend";
 import { Button, Input } from "../../ui";
 import styles from "../workspace/workspace.module.css";
 
@@ -16,7 +17,7 @@ export function ServerSettingsDialog({ onClose }: { onClose: () => void }) {
     let next: string;
 
     try {
-      next = normalizeBackendUrl(draft);
+      next = normalizeServerUrl(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "请输入有效的服务器地址");
 

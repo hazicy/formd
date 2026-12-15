@@ -61,7 +61,7 @@ export function createWorkspaceEvents(): WorkspaceEventHub {
     },
 
     close() {
-      for (const close of [...closers]) close();
+      for (const close of Array.from(closers)) close();
       closers.clear();
       listeners.clear();
     },

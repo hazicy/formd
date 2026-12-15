@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import WebSocket from "ws";
-import { ApiError, FormdApi } from "@formd/client";
+import { classifyError, FormdApi } from "@formd/client";
 import { VscodeAuthManager } from "./auth";
 import { registerCommands, createRegister, type CommandContext } from "./commands/index";
 import { createVersionContentProvider } from "./commands/versions";
@@ -44,23 +44,32 @@ export async function activate(context: vscode.ExtensionContext) {
     let message: string;
     let primaryAction: { label: string; command: string } | undefined;
 
-    if (error instanceof ApiError && error.status === 401) {
-      message = vscode.l10n.t("Formd: Your session has expired. Please sign in again.");
-      primaryAction = { label: vscode.l10n.t("Sign In"), command: "formd.signIn" };
-    } else if (error instanceof ApiError && error.status === 403) {
-      message = vscode.l10n.t("Formd: You do not have permission to perform this action.");
-    } else if (error instanceof ApiError && error.status === 404) {
-      message = vscode.l10n.t("Formd: The requested document or folder was not found.");
-    } else if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(raw)) {
-      message = vscode.l10n.t(
-        "Formd: Could not reach the server. Check your connection or server URL.",
-      );
-      primaryAction = {
-        label: vscode.l10n.t("Configure Server"),
-        command: "formd.configureServer",
-      };
-    } else {
-      message = `Formd: ${raw}`;
+    switch (classifyError(error)) {
+      case "unauthorized":
+        message = vscode.l10n.t("Formd: Your session has expired. Please sign in again.");
+        primaryAction = { label: vscode.l10n.t("Sign In"), command: "formd.signIn" };
+        break;
+      case "forbidden":
+        message = vscode.l10n.t("Formd: You do not have permission to perform this action.");
+        break;
+      case "not_found":
+        message = vscode.l10n.t("Formd: The requested document or folder was not found.");
+        break;
+      case "rate_limited":
+        message = vscode.l10n.t("Formd: Too many requests. Please wait a moment and try again.");
+        break;
+      case "network":
+        message = vscode.l10n.t(
+          "Formd: Could not reach the server. Check your connection or server URL.",
+        );
+        primaryAction = {
+          label: vscode.l10n.t("Configure Server"),
+          command: "formd.configureServer",
+        };
+        break;
+      default:
+        message = `Formd: ${raw}`;
+        break;
     }
 
     const buttons = primaryAction ? [primaryAction.label, openLog] : [openLog];
@@ -137,6 +146,10 @@ export async function activate(context: vscode.ExtensionContext) {
     }),
     vscode.workspace.onDidOpenTextDocument((document) => sessions.bind(document)),
     vscode.workspace.onDidCloseTextDocument((document) => void sessions.close(document)),
+    vscode.window.onDidChangeWindowState((state) => {
+      if (!state.focused) return;
+      for (const entry of sessions.values()) entry.session.reconnect();
+    }),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor?.document.uri.scheme !== "formd") return;
       const key = sessions.getByUri(editor.document.uri)?.key;

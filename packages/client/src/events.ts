@@ -19,6 +19,7 @@ const MAX_RETRY_MS = 30_000;
 
 export interface WorkspaceEventClient {
   subscribe(onEvent: (event: WorkspaceEvent) => void, options?: SubscribeEventsOptions): () => void;
+  reconnect(): void;
 }
 
 export function createWorkspaceEventClient(
@@ -56,6 +57,12 @@ export function createWorkspaceEventClient(
   };
 
   return {
+    reconnect() {
+      if (connected || subscribers.size === 0) return;
+      stopStream?.();
+      stopStream = undefined;
+      ensureStream();
+    },
     subscribe(onEvent, options = {}) {
       let removed = false;
       let timer: ReturnType<typeof setTimeout> | undefined;

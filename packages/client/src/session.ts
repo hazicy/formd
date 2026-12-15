@@ -344,6 +344,16 @@ export class DocumentSession {
     });
   }
 
+  /** Resets backoff and immediately reconnects if currently offline. */
+  reconnect() {
+    if (this.disposed || this.status === "deleted" || this.status === "error") return;
+    if (this.socket && (this.socket.readyState === 0 || this.socket.readyState === 1)) return;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.backoff.reset();
+    this.open();
+  }
+
   destroy() {
     this.flushCacheSave();
     this.disposed = true;

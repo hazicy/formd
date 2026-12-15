@@ -155,6 +155,32 @@ export interface Folder {
   updatedAt: string;
 }
 
+export function normalizeServerUrl(raw: string): string {
+  const trimmed = raw.trim();
+
+  if (!trimmed) {
+    throw new Error("请输入服务器地址");
+  }
+
+  if (!/^https?:\/\/[^/]+/i.test(trimmed) || /[\s?#@\\]/.test(trimmed)) {
+    throw new Error("请输入完整的 HTTP 或 HTTPS 地址，不含账号、查询参数或片段。");
+  }
+
+  let parsed: URL;
+
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("服务器地址无效，请检查域名和端口。");
+  }
+
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
+    throw new Error("服务器地址必须以 http:// 或 https:// 开头");
+  }
+
+  return parsed.href.replace(/\/+$/, "");
+}
+
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value);
 }

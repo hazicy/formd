@@ -1,18 +1,26 @@
-import { type FormdApi } from "@formd/client";
-import { AnimatePresence, m } from "motion/react";
-import { Button, Input } from "../../ui";
-import { panelTransition } from "../../ui/motion";
-import { type DocumentMeta, type PresenceUser } from "@formd/shared";
-import { BookOpen, ChevronRight, History, Menu, MessageSquare, Plus, Share2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { CommentsPanel } from "../comments/CommentsPanel";
-import { PresencePanel } from "../presence/PresencePanel";
-import { ShareDialog } from "../sharing/ShareDialog";
-import sharingStyles from "../sharing/sharing.module.css";
-import { VersionsPanel } from "../versions/VersionsPanel";
-import styles from "../workspace/workspace.module.css";
-import { MarkdownEditor } from "./MarkdownEditor";
-import { statusLabels, type useDocumentEditor } from "./useDocumentEditor";
+import { type FormdApi } from '@formd/client';
+import { AnimatePresence, m } from 'motion/react';
+import { Button, Input } from '../../ui';
+import { panelTransition } from '../../ui/motion';
+import { type DocumentMeta, type PresenceUser } from '@formd/shared';
+import {
+  BookOpen,
+  ChevronRight,
+  History,
+  Menu,
+  MessageSquare,
+  Plus,
+  Share2,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { CommentsPanel } from '../comments/CommentsPanel';
+import { PresencePanel } from '../presence/PresencePanel';
+import { ShareDialog } from '../sharing/ShareDialog';
+import sharingStyles from '../sharing/sharing.module.css';
+import { VersionsPanel } from '../versions/VersionsPanel';
+import styles from '../workspace/workspace.module.css';
+import { MarkdownEditor } from './MarkdownEditor';
+import { statusLabels, type useDocumentEditor } from './useDocumentEditor';
 
 export function DocumentEditor({
   client,
@@ -94,7 +102,11 @@ export function DocumentEditor({
     <>
       <header className={styles.topbar}>
         <div className={styles.breadcrumb}>
-          <Button className={styles["mobile-menu"]} aria-label="打开侧栏" onClick={onOpenSidebar}>
+          <Button
+            className={styles['mobile-menu']}
+            aria-label="打开侧栏"
+            onClick={onOpenSidebar}
+          >
             <Menu size={18} />
           </Button>
           <Button onClick={onCloseDocument}>文档库</Button>
@@ -119,18 +131,25 @@ export function DocumentEditor({
               <span
                 className={styles.status}
                 role="img"
-                tabIndex={0}
                 aria-label={statusLabels[status]}
               >
-                <span className={`${styles.dot} ${status !== "connected" ? styles.offline : ""}`} />
-                <span className={styles["status-tooltip"]} aria-hidden="true">
+                <span
+                  className={`${styles.dot} ${status !== 'connected' ? styles.offline : ''}`}
+                />
+                <span
+                  className={styles['status-tooltip']}
+                  aria-hidden="true"
+                >
                   {statusLabels[status]}
                 </span>
               </span>
-              <span className={styles["toolbar-divider"]} aria-hidden="true" />
+              <span
+                className={styles['toolbar-divider']}
+                aria-hidden="true"
+              />
               <Button
                 aria-label="评论"
-                className={styles["icon-action"]}
+                className={styles['icon-action']}
                 title="查看评论"
                 aria-pressed={commentsOpen}
                 onClick={toggleComments}
@@ -139,14 +158,18 @@ export function DocumentEditor({
               </Button>
               <Button
                 aria-label="历史版本"
-                className={styles["icon-action"]}
+                className={styles['icon-action']}
                 title="查看历史版本"
                 aria-pressed={versionsOpen}
                 onClick={toggleVersions}
               >
                 <History size={16} />
               </Button>
-              <Button aria-label="分享文档" className={styles.primary} onClick={openShareDialog}>
+              <Button
+                aria-label="分享文档"
+                className={styles.primary}
+                onClick={openShareDialog}
+              >
                 <Share2 size={14} />
                 <span className={styles.label}>分享文档</span>
               </Button>
@@ -158,21 +181,29 @@ export function DocumentEditor({
       {doc ? (
         <>
           {isReadOnly && (
-            <div className={sharingStyles.readOnlyBanner} role="status">
+            <div
+              className={sharingStyles.readOnlyBanner}
+              role="status"
+            >
               当前为只读权限，无法修改标题或正文。
             </div>
           )}
-          {(status === "deleted" || status === "error" || status === "offline") && (
-            <div className={styles.error} role="status">
+          {(status === 'deleted' ||
+            status === 'error' ||
+            status === 'offline') && (
+            <div
+              className={styles.error}
+              role="status"
+            >
               {statusLabels[status]}
-              {status === "offline"
-                ? "；当前修改仅保留在内存，请保持页面打开或导出备份。"
-                : "，可导出当前内容备份。"}
+              {status === 'offline'
+                ? '；当前修改仅保留在内存，请保持页面打开或导出备份。'
+                : '，可导出当前内容备份。'}
             </div>
           )}
-          <div className={styles["editor-area"]}>
-            <div className={styles["editor-column"]}>
-              <div className={styles["document-heading"]}>
+          <div className={styles['editor-area']}>
+            <div className={styles['editor-column']}>
+              <div className={styles['document-heading']}>
                 <Input
                   className={styles.title}
                   aria-label="文档标题"
@@ -187,7 +218,7 @@ export function DocumentEditor({
                     if (!isReadOnly) void saveTitle();
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === 'Enter') {
                       e.preventDefault();
                       if (!isReadOnly) void saveTitle();
                       editorRef.current?.focus();
@@ -208,8 +239,9 @@ export function DocumentEditor({
               <footer className={styles.bottom}>
                 <span>
                   Markdown
-                  <span className={styles["document-count"]}>
-                    {documentSize.length.toLocaleString()} 字符 · {documentSize.lines} 行
+                  <span className={styles['document-count']}>
+                    {documentSize.length.toLocaleString()} 字符 ·{' '}
+                    {documentSize.lines} 行
                   </span>
                 </span>
               </footer>
@@ -218,7 +250,7 @@ export function DocumentEditor({
               {documentSession && commentsOpen && (
                 <m.div
                   key={`comments-island-${documentId}`}
-                  className={styles["side-island"]}
+                  className={styles['side-island']}
                   initial={{ opacity: 0, x: 16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
@@ -232,14 +264,16 @@ export function DocumentEditor({
                     activeThreadId={activeThreadId}
                     onDraftChange={setCommentDraft}
                     onClose={closeComments}
-                    onLocate={(anchor) => editorRef.current?.locateComment(anchor)}
+                    onLocate={(anchor) =>
+                      editorRef.current?.locateComment(anchor)
+                    }
                   />
                 </m.div>
               )}
               {versionsOpen && (
                 <m.div
                   key={`versions-island-${documentId}`}
-                  className={styles["side-island"]}
+                  className={styles['side-island']}
                   initial={{ opacity: 0, x: 16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
@@ -262,9 +296,13 @@ export function DocumentEditor({
       ) : (
         <div className={styles.empty}>
           <BookOpen size={42} />
-          <h2>{loading ? "正在打开工作空间…" : "未找到文档"}</h2>
+          <h2>{loading ? '正在打开工作空间…' : '未找到文档'}</h2>
           <p>文档不存在或已被删除，请选择其他文档。</p>
-          <Button className={styles.primary} disabled={busy} onClick={onCreateDocument}>
+          <Button
+            className={styles.primary}
+            disabled={busy}
+            onClick={onCreateDocument}
+          >
             <Plus size={16} />
             新建文档
           </Button>
