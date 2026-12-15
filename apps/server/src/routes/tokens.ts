@@ -7,9 +7,13 @@ import type { AppStore } from "../storage/index";
 import type { AppMiddleware, AppVariables } from "./shared";
 
 const createTokenSchema = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: z
+    .string({ message: "Token 名称必须在 1 到 80 个字符之间" })
+    .trim()
+    .min(1, "Token 名称必须在 1 到 80 个字符之间")
+    .max(80, "Token 名称必须在 1 到 80 个字符之间"),
   expiresAt: z
-    .union([z.string(), z.null()])
+    .union([z.string(), z.null()], { message: "无效的过期时间" })
     .optional()
     .default(null)
     .transform((val, ctx) => {
@@ -45,18 +49,7 @@ export function registerTokenRoutes(
     const parsed = createTokenSchema.safeParse(c.get("jsonBody"));
 
     if (!parsed.success) {
-      const expiresIssue = parsed.error.issues.find((i) => i.path[0] === "expiresAt");
-
-      return c.json(
-        {
-          error: expiresIssue
-            ? expiresIssue.code === z.ZodIssueCode.custom
-              ? expiresIssue.message
-              : "无效的过期时间"
-            : "Token 名称必须在 1 到 80 个字符之间",
-        },
-        400,
-      );
+      return c.json({ error: parsed.error.issues[0]?.message ?? "无效的请求参数" }, 400);
     }
 
     const { token, tokenHash, tokenPrefix } = generateApiToken();

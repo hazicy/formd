@@ -155,13 +155,15 @@ test("collaborator roles, read-only WS enforcement, and public share links", asy
     assert.equal(bobDelete.status, 403);
 
     // Public read-only share link
-    const linkRes = await fetch(`${baseUrl}/api/documents/${doc.id}/share-links`, {
-      method: "POST",
+    const linkRes = await fetch(`${baseUrl}/api/documents/${doc.id}/public-share`, {
+      method: "PUT",
       headers: headersAlice,
-      body: JSON.stringify({}),
+      body: JSON.stringify({ access: "viewer" }),
     });
-    assert.equal(linkRes.status, 201);
-    const link = (await linkRes.json()) as { id: string; token: string };
+    assert.equal(linkRes.status, 200);
+    const link = (await linkRes.json()) as { access: string; token: string };
+    assert.equal(link.access, "viewer");
+    assert.ok(link.token);
 
     // Anonymous user can read via /api/shared/:token and connect via WS
     const publicRes = await fetch(`${baseUrl}/api/shared/${link.token}`);
@@ -179,9 +181,10 @@ test("collaborator roles, read-only WS enforcement, and public share links", asy
 
     // Revoking the share link closes the anonymous WS and invalidates the token
     const closedPromise = new Promise<void>((resolve) => wsAnon.once("close", () => resolve()));
-    const revokeRes = await fetch(`${baseUrl}/api/documents/${doc.id}/share-links/${link.id}`, {
-      method: "DELETE",
+    const revokeRes = await fetch(`${baseUrl}/api/documents/${doc.id}/public-share`, {
+      method: "PUT",
       headers: headersAlice,
+      body: JSON.stringify({ access: "off" }),
     });
     assert.equal(revokeRes.status, 200);
     await closedPromise;
