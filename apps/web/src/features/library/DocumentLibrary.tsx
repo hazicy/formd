@@ -451,13 +451,6 @@ function DocumentCollection({
           </div>
         </div>
         <div className={styles["doc-caption"]}>
-          <button
-            type="button"
-            className={styles["doc-caption-title"]}
-            onClick={() => onOpen(entry.id)}
-          >
-            {entry.title}
-          </button>
           <div className={styles["doc-caption-meta"]}>
             <time
               dateTime={entry.updatedAt}

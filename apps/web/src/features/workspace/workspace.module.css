@@ -401,10 +401,11 @@
   border: 0;
   padding: 0;
   background: transparent;
-  font-size: var(--text-title);
-  line-height: 1.25;
-  letter-spacing: -0.8px;
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 34px);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  font-weight: 600;
   width: 100%;
 }
 .editor-area {
@@ -567,7 +568,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  background: var(--color-paper-tint);
+  background: var(--surface-library-ambient);
 }
 .library-hero {
   width: 100%;
@@ -670,10 +671,11 @@
 }
 .library-greeting h1 {
   margin: 0;
-  font-size: clamp(24px, 2.8vw, 30px);
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -1152,6 +1154,8 @@
   box-shadow:
     0 0 0 0.5px var(--color-border-subtle),
     0 2px 6px rgb(0 0 0 / 3%);
+  transform: rotate(-1.6deg);
+  transform-origin: bottom center;
   pointer-events: none;
   transition: transform var(--duration-normal) var(--ease-out);
 }
@@ -1164,7 +1168,7 @@
 }
 
 .folder-card:hover::before {
-  transform: translateY(-3px);
+  transform: translateY(-4px) rotate(-2.8deg);
 }
 
 .folder-card .doc-paper {
@@ -1186,7 +1190,7 @@
 }
 
 .folder-card:hover .doc-paper {
-  transform: translateY(-7px);
+  transform: translateY(-8px) rotate(0.7deg);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 100%),
     0 0 0 0.5px var(--color-control-border),
@@ -1213,7 +1217,7 @@
   min-width: 0;
 }
 
-/* Single Document Card: Tactile folded-corner paper sheet */
+/* Single Document Card: Tactile paper sheet with subtle spine highlight + slim frosted footer */
 .doc-card {
   position: relative;
   display: flex;
@@ -1224,62 +1228,36 @@
   box-shadow: var(--shadow-paper);
   overflow: hidden;
   cursor: pointer;
-  transition:
-    transform var(--duration-normal) var(--ease-out),
-    box-shadow var(--duration-normal) var(--ease-out);
-}
-
-/* Subtle folded paper corner highlight */
-.doc-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 24px;
-  height: 24px;
-  pointer-events: none;
-  background: linear-gradient(
-    225deg,
-    var(--color-paper-tint) 46%,
-    var(--color-border) 50%,
-    color-mix(in srgb, var(--color-surface) 92%, var(--color-canvas)) 54%,
-    var(--color-surface) 100%
-  );
-  border-bottom-left-radius: var(--radius-xs);
-  box-shadow: -2px 2px 5px rgb(0 0 0 / 5%);
-  transition:
-    width var(--duration-normal) var(--ease-out),
-    height var(--duration-normal) var(--ease-out);
+  transition: box-shadow var(--duration-normal) var(--ease-out);
 }
 
 .doc-card:hover {
   box-shadow: var(--shadow-paper-hover);
 }
 
-.doc-card:hover::after {
-  width: 28px;
-  height: 28px;
-}
-
 .doc-card .doc-paper {
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   overflow: hidden;
 }
 
 .doc-card .doc-paper-content {
-  padding: 20px 18px 10px;
-  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  padding: 22px 20px 44px;
+  mask-image: linear-gradient(to bottom, #000 76%, transparent 94%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 94%);
 }
 
 .doc-card .doc-caption {
-  flex-shrink: 0;
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 18px 15px;
+  align-items: center;
+  padding: 12px 20px 14px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: transparent;
+  pointer-events: none;
   min-width: 0;
 }
 
@@ -1292,9 +1270,10 @@
 
 .doc-paper-title {
   margin-bottom: 8px;
-  font-size: 13.5px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.32;
   color: var(--color-text);
   display: -webkit-box;
@@ -1392,19 +1371,20 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .doc-card-actions > button:not([aria-pressed="true"]) {
+  .doc-card-actions {
     opacity: 0;
     pointer-events: none;
     transition:
       opacity var(--duration-fast) var(--ease-out),
-      background-color var(--duration-fast) var(--ease-out);
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
   }
 
-  .doc-card:hover .doc-card-actions > button,
-  .doc-card:focus-within .doc-card-actions > button,
-  .folder-card:hover .doc-card-actions > button,
-  .folder-card:focus-within .doc-card-actions > button,
-  .doc-card-actions:has(> button[data-popup-open]) > button {
+  .doc-card:hover .doc-card-actions,
+  .doc-card:focus-within .doc-card-actions,
+  .folder-card:hover .doc-card-actions,
+  .folder-card:focus-within .doc-card-actions,
+  .doc-card-actions:has(> button[data-popup-open]) {
     opacity: 1;
     pointer-events: auto;
   }

@@ -3,6 +3,8 @@
   --font-sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC",
     "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --font-serif:
+    "New York", "Iowan Old Style", "Georgia", "Songti SC", "STSong", "Noto Serif SC", serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 11px;
   --text-sm: 12.5px;
@@ -70,6 +72,9 @@
   --color-danger-hover: rgb(199 44 53 / 14%);
 
   /* Tactile paper pocket surfaces */
+  --surface-library-ambient:
+    radial-gradient(ellipse 72% 260px at 50% -40px, rgb(235 224 204 / 36%), transparent 72%),
+    var(--color-paper-tint);
   --surface-folder-shell: linear-gradient(180deg, #e5e4df 0%, #edede8 52%, #f3f2ee 100%);
   --surface-paper: linear-gradient(180deg, #ffffff 0%, #fdfdfc 100%);
   --surface-pocket-glass: linear-gradient(
@@ -144,6 +149,9 @@
   --color-warning-surface: rgb(224 154 69 / 14%);
   --color-warning-text: #f0b96e;
 
+  --surface-library-ambient:
+    radial-gradient(ellipse 72% 260px at 50% -40px, rgb(255 232 196 / 5%), transparent 72%),
+    var(--color-paper-tint);
   --surface-folder-shell: linear-gradient(180deg, #242421 0%, #1f1f1d 55%, #1c1c1a 100%);
   --surface-paper: linear-gradient(180deg, #2b2b28 0%, #262623 100%);
   --surface-pocket-glass: linear-gradient(
