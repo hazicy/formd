@@ -186,6 +186,24 @@ export class DocumentsView implements vscode.TreeDataProvider<TreeEntry>, vscode
     return { docs: [...this.docs], folders: [...this.folders] };
   }
 
+  getFolderSegments(folderId: string | null): string[] {
+    if (!folderId) return [];
+    const byId = new Map(this.folders.map((folder) => [folder.id, folder]));
+    const segments: string[] = [];
+    const visited = new Set<string>();
+    let current: string | null = folderId;
+
+    while (current && !visited.has(current)) {
+      visited.add(current);
+      const folder = byId.get(current);
+      if (!folder) break;
+      segments.unshift(folder.name);
+      current = folder.parentId;
+    }
+
+    return segments;
+  }
+
   patchDocument(id: string, patch: Partial<DocumentMeta>): (() => void) | undefined {
     const index = this.docs.findIndex((doc) => doc.id === id);
     if (index === -1) return undefined;

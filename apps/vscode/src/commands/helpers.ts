@@ -141,9 +141,14 @@ export async function choose(
   return picked;
 }
 
-export async function openDocument(ctx: CommandContext, key: DocumentKey, filename: string) {
+export async function openDocument(
+  ctx: CommandContext,
+  key: DocumentKey,
+  filename: string,
+  folderSegments: string[] = [],
+) {
   // Keep the displayed filename stable while a document is open.
-  const uri = ctx.sessions.get(key)?.uri ?? documentUri(key, filename);
+  const uri = ctx.sessions.get(key)?.uri ?? documentUri(key, filename, folderSegments);
   const document = await vscode.workspace.openTextDocument(uri);
   ctx.sessions.bind(document);
   await vscode.window.showTextDocument(document);
@@ -152,7 +157,14 @@ export async function openDocument(ctx: CommandContext, key: DocumentKey, filena
 }
 
 export async function openMeta(ctx: CommandContext, doc: DocumentMeta, server: string) {
-  const uri = await openDocument(ctx, { server, documentId: doc.id }, markdownFilename(doc.title));
+  const folderSegments =
+    server === ctx.client().baseUrl ? ctx.tree.getFolderSegments(doc.folderId) : [];
+  const uri = await openDocument(
+    ctx,
+    { server, documentId: doc.id },
+    markdownFilename(doc.title),
+    folderSegments,
+  );
   if (server === ctx.client().baseUrl) ctx.recent.visit(doc);
 
   return uri;

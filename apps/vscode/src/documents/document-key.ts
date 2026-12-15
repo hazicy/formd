@@ -10,11 +10,13 @@ export function documentKeyString({ server, documentId }: DocumentKey) {
   return JSON.stringify([server, documentId]);
 }
 
-export function documentUri(key: DocumentKey, filename: string) {
+export function documentUri(key: DocumentKey, filename: string, folderSegments: string[] = []) {
+  const segments = [...folderSegments.map((s) => s.replace(/\//g, "-")), filename];
+
   return vscode.Uri.from({
     scheme: "formd",
     authority: Buffer.from(key.server).toString("hex"),
-    path: `/${filename}`,
+    path: `/${segments.join("/")}`,
     query: `id=${encodeURIComponent(key.documentId)}`,
   });
 }

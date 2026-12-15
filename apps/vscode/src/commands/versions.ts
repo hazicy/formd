@@ -65,7 +65,12 @@ export function registerVersionCommands(ctx: CommandContext) {
       versionNumber: detail.versionNumber,
       title: node.title,
     });
-    const liveUri = documentUri({ server: target.baseUrl, documentId: node.documentId }, filename);
+    const key = { server: target.baseUrl, documentId: node.documentId };
+    const folderSegments =
+      target.baseUrl === client().baseUrl
+        ? ctx.tree.getFolderSegments(ctx.tree.findDocument(node.documentId)?.folderId ?? null)
+        : [];
+    const liveUri = ctx.sessions.get(key)?.uri ?? documentUri(key, filename, folderSegments);
     await vscode.commands.executeCommand(
       "vscode.diff",
       versionUri,
