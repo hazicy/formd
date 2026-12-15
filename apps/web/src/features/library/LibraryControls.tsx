@@ -217,6 +217,8 @@ export function FolderTree({
   selected: string | null;
   onChoose: (id: string) => void;
 }) {
+  const [rootDropActive, setRootDropActive] = useState(false);
+
   const data = useMemo(() => {
     const items = new Map<string, Folder | DocumentMeta>([[ROOT, ROOT_FOLDER]]);
     const children = new Map<string, string[]>();
@@ -296,11 +298,42 @@ export function FolderTree({
     }
   }, [tree, inlineCreate]);
 
+  const treeContainerProps = tree.getContainerProps("文档库文件树");
+
   return (
     <div
-      {...tree.getContainerProps("文档库文件树")}
+      {...treeContainerProps}
       className={styles["folder-tree"]}
+      data-root-drop={rootDropActive ? "true" : undefined}
       hidden={hidden}
+      onDragOver={(event) => {
+        treeContainerProps.onDragOver?.(event);
+        if (event.target === event.currentTarget) {
+          event.preventDefault();
+          if (!rootDropActive) setRootDropActive(true);
+        } else if (rootDropActive) {
+          setRootDropActive(false);
+        }
+      }}
+      onDragLeave={(event) => {
+        treeContainerProps.onDragLeave?.(event);
+        if (event.target === event.currentTarget) setRootDropActive(false);
+      }}
+      onDrop={(event) => {
+        if (event.target === event.currentTarget) {
+          event.preventDefault();
+          setRootDropActive(false);
+          const dragged = tree.getState().dnd?.draggedItems ?? [];
+          for (const item of dragged) {
+            if (item.getId() !== INLINE_CREATE_ID) {
+              onMove(item.getItemData(), null);
+            }
+          }
+          return;
+        }
+        setRootDropActive(false);
+        treeContainerProps.onDrop?.(event);
+      }}
     >
       {tree.getItems().map((item) => {
         if (item.getId() === INLINE_CREATE_ID && inlineCreate) {

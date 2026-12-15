@@ -32,6 +32,8 @@
   flex: 1;
   overflow: auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   scrollbar-width: thin;
 }
 .sidebar-empty {
@@ -938,7 +940,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-height: 0;
+  flex: 1;
+  min-height: 80px;
+  padding-bottom: var(--space-4);
 }
 
 .tree-entry-row {
