@@ -143,14 +143,15 @@
   text-decoration: line-through;
 }
 .editor :global(.md-code-header) {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  line-height: 1.4;
   color: var(--color-meta);
-  padding-bottom: 4px;
+  vertical-align: middle;
 }
 .editor :global(.md-code-lang) {
   text-transform: lowercase;
@@ -166,9 +167,6 @@
 .editor :global(.md-code-copy:hover) {
   background: var(--color-hover);
   color: var(--color-text);
-}
-.editor :global(.md-code-fence-muted) {
-  opacity: 0.3;
 }
 .editor :global(.md-inline-code) {
   font-family: var(--font-mono);
@@ -214,7 +212,7 @@
 .editor :global(.md-code-block) {
   font-family: var(--font-mono);
   font-size: 0.88em;
-  line-height: 1.65;
+  line-height: 1.6;
   background: var(--color-panel);
   border-inline: 1px solid var(--color-border-subtle);
   padding-inline: var(--space-4);
@@ -225,11 +223,24 @@
   border-top-right-radius: var(--radius-sm);
   padding-top: var(--space-2);
 }
+.editor :global(.md-code-header-line) {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.editor :global(.md-code-header-line + .md-code-block) {
+  padding-top: 6px;
+}
 .editor :global(.md-code-last) {
   border-bottom: 1px solid var(--color-border-subtle);
   border-bottom-left-radius: var(--radius-sm);
   border-bottom-right-radius: var(--radius-sm);
   padding-bottom: var(--space-2);
+}
+.editor :global(.md-code-fence-hidden) {
+  height: 10px;
+  line-height: 10px;
+  padding-block: 0;
 }
 .editor :global(.md-rendered-inline img) {
   max-width: 100%;

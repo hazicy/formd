@@ -281,8 +281,20 @@ function decorate(view: EditorView): DecorationSet {
           const lastLineObj = state.doc.lineAt(Math.max(from, to - 1));
           const firstLine = firstLineObj.number;
           const lastLine = lastLineObj.number;
+          const hasClosingFence =
+            name === "FencedCode" &&
+            lastLine > firstLine &&
+            /^\s*`{3,}\s*$/.test(lastLineObj.text);
 
-          if (name === "FencedCode" && !isActive(state, firstLineObj.from, firstLineObj.to)) {
+          // Unclosed fenced code block: stay honest as plain source until closed
+          if (name === "FencedCode" && !hasClosingFence) return;
+
+          const showCodeHeader =
+            name === "FencedCode" && !isActive(state, firstLineObj.from, firstLineObj.to);
+          const hideClosingFence =
+            hasClosingFence && !isActive(state, lastLineObj.from, lastLineObj.to);
+
+          if (showCodeHeader) {
             const langMatch = /^\s*`{3,}\s*([^\s`]*)/.exec(firstLineObj.text);
             const lang = langMatch?.[1] ?? "";
             const codeStart = Math.min(firstLineObj.to + 1, to);
@@ -298,18 +310,8 @@ function decorate(view: EditorView): DecorationSet {
             );
           }
 
-          if (
-            name === "FencedCode" &&
-            lastLine > firstLine &&
-            /^\s*`{3,}\s*$/.test(lastLineObj.text) &&
-            !isActive(state, lastLineObj.from, lastLineObj.to)
-          ) {
-            ranges.push(
-              Decoration.mark({ class: "md-code-fence-muted" }).range(
-                lastLineObj.from,
-                lastLineObj.to,
-              ),
-            );
+          if (hideClosingFence) {
+            ranges.push(Decoration.replace({}).range(lastLineObj.from, lastLineObj.to));
           }
 
           for (
@@ -322,7 +324,9 @@ function decorate(view: EditorView): DecorationSet {
               : [
                   "md-code-block",
                   line.number === firstLine ? "md-code-first" : "",
+                  line.number === firstLine && showCodeHeader ? "md-code-header-line" : "",
                   line.number === lastLine ? "md-code-last" : "",
+                  line.number === lastLine && hideClosingFence ? "md-code-fence-hidden" : "",
                 ]
                   .filter(Boolean)
                   .join(" ");
