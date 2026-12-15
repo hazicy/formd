@@ -33,6 +33,15 @@ export function registerSharingRoutes(
 ) {
   const { limitJsonBody, parseJsonBody } = middlewares;
 
+  app.get("/api/shared/:token", async (c) => {
+    const token = c.req.param("token")?.trim();
+    if (!token || token.length > 128) return c.json({ error: "分享链接无效或已过期" }, 404);
+    const shared = await documents.getSharedDocument(token);
+    if (!shared) return c.json({ error: "分享链接无效或已过期" }, 404);
+
+    return c.json(shared);
+  });
+
   app.get("/api/documents/:id/members", async (c) => {
     return c.json(await documents.listMembers(c.req.param("id"), c.get("user").id));
   });

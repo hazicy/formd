@@ -1,3 +1,4 @@
+import { isDocumentId } from "@formd/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -75,20 +76,25 @@ export function createHttpApp(
     await next();
   });
 
+  const requireDocument = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
+    const id = c.req.param("id");
+
+    if (!id || !isDocumentId(id) || !(await documents.has(id))) {
+      return c.json({ error: "文档不存在" }, 404);
+    }
+
+    await next();
+  });
+
   // Public routes
   app.get("/api/health", (c) => c.json({ ok: true }));
 
-  app.get("/api/shared/:token", async (c) => {
-    const token = c.req.param("token")?.trim();
-    if (!token || token.length > 128) return c.json({ error: "分享链接无效或已过期" }, 404);
-    const shared = await documents.getSharedDocument(token);
-    if (!shared) return c.json({ error: "分享链接无效或已过期" }, 404);
-
-    return c.json(shared);
-  });
-
   // Better Auth routes
   app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+  // Shared middleware for all /api/documents/:id* routes (documents, sharing, versions)
+  app.use("/api/documents/:id", requireAuth, requireDocument);
+  app.use("/api/documents/:id/*", requireAuth, requireDocument);
 
   // Domain routes
   const middlewares = { requireAuth, limitJsonBody, parseJsonBody };

@@ -1,8 +1,30 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { isFolderId } from "@formd/shared";
+import { randomUUID } from "node:crypto";
+import { isUuid } from "@formd/shared";
 import type { Hono } from "hono";
+import { z } from "zod";
+import { generateApiToken } from "../auth";
 import type { AppStore } from "../storage/index";
 import type { AppMiddleware, AppVariables } from "./shared";
+
+const createTokenSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  expiresAt: z
+    .union([z.string(), z.null()])
+    .optional()
+    .default(null)
+    .transform((val, ctx) => {
+      if (val === null) return null;
+      const parsed = new Date(val);
+
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "过期时间必须是未来的有效时间" });
+
+        return z.NEVER;
+      }
+
+      return parsed.toISOString();
+    }),
+});
 
 export function registerTokenRoutes(
   app: Hono<{ Variables: AppVariables }>,
@@ -20,38 +42,31 @@ export function registerTokenRoutes(
   );
 
   app.post("/api/tokens", requireAuth, limitJsonBody, parseJsonBody, async (c) => {
-    const { name, expiresAt = null } = c.get("jsonBody");
+    const parsed = createTokenSchema.safeParse(c.get("jsonBody"));
 
-    if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
-      return c.json({ error: "Token 名称必须在 1 到 80 个字符之间" }, 400);
+    if (!parsed.success) {
+      const expiresIssue = parsed.error.issues.find((i) => i.path[0] === "expiresAt");
+
+      return c.json(
+        {
+          error: expiresIssue
+            ? expiresIssue.code === z.ZodIssueCode.custom
+              ? expiresIssue.message
+              : "无效的过期时间"
+            : "Token 名称必须在 1 到 80 个字符之间",
+        },
+        400,
+      );
     }
 
-    let normalizedExpiresAt: string | null = null;
-
-    if (expiresAt !== null && expiresAt !== undefined) {
-      if (typeof expiresAt !== "string") {
-        return c.json({ error: "无效的过期时间" }, 400);
-      }
-
-      const parsed = new Date(expiresAt);
-
-      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
-        return c.json({ error: "过期时间必须是未来的有效时间" }, 400);
-      }
-
-      normalizedExpiresAt = parsed.toISOString();
-    }
-
-    const token = `fmd_${randomBytes(32).toString("base64url")}`;
-    const tokenHash = createHash("sha256").update(token).digest("hex");
-    const tokenPrefix = token.slice(0, 12);
+    const { token, tokenHash, tokenPrefix } = generateApiToken();
     const meta = await store.createApiToken({
       id: randomUUID(),
       userId: c.get("user").id,
-      name: name.trim(),
+      name: parsed.data.name,
       tokenHash,
       tokenPrefix,
-      expiresAt: normalizedExpiresAt,
+      expiresAt: parsed.data.expiresAt,
       createdAt: new Date().toISOString(),
     });
 
@@ -60,7 +75,7 @@ export function registerTokenRoutes(
 
   app.delete("/api/tokens/:id", requireAuth, async (c) => {
     const id = c.req.param("id");
-    if (!isFolderId(id)) return c.json({ error: "Token 不存在" }, 404);
+    if (!isUuid(id)) return c.json({ error: "Token 不存在" }, 404);
     const ok = await store.revokeApiToken(id, c.get("user").id);
     if (!ok) return c.json({ error: "Token 不存在" }, 404);
 

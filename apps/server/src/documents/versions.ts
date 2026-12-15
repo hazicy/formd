@@ -48,13 +48,13 @@ export interface DocumentVersionsContext {
   ensureLoaded(documentId: string): Promise<{ meta: StoredDocumentMeta; ydoc: Y.Doc } | null>;
   lastAutoSnapshot: Map<string, { at: number; content: string }>;
   resolveRole(documentId: string, userId: string): Promise<DocumentRole | null>;
-  write<T>(operation: () => Promise<T>): Promise<T>;
+  writeDoc<T>(documentId: string, operation: () => Promise<T>): Promise<T>;
   save(meta: StoredDocumentMeta, ydoc: Y.Doc): Promise<void>;
   mergeMeta(meta: StoredDocumentMeta, state?: UserDocumentState, role?: DocumentRole): DocumentMeta;
 }
 
 export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
-  const { store, ensureLoaded, lastAutoSnapshot, resolveRole, write, save, mergeMeta } = ctx;
+  const { store, ensureLoaded, lastAutoSnapshot, resolveRole, writeDoc, save, mergeMeta } = ctx;
 
   async function recordVersion(
     documentId: string,
@@ -98,7 +98,7 @@ export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
     const role = await resolveRole(documentId, userId);
     if (!role || role === "viewer") throw new HttpError("无权创建文档版本", 403);
 
-    return write(() => recordVersion(documentId, "manual", label, userId));
+    return writeDoc(documentId, () => recordVersion(documentId, "manual", label, userId));
   }
 
   async function getVersion(
@@ -126,7 +126,7 @@ export function createDocumentVersionsOps(ctx: DocumentVersionsContext) {
     const role = await resolveRole(documentId, userId);
     if (!role || role === "viewer") throw new HttpError("无权恢复文档版本", 403);
 
-    return write(async () => {
+    return writeDoc(documentId, async () => {
       const loaded = await ensureLoaded(documentId);
       if (!loaded) return null;
       const { meta, ydoc } = loaded;

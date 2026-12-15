@@ -1,8 +1,24 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import type { User } from "@formd/shared";
 import type { AppStore } from "./storage/index";
+
+const API_TOKEN_PREFIX = "fmd_";
+
+export function hashApiToken(rawToken: string): string {
+  return createHash("sha256").update(rawToken).digest("hex");
+}
+
+export function generateApiToken(): { token: string; tokenHash: string; tokenPrefix: string } {
+  const token = `${API_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+
+  return {
+    token,
+    tokenHash: hashApiToken(token),
+    tokenPrefix: token.slice(0, 12),
+  };
+}
 
 export function createAuthService(
   store: AppStore,
@@ -65,9 +81,9 @@ export function createAuthService(
     async getSession(headers: Headers): Promise<{ sessionId: string; user: User } | null> {
       const authHeader = headers.get("authorization")?.trim();
 
-      if (authHeader?.toLowerCase().startsWith("bearer fmd_")) {
+      if (authHeader?.toLowerCase().startsWith(`bearer ${API_TOKEN_PREFIX}`)) {
         const rawToken = authHeader.slice(7).trim();
-        const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+        const tokenHash = hashApiToken(rawToken);
         const resolved = await store.resolveApiToken(tokenHash);
         if (!resolved) return null;
 

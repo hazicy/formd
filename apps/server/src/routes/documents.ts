@@ -1,6 +1,5 @@
-import { isDocumentId, isFolderId, MAX_CONTENT_LENGTH } from "@formd/shared";
+import { isFolderId, MAX_CONTENT_LENGTH } from "@formd/shared";
 import type { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import { buildCommentInboxFromThreads } from "../comments";
 import type { DocumentService } from "../documents";
@@ -69,19 +68,6 @@ export function registerDocumentRoutes(
 
     return c.json(created, 201);
   });
-
-  const requireDocument = createMiddleware<{ Variables: AppVariables }>(async (c, next) => {
-    const id = c.req.param("id");
-
-    if (!id || !isDocumentId(id) || !(await documents.has(id))) {
-      return c.json({ error: "文档不存在" }, 404);
-    }
-
-    await next();
-  });
-
-  app.use("/api/documents/:id", requireAuth, requireDocument);
-  app.use("/api/documents/:id/*", requireAuth, requireDocument);
 
   app.patch("/api/documents/:id", limitJsonBody, parseJsonBody, async (c) => {
     const parsed = updateDocumentSchema.safeParse(c.get("jsonBody"));

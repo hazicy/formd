@@ -66,15 +66,20 @@ export async function createDocumentService(
   const pendingSaves = new Map<string, Map<object, (saved: boolean) => void>>();
   const lastAutoSnapshot = new Map<string, { at: number; content: string }>();
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
-  let pendingWrite = Promise.resolve();
+  const pendingWrites = new Map<string, Promise<void>>();
   let closing = false;
 
-  function write<T>(operation: () => Promise<T>) {
-    const result = pendingWrite.then(operation);
-    pendingWrite = result.then(
+  function writeDoc<T>(id: string, operation: () => Promise<T>): Promise<T> {
+    const previous = pendingWrites.get(id) ?? Promise.resolve();
+    const result = previous.then(operation);
+    const tail = result.then(
       () => {},
       () => {},
     );
+    pendingWrites.set(id, tail);
+    void tail.finally(() => {
+      if (pendingWrites.get(id) === tail) pendingWrites.delete(id);
+    });
 
     return result;
   }
@@ -193,37 +198,43 @@ export async function createDocumentService(
 
   async function flushDirty() {
     const failures: unknown[] = [];
+    const dirtyIds = Array.from(pendingSaves.keys());
 
-    for (const id of Array.from(pendingSaves.keys())) {
-      const acknowledgements = pendingSaves.get(id)!;
-      pendingSaves.delete(id);
-      let saved = false;
+    await Promise.all(
+      dirtyIds.map((id) =>
+        writeDoc(id, async () => {
+          const acknowledgements = pendingSaves.get(id);
+          if (!acknowledgements) return;
+          pendingSaves.delete(id);
+          let saved = false;
 
-      try {
-        const entry = activeDocs.get(id);
+          try {
+            const entry = activeDocs.get(id);
 
-        if (entry) {
-          await save(entry.meta, entry.ydoc);
-          saved = true;
-          const content = entry.ydoc.getText("content").toString();
-          const nowMs = Date.now();
-          const prev = lastAutoSnapshot.get(id);
+            if (entry) {
+              await save(entry.meta, entry.ydoc);
+              saved = true;
+              const content = entry.ydoc.getText("content").toString();
+              const nowMs = Date.now();
+              const prev = lastAutoSnapshot.get(id);
 
-          if (!prev) {
-            lastAutoSnapshot.set(id, { at: nowMs, content });
-          } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
-            await versionsOps.recordVersion(id, "auto", null, null);
-            await store.pruneAutoVersions(id, MAX_AUTO_VERSIONS);
-            lastAutoSnapshot.set(id, { at: nowMs, content });
+              if (!prev) {
+                lastAutoSnapshot.set(id, { at: nowMs, content });
+              } else if (nowMs - prev.at >= AUTO_SNAPSHOT_INTERVAL_MS && prev.content !== content) {
+                await versionsOps.recordVersion(id, "auto", null, null);
+                await store.pruneAutoVersions(id, MAX_AUTO_VERSIONS);
+                lastAutoSnapshot.set(id, { at: nowMs, content });
+              }
+            }
+          } catch (error) {
+            queueSave(id);
+            failures.push(error);
           }
-        }
-      } catch (error) {
-        queueSave(id);
-        failures.push(error);
-      }
 
-      for (const reply of acknowledgements.values()) reply(saved);
-    }
+          for (const reply of acknowledgements.values()) reply(saved);
+        }),
+      ),
+    );
 
     if (failures.length) throw new AggregateError(failures);
   }
@@ -231,7 +242,7 @@ export async function createDocumentService(
   function scheduleFlush(delay = 100) {
     if (closing || flushTimer) return;
     flushTimer = setTimeout(() => {
-      void write(flushDirty).then(
+      void flushDirty().then(
         () => {
           flushTimer = undefined;
           if (pendingSaves.size) scheduleFlush();
@@ -346,7 +357,7 @@ export async function createDocumentService(
     userId: string,
     changes: Partial<Pick<StoredDocumentMeta, "title" | "folderId">>,
   ) {
-    return write(async () => {
+    return writeDoc(id, async () => {
       const meta = await getMeta(id);
       if (!meta) return undefined;
       const role = await resolveRole(id, userId);
@@ -378,7 +389,7 @@ export async function createDocumentService(
   }
 
   function remove(id: string, userId: string) {
-    return write(async () => {
+    return writeDoc(id, async () => {
       const meta = await getMeta(id);
       if (!meta) return false;
       if (meta.ownerId !== userId) throw new HttpError("无权删除此文档", 403);
@@ -529,7 +540,7 @@ export async function createDocumentService(
     ensureLoaded,
     lastAutoSnapshot,
     resolveRole,
-    write,
+    writeDoc,
     save,
     mergeMeta,
   });
@@ -545,29 +556,29 @@ export async function createDocumentService(
     resolveRole,
     resolveAccess,
     create: (ownerId: string, title: string, content: string, folderId: string | null) =>
-      write(() => add(ownerId, title, content, folderId)),
+      add(ownerId, title, content, folderId),
     update,
     setUserState,
     remove,
     ...sharingOps,
     ...versionsOps,
-    deleteFolder: (id: string, ownerId: string) =>
-      write(async () => {
-        const parentId = await store.deleteFolder(id, ownerId);
+    deleteFolder: async (id: string, ownerId: string) => {
+      const parentId = await store.deleteFolder(id, ownerId);
 
-        for (const entry of activeDocs.values()) {
-          if (entry.meta.folderId === id) entry.meta.folderId = parentId;
-        }
+      for (const entry of activeDocs.values()) {
+        if (entry.meta.folderId === id) entry.meta.folderId = parentId;
+      }
 
-        return parentId;
-      }),
+      return parentId;
+    },
     confirmPersistence,
     async close() {
       closing = true;
       clearTimeout(flushTimer);
 
       try {
-        await write(flushDirty);
+        await flushDirty();
+        await Promise.allSettled(pendingWrites.values());
       } finally {
         for (const entry of activeDocs.values()) {
           cancelIdleEviction(entry);
