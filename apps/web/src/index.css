@@ -36,6 +36,7 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   transition:
+    transform var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
@@ -45,6 +46,10 @@ body {
 
 :where(button:not(:disabled, [data-disabled]):hover) {
   background: var(--color-hover);
+}
+
+:where(button:not(:disabled, [data-disabled]):active) {
+  transform: scale(0.98);
 }
 
 :where(button:disabled, button[data-disabled]) {
@@ -62,8 +67,14 @@ body {
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
+:where(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: rgb(28 28 30 / 30%);
+  box-shadow: 0 0 0 3px rgb(28 28 30 / 6%);
+}
+
 :where(:focus-visible) {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid rgb(28 28 30 / 32%);
   outline-offset: 2px;
 }
 

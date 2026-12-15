@@ -199,14 +199,15 @@
 }
 
 .primary {
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 500;
   border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-primary);
 }
 
 .primary:not(:disabled, [data-disabled]):hover {
-  background: rgb(28 28 30 / 12%);
+  background: var(--color-accent-hover);
 }
 
 @media (max-width: 640px) {
