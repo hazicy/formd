@@ -329,11 +329,11 @@
       },
       {
         "command": "formd.renameSelected",
-        "title": "%formd.renameDocument%"
+        "title": "%formd.renameDocument.short%"
       },
       {
         "command": "formd.deleteSelected",
-        "title": "%formd.deleteDocument%"
+        "title": "%formd.deleteDocument.short%"
       }
     ],
     "configuration": {
@@ -627,23 +627,13 @@
           "group": "2_mark@2"
         },
         {
-          "command": "formd.renameDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
+          "command": "formd.renameSelected",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && (viewItem =~ /^formdDocument/ || viewItem == formdFolder)",
           "group": "4_modify@1"
         },
         {
-          "command": "formd.deleteDocument",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "5_danger@1"
-        },
-        {
-          "command": "formd.renameFolder",
-          "when": "view == formd.documents && viewItem == formdFolder",
-          "group": "4_modify@1"
-        },
-        {
-          "command": "formd.deleteFolder",
-          "when": "view == formd.documents && viewItem == formdFolder",
+          "command": "formd.deleteSelected",
+          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && (viewItem =~ /^formdDocument/ || viewItem == formdFolder)",
           "group": "5_danger@1"
         }
       ],
@@ -839,13 +829,14 @@
       {
         "command": "formd.renameSelected",
         "key": "f2",
-        "when": "focusedView == formd.documents"
+        "mac": "enter",
+        "when": "focusedView == formd.documents || focusedView == formd.favorites || focusedView == formd.recent"
       },
       {
         "command": "formd.deleteSelected",
         "key": "delete",
         "mac": "cmd+backspace",
-        "when": "focusedView == formd.documents"
+        "when": "focusedView == formd.documents || focusedView == formd.favorites || focusedView == formd.recent"
       }
     ]
   },

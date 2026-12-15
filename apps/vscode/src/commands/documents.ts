@@ -245,16 +245,16 @@ export function registerDocumentCommands(ctx: CommandContext) {
       editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
     }
   });
-  register("formd.renameSelected", async () => {
-    const selected = tree.view.selection[0];
+  register("formd.renameSelected", async (item) => {
+    const selected = item ?? tree.view.selection[0];
     if (!selected) return;
     await vscode.commands.executeCommand(
       "parentId" in selected ? "formd.renameFolder" : "formd.renameDocument",
       selected,
     );
   });
-  register("formd.deleteSelected", async () => {
-    const selected = tree.view.selection[0];
+  register("formd.deleteSelected", async (item) => {
+    const selected = item ?? tree.view.selection[0];
     if (!selected) return;
     await vscode.commands.executeCommand(
       "parentId" in selected ? "formd.deleteFolder" : "formd.deleteDocument",
