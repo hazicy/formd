@@ -177,11 +177,6 @@ export function Workspace() {
           openDocument("");
         }}
         onInbox={() => openPage("inbox")}
-        onChooseFolder={(id) => {
-          library.chooseFolder(id);
-          if (documentId || workspacePage) openDocument("");
-          else setSidebarOpen(false);
-        }}
         onOpenDocument={openDocument}
         onManage={library.manageEntry}
         onDownload={editor.downloadMarkdown}

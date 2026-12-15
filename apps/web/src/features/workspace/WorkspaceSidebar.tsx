@@ -46,7 +46,6 @@ export function WorkspaceSidebar({
   onMoveEntry,
   onChooseView,
   onInbox,
-  onChooseFolder,
   onOpenDocument,
   onManage,
   onDownload,
@@ -72,7 +71,6 @@ export function WorkspaceSidebar({
   onMoveEntry: (entry: Folder | DocumentMeta, targetFolderId: string | null) => void;
   onChooseView: (view: DocumentView) => void;
   onInbox: () => void;
-  onChooseFolder: (id: string) => void;
   onOpenDocument: (id: string) => void;
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
@@ -80,6 +78,7 @@ export function WorkspaceSidebar({
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryExpanded, setLibraryExpanded] = useState(true);
+  const [focusedFolderId, setFocusedFolderId] = useState<string | null>(currentFolderId);
   const [inlineCreate, setInlineCreate] = useState<InlineCreateState>(null);
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
@@ -269,7 +268,7 @@ export function WorkspaceSidebar({
                   disabled={busy}
                   onClick={() => {
                     setLibraryExpanded(true);
-                    setInlineCreate({ type: "document", parentId: currentFolderId });
+                    setInlineCreate({ type: "document", parentId: focusedFolderId });
                   }}
                 >
                   <FilePlus2 size={14} />
@@ -281,7 +280,7 @@ export function WorkspaceSidebar({
                   disabled={busy}
                   onClick={() => {
                     setLibraryExpanded(true);
-                    setInlineCreate({ type: "folder", parentId: currentFolderId });
+                    setInlineCreate({ type: "folder", parentId: focusedFolderId });
                   }}
                 >
                   <FolderPlus size={14} />
@@ -292,7 +291,7 @@ export function WorkspaceSidebar({
           <FolderTree
             folders={folders}
             docs={docs}
-            selected={currentFolderId}
+            selected={focusedFolderId}
             activeDocument={activeDocumentId}
             hidden={searchingSidebar || !libraryExpanded}
             busy={busy}
@@ -310,7 +309,7 @@ export function WorkspaceSidebar({
             onManage={onManage}
             onDownload={(entry) => void onDownload(entry)}
             onOpen={onOpenDocument}
-            onChoose={onChooseFolder}
+            onChoose={(id) => setFocusedFolderId(id)}
           />
           {!searchingSidebar && libraryExpanded && !folders.length && !docs.length && (
             <p className={styles["sidebar-empty"]}>暂无文档</p>
