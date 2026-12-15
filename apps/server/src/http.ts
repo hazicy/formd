@@ -6,6 +6,8 @@ import { createMiddleware } from "hono/factory";
 import type { AuthService } from "./auth";
 import type { DocumentService } from "./documents";
 import { createWorkspaceEvents, registerEventRoutes, type WorkspaceEventHub } from "./events";
+import { logger, type Logger } from "./logger";
+import { createRateLimiter } from "./rate-limit";
 import { registerDocumentRoutes } from "./routes/documents";
 import { registerFolderRoutes } from "./routes/folders";
 import { registerSearchRoutes } from "./routes/search";
@@ -27,8 +29,29 @@ export function createHttpApp(
   allowedOrigins: string[],
   collaboration?: CollaborationAccessHooks,
   events: WorkspaceEventHub = createWorkspaceEvents(),
+  log: Logger = logger,
 ) {
   const app = new Hono<{ Variables: AppVariables }>();
+
+  app.use("/api/*", async (c, next) => {
+    if (c.req.path === "/api/health") return next();
+    const start = performance.now();
+    await next();
+    const durationMs = Math.round((performance.now() - start) * 100) / 100;
+    const status = c.res.status;
+    const userId = c.get("user")?.id;
+    const fields = {
+      method: c.req.method,
+      path: c.req.path,
+      status,
+      durationMs,
+      ...(userId ? { userId } : {}),
+    };
+
+    if (status >= 500) log.error("http_request", fields);
+    else if (status >= 400) log.warn("http_request", fields);
+    else log.info("http_request", fields);
+  });
 
   app.use(
     "/api/*",
@@ -86,11 +109,21 @@ export function createHttpApp(
     await next();
   });
 
+  // Rate limiters for public & expensive endpoints
+  const authRateLimit = createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: "auth" });
+  const sharedRateLimit = createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: "shared" });
+  const searchRateLimit = createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: "search" });
+
   // Public routes
   app.get("/api/health", (c) => c.json({ ok: true }));
 
   // Better Auth routes
+  app.use("/api/auth/*", authRateLimit);
   app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+  // Rate limit public share & search endpoints
+  app.use("/api/shared/:token", sharedRateLimit);
+  app.use("/api/search", searchRateLimit);
 
   // Shared middleware for all /api/documents/:id* routes (documents, sharing, versions)
   app.use("/api/documents/:id", requireAuth, requireDocument);
@@ -99,7 +132,7 @@ export function createHttpApp(
   // Domain routes
   const middlewares = { requireAuth, limitJsonBody, parseJsonBody };
   registerEventRoutes(app, events, requireAuth);
-  registerFolderRoutes(app, store, documents, middlewares, events);
+  registerFolderRoutes(app, documents, middlewares, events);
   registerTokenRoutes(app, store, middlewares);
   registerSearchRoutes(app, documents, requireAuth);
   registerDocumentRoutes(app, documents, middlewares, events);
@@ -108,7 +141,12 @@ export function createHttpApp(
 
   app.onError((error, c) => {
     if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
-    console.error(error);
+    log.error("http_error", {
+      method: c.req.method,
+      path: c.req.path,
+      userId: c.get("user")?.id,
+      error,
+    });
 
     return c.json({ error: "服务器请求失败" }, 500);
   });

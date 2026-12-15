@@ -1,10 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { isFolderId, MAX_TITLE_LENGTH } from "@formd/shared";
 import type { Hono } from "hono";
 import { z } from "zod";
 import type { DocumentService } from "../documents";
 import type { WorkspaceEventHub } from "../events";
-import type { AppStore } from "../storage/index";
 import type { AppMiddleware, AppVariables } from "./shared";
 
 const folderNameSchema = z.string().trim().min(1).max(MAX_TITLE_LENGTH);
@@ -24,7 +22,6 @@ const updateFolderSchema = z
 
 export function registerFolderRoutes(
   app: Hono<{ Variables: AppVariables }>,
-  store: AppStore,
   documents: DocumentService,
   middlewares: {
     requireAuth: AppMiddleware;
@@ -36,23 +33,15 @@ export function registerFolderRoutes(
   const { requireAuth, limitJsonBody, parseJsonBody } = middlewares;
 
   app.get("/api/folders", requireAuth, async (c) =>
-    c.json(await store.listFolders(c.get("user").id)),
+    c.json(await documents.listFolders(c.get("user").id)),
   );
 
   app.post("/api/folders", requireAuth, limitJsonBody, parseJsonBody, async (c) => {
     const parsed = createFolderSchema.safeParse(c.get("jsonBody"));
     if (!parsed.success) return c.json({ error: "无效的文件夹名称或父目录" }, 400);
 
-    const now = new Date().toISOString();
     const userId = c.get("user").id;
-    const folder = await store.createFolder({
-      id: randomUUID(),
-      ownerId: userId,
-      name: parsed.data.name,
-      parentId: parsed.data.parentId,
-      createdAt: now,
-      updatedAt: now,
-    });
+    const folder = await documents.createFolder(userId, parsed.data.name, parsed.data.parentId);
     events.emitToUser(userId, { type: "folders" });
 
     return c.json(folder, 201);
@@ -66,7 +55,7 @@ export function registerFolderRoutes(
     if (!parsed.success) return c.json({ error: "无效的文件夹名称或父目录" }, 400);
 
     const userId = c.get("user").id;
-    const folder = await store.updateFolder(id, userId, parsed.data);
+    const folder = await documents.updateFolder(id, userId, parsed.data);
     events.emitToUser(userId, { type: "folders" });
 
     return c.json(folder);

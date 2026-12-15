@@ -9,6 +9,7 @@ import {
 } from "@formd/shared";
 import { extractUnresolvedCommentThreads } from "../comments";
 import type { WorkspaceEventHub } from "../events";
+import { logger } from "../logger";
 import { createLocalSync, type DocumentSync } from "../sync";
 import {
   HttpError,
@@ -249,7 +250,7 @@ export async function createDocumentService(
         },
         (error) => {
           flushTimer = undefined;
-          console.error("Formd: 保存文档失败", error);
+          logger.error("document_save_failed", { error });
           scheduleFlush(1000);
         },
       );
@@ -562,6 +563,24 @@ export async function createDocumentService(
     remove,
     ...sharingOps,
     ...versionsOps,
+    listFolders: (ownerId: string) => store.listFolders(ownerId),
+    createFolder: (ownerId: string, name: string, parentId: string | null) => {
+      const now = new Date().toISOString();
+
+      return store.createFolder({
+        id: randomUUID(),
+        ownerId,
+        name,
+        parentId,
+        createdAt: now,
+        updatedAt: now,
+      });
+    },
+    updateFolder: (
+      id: string,
+      ownerId: string,
+      changes: { name?: string; parentId?: string | null },
+    ) => store.updateFolder(id, ownerId, changes),
     deleteFolder: async (id: string, ownerId: string) => {
       const parentId = await store.deleteFolder(id, ownerId);
 
@@ -620,5 +639,8 @@ export type DocumentService = Pick<
   | "createVersion"
   | "getVersion"
   | "restoreVersion"
+  | "listFolders"
+  | "createFolder"
+  | "updateFolder"
   | "deleteFolder"
 >;
