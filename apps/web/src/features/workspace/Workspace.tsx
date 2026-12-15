@@ -157,7 +157,10 @@ export function Workspace() {
           else setSidebarCollapsed(true);
         }}
         onCreate={library.createDocument}
-        onCreateFolder={library.createFolder}
+        onCreateFolderInline={library.createFolderInline}
+        onCreateDocumentInline={library.createDocumentInline}
+        onRenameEntry={library.renameEntry}
+        onMoveEntry={library.moveEntry}
         user={user}
         folders={library.folders}
         docs={library.docs}

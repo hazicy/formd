@@ -9,11 +9,16 @@ import {
   SelectField,
   type SelectOption,
 } from "../../ui";
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import {
+  dragAndDropFeature,
+  hotkeysCoreFeature,
+  renamingFeature,
+  syncDataLoaderFeature,
+} from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
 import { type Folder, type DocumentMeta } from "@formd/shared";
 import { ChevronDown, ChevronRight, FileText, FolderClosed, Ellipsis } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../workspace/workspace.module.css";
 
 export type LibraryAction = {
@@ -70,6 +75,7 @@ export function ActionDialog({ action, close }: { action: LibraryAction; close: 
 }
 
 const ROOT = "workspace-root";
+const INLINE_CREATE_ID = "__inline-create__";
 const ROOT_FOLDER: Folder = {
   id: ROOT,
   ownerId: "",
@@ -78,6 +84,70 @@ const ROOT_FOLDER: Folder = {
   createdAt: "",
   updatedAt: "",
 };
+
+export type InlineCreateState = {
+  type: "folder" | "document";
+  parentId: string | null;
+} | null;
+
+function InlineCreateRow({
+  type,
+  level,
+  onCommit,
+  onCancel,
+}: {
+  type: "folder" | "document";
+  level: number;
+  onCommit: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState("");
+  const settled = useRef(false);
+
+  function commit() {
+    if (settled.current) return;
+    settled.current = true;
+    const trimmed = value.trim();
+    if (trimmed) onCommit(trimmed);
+    else onCancel();
+  }
+
+  function cancel() {
+    if (settled.current) return;
+    settled.current = true;
+    onCancel();
+  }
+
+  return (
+    <div
+      className={`${styles["tree-item"]} ${styles["tree-inline-row"]}`}
+      style={{ paddingInlineStart: `calc(var(--space-2) + ${level} * var(--space-4))` }}
+    >
+      <span className={styles["tree-indent"]} />
+      {type === "folder" ? <FolderClosed size={15} /> : <FileText size={15} />}
+      <input
+        className={styles["tree-inline-input"]}
+        type="text"
+        autoFocus
+        placeholder={type === "folder" ? "新建文件夹名称…" : "新建文档标题…"}
+        aria-label={type === "folder" ? "新建文件夹名称" : "新建文档标题"}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            cancel();
+          }
+        }}
+      />
+    </div>
+  );
+}
 
 export type EntryCommand = "rename" | "move" | "delete";
 
@@ -121,6 +191,11 @@ export function FolderTree({
   activeDocument,
   hidden,
   busy,
+  inlineCreate,
+  onCommitCreate,
+  onCancelCreate,
+  onRename,
+  onMove,
   onManage,
   onChoose,
   onOpen,
@@ -131,6 +206,11 @@ export function FolderTree({
   activeDocument: string;
   hidden: boolean;
   busy: boolean;
+  inlineCreate: InlineCreateState;
+  onCommitCreate: (name: string) => void;
+  onCancelCreate: () => void;
+  onRename: (entry: Folder | DocumentMeta, name: string) => void;
+  onMove: (entry: Folder | DocumentMeta, targetFolderId: string | null) => void;
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onOpen: (id: string) => void;
   onDownload: (doc: DocumentMeta) => void;
@@ -149,30 +229,72 @@ export function FolderTree({
       children.set(parent, siblings);
     }
 
+    if (inlineCreate) {
+      const parent = inlineCreate.parentId ?? ROOT;
+      const siblings = children.get(parent) ?? [];
+      children.set(parent, [INLINE_CREATE_ID, ...siblings]);
+    }
+
     return { items, children };
-  }, [folders, docs]);
+  }, [folders, docs, inlineCreate]);
 
   const tree = useTree<Folder | DocumentMeta>({
     rootItemId: ROOT,
     getItemName: (item) => {
+      if (item.getId() === INLINE_CREATE_ID) return "";
       const entry = item.getItemData();
 
       return "name" in entry ? entry.name : entry.title;
     },
-    isItemFolder: (item) => data.children.has(item.getId()),
+    isItemFolder: (item) => {
+      const id = item.getId();
+      if (id === INLINE_CREATE_ID) return false;
+      const entry = item.getItemData();
+
+      return id === ROOT || "parentId" in entry;
+    },
     onPrimaryAction: (item) => {
+      if (item.getId() === INLINE_CREATE_ID) return;
       if ("parentId" in item.getItemData()) onChoose(item.getId());
       else onOpen(item.getId());
+    },
+    onRename: (item, value) => {
+      if (item.getId() === INLINE_CREATE_ID) return;
+      onRename(item.getItemData(), value);
+    },
+    canDrag: (items) => items.every((item) => item.getId() !== INLINE_CREATE_ID),
+    canDrop: (items, target) => {
+      const targetId = target.item.getId();
+      if (targetId === INLINE_CREATE_ID) return false;
+      const targetData = target.item.getItemData();
+      if (targetId !== ROOT && !("parentId" in targetData)) return false;
+
+      return items.every((item) => item.getId() !== targetId);
+    },
+    onDrop: (items, target) => {
+      const targetId = target.item.getId() === ROOT ? null : target.item.getId();
+      for (const item of items) {
+        if (item.getId() !== INLINE_CREATE_ID) {
+          onMove(item.getItemData(), targetId);
+        }
+      }
     },
     dataLoader: {
       getItem: (id) => data.items.get(id) ?? ROOT_FOLDER,
       getChildren: (id) => data.children.get(id) ?? [],
     },
-    features: [syncDataLoaderFeature, hotkeysCoreFeature],
+    features: [syncDataLoaderFeature, hotkeysCoreFeature, renamingFeature, dragAndDropFeature],
   });
+
   useEffect(() => {
     tree.rebuildTree();
   }, [tree, data]);
+
+  useEffect(() => {
+    if (inlineCreate?.parentId) {
+      tree.getItemInstance(inlineCreate.parentId)?.expand();
+    }
+  }, [tree, inlineCreate]);
 
   return (
     <div
@@ -181,8 +303,56 @@ export function FolderTree({
       hidden={hidden}
     >
       {tree.getItems().map((item) => {
+        if (item.getId() === INLINE_CREATE_ID && inlineCreate) {
+          return (
+            <InlineCreateRow
+              key={INLINE_CREATE_ID}
+              type={inlineCreate.type}
+              level={item.getItemMeta().level}
+              onCommit={onCommitCreate}
+              onCancel={onCancelCreate}
+            />
+          );
+        }
+
         const props = item.getProps();
         const entry = item.getItemData();
+        const isFolder = "parentId" in entry;
+        const hasChildren = (data.children.get(item.getId())?.length ?? 0) > 0;
+        const renaming = item.isRenaming();
+
+        if (renaming) {
+          return (
+            <div
+              key={item.getId()}
+              className={`${styles["tree-item"]} ${styles["tree-inline-row"]}`}
+              style={{
+                paddingInlineStart: `calc(var(--space-2) + ${item.getItemMeta().level} * var(--space-4))`,
+              }}
+            >
+              {isFolder && hasChildren ? (
+                item.isExpanded() ? (
+                  <ChevronDown size={13} />
+                ) : (
+                  <ChevronRight size={13} />
+                )
+              ) : (
+                <span className={styles["tree-indent"]} />
+              )}
+              {isFolder ? <FolderClosed size={15} /> : <FileText size={15} />}
+              <input
+                {...item.getRenameInputProps()}
+                className={styles["tree-inline-input"]}
+                autoFocus
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                  item.getRenameInputProps().onKeyDown?.(event);
+                }}
+              />
+            </div>
+          );
+        }
+
         const row = (
           <Button
             {...props}
@@ -194,12 +364,13 @@ export function FolderTree({
                   ? "location"
                   : undefined
             }
+            data-drag-target={item.isDragTarget() ? "true" : undefined}
             className={styles["tree-item"]}
             style={{
               paddingInlineStart: `calc(var(--space-2) + ${item.getItemMeta().level} * var(--space-4))`,
             }}
           >
-            {item.isFolder() ? (
+            {isFolder && hasChildren ? (
               item.isExpanded() ? (
                 <ChevronDown size={13} />
               ) : (
@@ -208,7 +379,7 @@ export function FolderTree({
             ) : (
               <span className={styles["tree-indent"]} />
             )}
-            {"parentId" in entry ? <FolderClosed size={15} /> : <FileText size={15} />}
+            {isFolder ? <FolderClosed size={15} /> : <FileText size={15} />}
             <span>{item.getItemName()}</span>
           </Button>
         );
@@ -219,8 +390,14 @@ export function FolderTree({
             <EntryMenu
               name={item.getItemName()}
               busy={busy}
-              onManage={(command) => onManage(entry, command)}
-              onDownload={"parentId" in entry ? undefined : () => onDownload(entry)}
+              onManage={(command) => {
+                if (command === "rename") {
+                  item.startRenaming();
+                } else {
+                  onManage(entry, command);
+                }
+              }}
+              onDownload={isFolder ? undefined : () => onDownload(entry)}
             />
           </div>
         );

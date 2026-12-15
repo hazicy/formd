@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  FilePlus2,
   FileText,
   FolderPlus,
   Inbox,
@@ -14,7 +15,12 @@ import {
   SquarePen,
   Star,
 } from "lucide-react";
-import { EntryMenu, FolderTree, type EntryCommand } from "../library/LibraryControls";
+import {
+  EntryMenu,
+  FolderTree,
+  type EntryCommand,
+  type InlineCreateState,
+} from "../library/LibraryControls";
 import type { DocumentView } from "../library/useDocumentLibrary";
 import { useEffect, useState } from "react";
 import styles from "./workspace.module.css";
@@ -34,7 +40,10 @@ export function WorkspaceSidebar({
   onClose,
   onToggle,
   onCreate,
-  onCreateFolder,
+  onCreateFolderInline,
+  onCreateDocumentInline,
+  onRenameEntry,
+  onMoveEntry,
   onChooseView,
   onInbox,
   onChooseFolder,
@@ -57,7 +66,10 @@ export function WorkspaceSidebar({
   onClose: () => void;
   onToggle: () => void;
   onCreate: () => void;
-  onCreateFolder: () => void;
+  onCreateFolderInline: (name: string, parentId: string | null) => void;
+  onCreateDocumentInline: (title: string, folderId: string | null) => void;
+  onRenameEntry: (entry: Folder | DocumentMeta, name: string) => void;
+  onMoveEntry: (entry: Folder | DocumentMeta, targetFolderId: string | null) => void;
   onChooseView: (view: DocumentView) => void;
   onInbox: () => void;
   onChooseFolder: (id: string) => void;
@@ -68,6 +80,7 @@ export function WorkspaceSidebar({
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryExpanded, setLibraryExpanded] = useState(true);
+  const [inlineCreate, setInlineCreate] = useState<InlineCreateState>(null);
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const searchingSidebar = Boolean(normalizedQuery);
@@ -248,15 +261,32 @@ export function WorkspaceSidebar({
                 {libraryExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                 <span>我的文档库</span>
               </button>
-              <Button
-                className={styles["section-add"]}
-                aria-label="新建文件夹"
-                title="新建文件夹"
-                disabled={busy}
-                onClick={onCreateFolder}
-              >
-                <FolderPlus size={14} />
-              </Button>
+              <div className={styles["section-actions"]}>
+                <Button
+                  className={styles["section-add"]}
+                  aria-label="新建文档"
+                  title="新建文档"
+                  disabled={busy}
+                  onClick={() => {
+                    setLibraryExpanded(true);
+                    setInlineCreate({ type: "document", parentId: currentFolderId });
+                  }}
+                >
+                  <FilePlus2 size={14} />
+                </Button>
+                <Button
+                  className={styles["section-add"]}
+                  aria-label="新建文件夹"
+                  title="新建文件夹"
+                  disabled={busy}
+                  onClick={() => {
+                    setLibraryExpanded(true);
+                    setInlineCreate({ type: "folder", parentId: currentFolderId });
+                  }}
+                >
+                  <FolderPlus size={14} />
+                </Button>
+              </div>
             </div>
           )}
           <FolderTree
@@ -266,6 +296,17 @@ export function WorkspaceSidebar({
             activeDocument={activeDocumentId}
             hidden={searchingSidebar || !libraryExpanded}
             busy={busy}
+            inlineCreate={inlineCreate}
+            onCommitCreate={(name) => {
+              if (!inlineCreate) return;
+              const target = inlineCreate;
+              setInlineCreate(null);
+              if (target.type === "folder") onCreateFolderInline(name, target.parentId);
+              else onCreateDocumentInline(name, target.parentId);
+            }}
+            onCancelCreate={() => setInlineCreate(null)}
+            onRename={onRenameEntry}
+            onMove={onMoveEntry}
             onManage={onManage}
             onDownload={(entry) => void onDownload(entry)}
             onOpen={onOpenDocument}

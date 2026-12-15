@@ -131,12 +131,55 @@ export function useDocumentLibrary({
     setAction({
       title: "新建文件夹",
       initialName: "",
-      run: (name) =>
-        void mutateLibrary(async () => {
-          const folder = await client.folders.create(name, currentFolderId);
-          setFolderId(folder.id);
-        }),
+      run: (name) => createFolderInline(name, currentFolderId),
     });
+  }
+
+  function createFolderInline(name: string, parentId: string | null) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    void mutateLibrary(async () => {
+      const folder = await client.folders.create(trimmed, parentId);
+      setFolderId(folder.id);
+    });
+  }
+
+  function createDocumentInline(title: string, folderId: string | null) {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    void runMutation(async () => {
+      const created = await client.documents.create(trimmed, undefined, folderId);
+      setDocuments((entries) => [created, ...entries]);
+      openDocument(created.id);
+    });
+  }
+
+  function renameEntry(entry: Folder | DocumentMeta, name: string) {
+    const trimmed = name.trim();
+    const current = "parentId" in entry ? entry.name : entry.title;
+    if (!trimmed || trimmed === current) return;
+    if ("parentId" in entry) {
+      void mutateLibrary(() => client.folders.update(entry.id, { name: trimmed }));
+    } else {
+      void mutateLibrary(() => client.documents.rename(entry.id, trimmed));
+    }
+  }
+
+  function moveEntry(entry: Folder | DocumentMeta, targetFolderId: string | null) {
+    if ("parentId" in entry) {
+      if (entry.parentId === targetFolderId) return;
+      if (
+        targetFolderId &&
+        (targetFolderId === entry.id ||
+          folderAncestors(targetFolderId).some((ancestor) => ancestor.id === entry.id))
+      ) {
+        return;
+      }
+      void mutateLibrary(() => client.folders.update(entry.id, { parentId: targetFolderId }));
+    } else {
+      if (entry.folderId === targetFolderId) return;
+      void mutateLibrary(() => client.documents.move(entry.id, targetFolderId));
+    }
   }
 
   const refresh = useCallback(async () => {
@@ -289,7 +332,11 @@ export function useDocumentLibrary({
     togglePin,
     manageEntry,
     createFolder,
+    createFolderInline,
     createDocument,
+    createDocumentInline,
+    renameEntry,
+    moveEntry,
     refresh,
     action,
     dismissAction: () => setAction(null),
