@@ -26,7 +26,7 @@
   caret-color: var(--color-text);
   box-sizing: border-box;
 }
-.editor :global(.cm-editor .cm-line:not(.md-quote)) {
+.editor :global(.cm-editor .cm-line:not(.md-quote, .md-code-block)) {
   padding-inline: 0;
 }
 .editor :global(.cm-editor) .selection-toolbar:global(.cm-tooltip) {
@@ -109,6 +109,13 @@
 .editor :global(.md-marker) {
   color: var(--color-meta);
 }
+.editor :global(.md-bullet) {
+  display: inline-block;
+  width: 0.9em;
+  text-align: center;
+  color: var(--color-meta);
+  font-weight: 700;
+}
 .editor :global(.md-inline-code) {
   font-family: var(--font-mono);
   background: var(--color-subtle);
@@ -152,9 +159,23 @@
 }
 .editor :global(.md-code-block) {
   font-family: var(--font-mono);
-  font-size: 0.9em;
-  background: var(--color-subtle);
-  padding-inline: var(--space-3);
+  font-size: 0.88em;
+  line-height: 1.65;
+  background: var(--color-panel);
+  border-inline: 1px solid var(--color-border-subtle);
+  padding-inline: var(--space-4);
+}
+.editor :global(.md-code-first) {
+  border-top: 1px solid var(--color-border-subtle);
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
+  padding-top: var(--space-2);
+}
+.editor :global(.md-code-last) {
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+  padding-bottom: var(--space-2);
 }
 .editor :global(.md-rendered-inline img) {
   max-width: 100%;

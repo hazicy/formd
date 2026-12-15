@@ -30,6 +30,21 @@ function isActive(state: EditorState, from: number, to: number) {
   );
 }
 
+class BulletWidget extends WidgetType {
+  eq() {
+    return true;
+  }
+
+  toDOM(view: EditorView) {
+    const span = view.dom.ownerDocument.createElement("span");
+    span.className = "md-bullet";
+    span.textContent = "•";
+    span.setAttribute("aria-hidden", "true");
+
+    return span;
+  }
+}
+
 class RenderedMarkdown extends WidgetType {
   readonly source: string;
   readonly block: boolean;
@@ -145,17 +160,38 @@ function decorate(view: EditorView): DecorationSet {
 
         if (marks[name])
           ranges.push(Decoration.mark({ class: "md-" + marks[name] }).range(from, to));
-        if (name === "QuoteMark" || name === "ListMark")
+        if (name === "QuoteMark")
           ranges.push(Decoration.mark({ class: "md-marker" }).range(from, to));
 
+        if (name === "ListMark") {
+          const text = state.sliceDoc(from, to);
+          const isBullet = text === "-" || text === "*" || text === "+";
+          if (isBullet && !isActive(state, from, to)) {
+            ranges.push(Decoration.replace({ widget: new BulletWidget() }).range(from, to));
+          } else {
+            ranges.push(Decoration.mark({ class: "md-marker" }).range(from, to));
+          }
+        }
+
         if (name === "Blockquote" || name === "FencedCode" || name === "CodeBlock") {
-          const className = name === "Blockquote" ? "md-quote" : "md-code-block";
+          const isQuote = name === "Blockquote";
+          const firstLine = state.doc.lineAt(from).number;
+          const lastLine = state.doc.lineAt(Math.max(from, to - 1)).number;
 
           for (
             let line = state.doc.lineAt(Math.max(from, visible.from));
             line.from < to && line.from <= visible.to;
             line = state.doc.line(line.number + 1)
           ) {
+            const className = isQuote
+              ? "md-quote"
+              : [
+                  "md-code-block",
+                  line.number === firstLine ? "md-code-first" : "",
+                  line.number === lastLine ? "md-code-last" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
             ranges.push(Decoration.line({ class: className }).range(line.from));
             if (line.number === state.doc.lines) break;
           }
