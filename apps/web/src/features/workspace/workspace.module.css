@@ -1304,9 +1304,7 @@
 
 .doc-caption-title-muted {
   display: block;
-  width: 100%;
-  padding-inline: 2px;
-  text-align: left;
+  text-align: center;
   font-size: 13px;
   font-weight: 500;
   color: var(--color-muted);
