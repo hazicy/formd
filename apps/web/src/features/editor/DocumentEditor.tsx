@@ -27,7 +27,8 @@ export function DocumentEditor({
   editor,
   documentId,
   doc,
-  folderBreadcrumb,
+  folderTrail,
+  onSelectFolder,
   user,
   loading,
   busy,
@@ -43,7 +44,8 @@ export function DocumentEditor({
   editor: ReturnType<typeof useDocumentEditor>;
   documentId: string;
   doc: DocumentMeta | undefined;
-  folderBreadcrumb: string | null;
+  folderTrail: Array<{ id: string; name: string }>;
+  onSelectFolder: (folderId: string) => void;
   user: PresenceUser;
   loading: boolean;
   busy: boolean;
@@ -101,7 +103,7 @@ export function DocumentEditor({
   return (
     <>
       <header className={styles.topbar}>
-        <div className={styles.breadcrumb}>
+        <nav className={styles.breadcrumb} aria-label="文档路径">
           <Button
             className={styles['mobile-menu']}
             aria-label="打开侧栏"
@@ -109,14 +111,30 @@ export function DocumentEditor({
           >
             <Menu size={18} />
           </Button>
-          <Button onClick={onCloseDocument}>文档库</Button>
-          {folderBreadcrumb !== null && (
-            <>
-              <ChevronRight size={13} />
-              <strong>{folderBreadcrumb}</strong>
-            </>
+          <Button className={styles['breadcrumb-item']} onClick={onCloseDocument}>
+            文档库
+          </Button>
+          {folderTrail.map((folder) => (
+            <span key={folder.id} className={styles['breadcrumb-segment']}>
+              <ChevronRight size={13} className={styles['breadcrumb-sep']} aria-hidden="true" />
+              <Button
+                className={styles['breadcrumb-item']}
+                title={folder.name}
+                onClick={() => onSelectFolder(folder.id)}
+              >
+                {folder.name}
+              </Button>
+            </span>
+          ))}
+          {doc?.title && (
+            <span className={styles['breadcrumb-segment']}>
+              <ChevronRight size={13} className={styles['breadcrumb-sep']} aria-hidden="true" />
+              <strong className={styles['breadcrumb-current']} title={doc.title}>
+                {doc.title}
+              </strong>
+            </span>
           )}
-        </div>
+        </nav>
         <div className={styles.actions}>
           {doc && documentSession && (
             <PresencePanel

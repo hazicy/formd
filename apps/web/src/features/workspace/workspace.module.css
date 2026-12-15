@@ -278,13 +278,42 @@
 .breadcrumb {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 2px;
   font-size: var(--text-sm);
   color: var(--color-muted);
   min-width: 0;
 }
+.breadcrumb-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.breadcrumb-item {
+  min-height: 28px;
+  max-width: 160px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-weight: 450;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  justify-content: flex-start;
+}
+.breadcrumb-item:not(:disabled, [data-disabled]):hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+.breadcrumb-sep {
+  color: var(--color-meta);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+.breadcrumb-current,
 .breadcrumb strong {
-  color: var(--color-secondary);
+  padding: 4px 6px;
+  color: var(--color-text);
   font-weight: 500;
   overflow: hidden;
   white-space: nowrap;
@@ -888,7 +917,8 @@
   }
 
   .breadcrumb > button:not(.mobile-menu),
-  .breadcrumb > svg {
+  .breadcrumb-segment:not(:last-child),
+  .breadcrumb-sep {
     display: none;
   }
 
@@ -1046,7 +1076,7 @@
 .doc-card {
   position: relative;
   height: 266px;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(180deg, #e5e4df 0%, #edede8 52%, #f3f2ee 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 55%),
@@ -1065,7 +1095,7 @@
   left: 20px;
   right: 20px;
   height: 180px;
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: rgb(255 255 255 / 68%);
   box-shadow:
     0 0 0 0.5px rgb(28 28 30 / 6%),
@@ -1091,7 +1121,7 @@
   left: 12px;
   right: 12px;
   bottom: 24px;
-  border-radius: 11px 11px 4px 4px;
+  border-radius: var(--radius-sm) var(--radius-sm) 4px 4px;
   background: linear-gradient(180deg, #ffffff 0%, #fdfdfc 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 95%),
@@ -1142,7 +1172,7 @@
   gap: 3px;
   min-height: 86px;
   padding: 20px 16px 14px;
-  border-radius: 14px 14px 18px 18px;
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-lg) var(--radius-lg);
   background: linear-gradient(
     180deg,
     rgb(252 252 250 / 72%) 0%,
@@ -1440,7 +1470,7 @@
   gap: 10px;
   height: 266px;
   padding: 16px;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   border: 1px dashed rgb(28 28 30 / 14%);
   background: rgb(255 255 255 / 45%);
   color: var(--color-muted);

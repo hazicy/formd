@@ -191,15 +191,33 @@ export function Workspace() {
             editor={editor}
             documentId={documentId}
             doc={selectedDocument}
-            folderBreadcrumb={
-              selectedDocument?.folderId ? library.folderPath(selectedDocument.folderId) : null
-            }
+            folderTrail={(() => {
+              const trail: Array<{ id: string; name: string }> = [];
+              const byId = new Map(library.folders.map((folder) => [folder.id, folder]));
+              const seen = new Set<string>();
+              let currentId = selectedDocument?.folderId ?? null;
+              while (currentId && !seen.has(currentId)) {
+                seen.add(currentId);
+                const folder = byId.get(currentId);
+                if (!folder) break;
+                trail.unshift({ id: folder.id, name: folder.name });
+                currentId = folder.parentId ?? null;
+              }
+              return trail;
+            })()}
+            onSelectFolder={(id) => {
+              library.chooseFolder(id);
+              openDocument("");
+            }}
             user={user}
             loading={library.loading}
             busy={library.busy}
             onUserChange={updateProfile}
             onOpenSidebar={openSidebar}
-            onCloseDocument={() => openDocument("")}
+            onCloseDocument={() => {
+              library.chooseFolder(null);
+              openDocument("");
+            }}
             onCreateDocument={library.createDocument}
             onDocumentUpdated={library.updateDocument}
             notify={setToast}
