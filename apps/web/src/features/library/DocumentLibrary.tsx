@@ -3,10 +3,11 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button, Input } from "../../ui";
 import { islandSpring } from "../../ui/motion";
-import { type DocumentMeta, type DocumentSearchHit } from "@formd/shared";
+import { type DocumentMeta, type DocumentSearchHit, type Folder } from "@formd/shared";
 import {
   Clock,
   FileText,
+  FolderClosed,
   LayoutGrid,
   List,
   PanelLeft,
@@ -231,6 +232,7 @@ function LibraryToolbar({
 
 function DocumentCollection({
   docs,
+  folders,
   searchHits,
   searching,
   view,
@@ -243,6 +245,7 @@ function DocumentCollection({
   recent,
   folderPath,
   onOpen,
+  onChooseFolder,
   onCreate,
   onPin,
   onFavorite,
@@ -250,6 +253,7 @@ function DocumentCollection({
   onDownload,
 }: {
   docs: DocumentMeta[];
+  folders: Folder[];
   searchHits: DocumentSearchHit[] | null;
   searching: boolean;
   view: DocumentView;
@@ -262,10 +266,11 @@ function DocumentCollection({
   recent: string[];
   folderPath: (id: string) => string;
   onOpen: (id: string) => void;
+  onChooseFolder: (id: string) => void;
   onCreate: () => void;
   onPin: (id: string) => void;
   onFavorite: (id: string) => void;
-  onManage: (doc: DocumentMeta, command: EntryCommand) => void;
+  onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
 }) {
   const recentOrder = new Map(recent.map((id, index) => [id, index]));
@@ -302,11 +307,76 @@ function DocumentCollection({
   }
 
   if (layout === "grid") {
+    const showFolders = !normalizedQuery && view === "all";
+    const childFolders = showFolders
+      ? folders.filter((folder) => (folder.parentId ?? null) === folderId)
+      : [];
     const showSplit = !normalizedQuery && view === "all" && !folderId;
     const pinnedDocs = showSplit ? visibleDocuments.filter((doc) => doc.isPinned) : [];
     const regularDocs = showSplit
       ? visibleDocuments.filter((doc) => !doc.isPinned)
       : visibleDocuments;
+
+    const renderFolderCard = (folder: Folder) => {
+      const folderDocs = docs
+        .filter((doc) => doc.folderId === folder.id)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const subFolderCount = folders.filter((item) => item.parentId === folder.id).length;
+      const totalItems = folderDocs.length + subFolderCount;
+      const leadDoc = folderDocs[0];
+
+      return (
+        <m.article
+          key={folder.id}
+          className={styles["doc-card"]}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.985 }}
+          transition={islandSpring}
+          onClick={(event) => {
+            if (!(event.target as HTMLElement).closest("button")) onChooseFolder(folder.id);
+          }}
+        >
+          <div className={styles["doc-card-actions"]}>
+            <EntryMenu
+              name={folder.name}
+              busy={busy}
+              onManage={(command) => onManage(folder, command)}
+            />
+          </div>
+          <div className={styles["doc-paper"]}>
+            <div className={styles["doc-paper-content"]} aria-hidden="true">
+              {leadDoc ? (
+                <>
+                  <div className={styles["doc-paper-title"]}>{leadDoc.title}</div>
+                  {leadDoc.excerpt ? (
+                    <div className={styles["doc-card-preview"]}>
+                      <Markdown remarkPlugins={[remarkGfm]}>{leadDoc.excerpt}</Markdown>
+                    </div>
+                  ) : (
+                    <p className={styles["doc-card-empty"]}>空白文档</p>
+                  )}
+                </>
+              ) : (
+                <p className={styles["doc-card-empty"]}>空文件夹</p>
+              )}
+            </div>
+          </div>
+          <div className={styles["doc-caption"]}>
+            <button
+              type="button"
+              className={styles["doc-caption-title"]}
+              onClick={() => onChooseFolder(folder.id)}
+            >
+              {folder.name}
+            </button>
+            <div className={styles["doc-caption-meta"]}>
+              <FolderClosed size={11} aria-hidden="true" />
+              <span>{totalItems} 项</span>
+            </div>
+          </div>
+        </m.article>
+      );
+    };
 
     const renderCard = (entry: DocumentMeta) => (
       <m.article
@@ -387,8 +457,14 @@ function DocumentCollection({
 
     return (
       <section className={styles["library-results"]} aria-label="工作空间文档">
-        {visibleDocuments.length ? (
+        {visibleDocuments.length || childFolders.length ? (
           <div className={styles["library-sections"]}>
+            {childFolders.length > 0 && (
+              <div className={styles["library-section"]}>
+                <h2 className={styles["library-section-title"]}>文件夹</h2>
+                <div className={styles["doc-grid"]}>{childFolders.map(renderFolderCard)}</div>
+              </div>
+            )}
             {pinnedDocs.length > 0 && (
               <div className={styles["library-section"]}>
                 <h2 className={styles["library-section-title"]}>置顶</h2>
@@ -396,7 +472,9 @@ function DocumentCollection({
               </div>
             )}
             <div className={styles["library-section"]}>
-              {pinnedDocs.length > 0 && <h2 className={styles["library-section-title"]}>全部</h2>}
+              {(pinnedDocs.length > 0 || childFolders.length > 0) && (
+                <h2 className={styles["library-section-title"]}>文档</h2>
+              )}
               <div className={styles["doc-grid"]}>
                 {regularDocs.map(renderCard)}
                 {!normalizedQuery && view === "all" && (
@@ -631,6 +709,7 @@ export function DocumentLibrary({
       {children}
       <DocumentCollection
         docs={library.docs}
+        folders={library.folders}
         searchHits={searchHits}
         searching={searching}
         query={query}
@@ -643,6 +722,7 @@ export function DocumentLibrary({
         recent={library.recent}
         folderPath={library.folderPath}
         onOpen={onOpenDocument}
+        onChooseFolder={library.chooseFolder}
         onCreate={library.createDocument}
         onPin={library.togglePin}
         onFavorite={library.toggleFavorite}

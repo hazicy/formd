@@ -1,15 +1,27 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { type PresenceUser } from "@formd/shared";
-import { KeyRound, LogOut, RotateCcw, Server, User, X } from "lucide-react";
+import {
+  KeyRound,
+  LogOut,
+  Monitor,
+  Moon,
+  RotateCcw,
+  Server,
+  Sun,
+  SunMoon,
+  User,
+  X,
+} from "lucide-react";
 import { m } from "motion/react";
 import { type FormEvent, useState } from "react";
 import { normalizeServerUrl } from "@formd/shared";
 import { formatBackendHost, useBackend } from "../../lib/backend";
+import { type ThemePreference, useTheme } from "../../lib/theme";
 import { Button, Input } from "../../ui";
 import { islandSpring } from "../../ui/motion";
 import styles from "./settings.module.css";
 
-type SettingsTab = "profile" | "server" | "tokens";
+type SettingsTab = "profile" | "appearance" | "server" | "tokens";
 
 const avatarColors = [
   "#007aff",
@@ -24,9 +36,21 @@ const avatarColors = [
 
 const tabMeta: Record<SettingsTab, { label: string; icon: typeof User }> = {
   profile: { label: "个人资料", icon: User },
+  appearance: { label: "外观", icon: SunMoon },
   server: { label: "服务器", icon: Server },
   tokens: { label: "Agent 与 MCP", icon: KeyRound },
 };
+
+const themeOptions: Array<{
+  value: ThemePreference;
+  label: string;
+  hint: string;
+  icon: typeof Sun;
+}> = [
+  { value: "system", label: "跟随系统", hint: "自动匹配设备外观", icon: Monitor },
+  { value: "light", label: "浅色", hint: "暖白纸张质感", icon: Sun },
+  { value: "dark", label: "深色", hint: "深夜炭黑质感", icon: Moon },
+];
 
 export function SettingsDialog({
   user,
@@ -42,6 +66,7 @@ export function SettingsDialog({
   notify: (message: string) => void;
 }) {
   const { url, defaultUrl, save, authClient } = useBackend();
+  const { preference: theme, setPreference: setTheme } = useTheme();
   const [tab, setTab] = useState<SettingsTab>("profile");
   const [name, setName] = useState(user.name);
   const [color, setColor] = useState(user.color);
@@ -132,6 +157,33 @@ export function SettingsDialog({
               </header>
 
               <div className={styles.body}>
+                {tab === "appearance" && (
+                  <div className={styles.field}>
+                    <span className={styles.fieldLabel}>主题模式</span>
+                    <div className={styles.themeGrid} role="radiogroup" aria-label="选择主题模式">
+                      {themeOptions.map((option) => {
+                        const Icon = option.icon;
+                        const active = theme === option.value;
+
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={styles.themeCard}
+                            onClick={() => setTheme(option.value)}
+                          >
+                            <Icon size={18} aria-hidden="true" />
+                            <strong>{option.label}</strong>
+                            <span>{option.hint}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {tab === "profile" && (
                   <>
                     <form className={styles.field} onSubmit={handleSaveProfile}>

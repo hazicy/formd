@@ -103,3 +103,67 @@
     0 18px 34px rgb(0 0 0 / 5%);
   --shadow-overlay: 0 0 0 0.5px rgb(0 0 0 / 7%), 0 10px 30px rgb(0 0 0 / 10%);
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Quiet Paper Dark Mode: warm charcoal canvas + soft elevated paper */
+  --color-canvas: #141413;
+  --color-panel: #1b1b19;
+  --color-backdrop: rgb(0 0 0 / 56%);
+  --color-surface: #1e1e1c;
+  --color-paper-tint: #191917;
+  --color-subtle: rgb(255 255 255 / 6%);
+  --color-hover: rgb(255 255 255 / 7%);
+  --color-selected: rgb(255 255 255 / 11%);
+  --color-border: rgb(255 255 255 / 10%);
+  --color-border-subtle: rgb(255 255 255 / 6.5%);
+  --color-control-border: rgb(255 255 255 / 14%);
+
+  --color-text: #ecebe7;
+  --color-secondary: #b9b8b2;
+  --color-muted: #8e8d87;
+  --color-meta: #6e6d68;
+  --color-accent: #ecebe7;
+  --color-accent-subtle: rgb(255 255 255 / 9%);
+  --color-accent-hover: #ffffff;
+  --color-on-accent: #141413;
+  --color-brand-blue: #ecebe7;
+  --color-link: #8fb4d9;
+  --color-star: #e5b23a;
+
+  --color-primary-bg: rgb(255 255 255 / 9%);
+  --color-primary-hover: rgb(255 255 255 / 15%);
+  --color-primary-text: var(--color-text);
+  --color-primary-ring: rgb(255 255 255 / 12%);
+  --color-danger: #f0656d;
+  --color-danger-surface: rgb(240 101 109 / 14%);
+  --color-danger-hover: rgb(240 101 109 / 22%);
+  --color-success: #46b568;
+  --color-warning: #e09a45;
+  --color-warning-surface: rgb(224 154 69 / 14%);
+  --color-warning-text: #f0b96e;
+
+  --surface-folder-shell: linear-gradient(180deg, #242421 0%, #1f1f1d 55%, #1c1c1a 100%);
+  --surface-paper: linear-gradient(180deg, #2b2b28 0%, #262623 100%);
+  --surface-pocket-glass: linear-gradient(
+    180deg,
+    rgb(32 32 29 / 76%) 0%,
+    rgb(27 27 25 / 92%) 58%,
+    rgb(24 24 22 / 98%) 100%
+  );
+
+  --shadow-island:
+    0 0 0 0.5px rgb(255 255 255 / 7%), 0 4px 16px rgb(0 0 0 / 32%), 0 16px 36px rgb(0 0 0 / 28%);
+  --shadow-pill:
+    inset 0 1px 0 rgb(255 255 255 / 8%), 0 2px 10px rgb(0 0 0 / 28%), 0 0 0 0.5px rgb(255 255 255 / 9%);
+  --shadow-control:
+    inset 0 1px 0 rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 28%), 0 0 0 0.5px rgb(255 255 255 / 8%);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 3px rgb(0 0 0 / 35%);
+  --shadow-paper:
+    inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 0.5px rgb(255 255 255 / 8%), 0 4px 12px rgb(0 0 0 / 30%);
+  --shadow-paper-hover:
+    inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 0 0.5px rgb(255 255 255 / 14%),
+    0 12px 26px rgb(0 0 0 / 42%);
+  --shadow-overlay: 0 0 0 0.5px rgb(255 255 255 / 10%), 0 14px 36px rgb(0 0 0 / 50%);
+}
