@@ -21,6 +21,9 @@
     margin var(--duration-normal) var(--ease-out);
 }
 .sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin-top: var(--space-1);
 }
 .sidebar-content {
@@ -149,6 +152,9 @@
   font-weight: 400;
 }
 .docs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   overflow-y: auto;
   min-height: 0;
   flex: 1;
@@ -928,6 +934,9 @@
 }
 
 .folder-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-height: 0;
 }
 
