@@ -312,41 +312,42 @@ function DocumentCollection({
       <m.article
         key={entry.id}
         className={styles["doc-card"]}
-        whileHover={{ y: -3 }}
+        whileHover={{ y: -2 }}
         whileTap={{ scale: 0.985 }}
         transition={islandSpring}
         onClick={(event) => {
           if (!(event.target as HTMLElement).closest("button")) onOpen(entry.id);
         }}
       >
+        <div className={styles["doc-card-actions"]}>
+          <Button
+            className={styles["pin-action"]}
+            aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
+            aria-pressed={entry.isPinned}
+            title={entry.isPinned ? "取消置顶" : "置顶"}
+            onClick={() => onPin(entry.id)}
+          >
+            <Pin size={13} />
+          </Button>
+          <Button
+            className={styles["favorite-action"]}
+            aria-label={`${entry.isFavorited ? "取消收藏" : "收藏"} ${entry.title}`}
+            aria-pressed={entry.isFavorited}
+            title={entry.isFavorited ? "取消收藏" : "收藏"}
+            onClick={() => onFavorite(entry.id)}
+          >
+            <Star size={13} />
+          </Button>
+          <EntryMenu
+            name={entry.title}
+            busy={busy}
+            onManage={(command) => onManage(entry, command)}
+            onDownload={() => void onDownload(entry)}
+          />
+        </div>
         <div className={styles["doc-paper"]}>
-          <div className={styles["doc-card-actions"]}>
-            <Button
-              className={styles["pin-action"]}
-              aria-label={`${entry.isPinned ? "取消置顶" : "置顶"} ${entry.title}`}
-              aria-pressed={entry.isPinned}
-              title={entry.isPinned ? "取消置顶" : "置顶"}
-              onClick={() => onPin(entry.id)}
-            >
-              <Pin size={13} />
-            </Button>
-            <Button
-              className={styles["favorite-action"]}
-              aria-label={`${entry.isFavorited ? "取消收藏" : "收藏"} ${entry.title}`}
-              aria-pressed={entry.isFavorited}
-              title={entry.isFavorited ? "取消收藏" : "收藏"}
-              onClick={() => onFavorite(entry.id)}
-            >
-              <Star size={13} />
-            </Button>
-            <EntryMenu
-              name={entry.title}
-              busy={busy}
-              onManage={(command) => onManage(entry, command)}
-              onDownload={() => void onDownload(entry)}
-            />
-          </div>
           <div className={styles["doc-paper-content"]} aria-hidden="true">
+            <div className={styles["doc-paper-title"]}>{entry.title}</div>
             {snippetById.has(entry.id) ? (
               <p className={styles["doc-card-snippet"]}>{snippetById.get(entry.id)}</p>
             ) : entry.excerpt ? (
