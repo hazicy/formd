@@ -62,6 +62,23 @@
   --color-link: #365775;
   --color-star: #d4961a;
 
+  /* Semantic interactive tokens */
+  --color-primary-bg: var(--color-accent-subtle);
+  --color-primary-hover: rgb(28 28 30 / 12%);
+  --color-primary-text: var(--color-text);
+  --color-primary-ring: rgb(28 28 30 / 10%);
+  --color-danger-hover: rgb(199 44 53 / 14%);
+
+  /* Tactile paper pocket surfaces */
+  --surface-folder-shell: linear-gradient(180deg, #e5e4df 0%, #edede8 52%, #f3f2ee 100%);
+  --surface-paper: linear-gradient(180deg, #ffffff 0%, #fdfdfc 100%);
+  --surface-pocket-glass: linear-gradient(
+    180deg,
+    rgb(252 252 250 / 72%) 0%,
+    rgb(248 247 244 / 92%) 58%,
+    rgb(246 245 241 / 97%) 100%
+  );
+
   /* Muted semantic colors */
   --color-success: #2a7e43;
   --color-warning: #9e5610;
