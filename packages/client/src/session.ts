@@ -78,8 +78,12 @@ export class DocumentSession {
 
       this.emit();
     });
-    void this.hydrateFromCache();
-    this.open();
+
+    if (this.options.persistence) {
+      void this.hydrateFromCache().finally(() => this.open());
+    } else {
+      this.open();
+    }
   }
 
   private get isConnected(): boolean {
@@ -309,7 +313,8 @@ export class DocumentSession {
         }
 
         if (message.type === "sync" || message.type === "update") {
-          Y.applyUpdate(this.doc, toByteArray(message.data), REMOTE_ORIGIN);
+          const remoteUpdate = toByteArray(message.data);
+          Y.applyUpdate(this.doc, remoteUpdate, REMOTE_ORIGIN);
 
           if (message.type === "sync") {
             if (!isDocumentRole(message.role)) {
@@ -325,7 +330,16 @@ export class DocumentSession {
               clearTimeout(this.updateTimer);
               this.updateTimer = undefined;
               this.pendingUpdates = [];
-              this.sendUpdate(socket, Y.encodeStateAsUpdate(this.doc));
+              const diff = Y.encodeStateAsUpdate(
+                this.doc,
+                Y.encodeStateVectorFromUpdate(remoteUpdate),
+              );
+
+              if (diff.byteLength > 2) {
+                this.sendUpdate(socket, diff);
+              } else {
+                this.persistenceStatus = "saved";
+              }
             }
 
             this.backoff.reset();
