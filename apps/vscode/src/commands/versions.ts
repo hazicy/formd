@@ -1,9 +1,8 @@
 import * as vscode from "vscode";
 import { markdownFilename } from "@formd/shared";
 import { documentUri } from "../documents/document-key";
-import { formatRelativeTime } from "../utils/format";
+import type { VersionTreeNode } from "../views/versions-view";
 import type { CommandContext } from "./context";
-import { choose } from "./helpers";
 
 const VERSION_SCHEME = "formd-version";
 const versionContents = new Map<string, string>();
@@ -40,11 +39,65 @@ function resolveVersionUri(uri?: vscode.Uri): vscode.Uri | undefined {
 }
 
 export function registerVersionCommands(ctx: CommandContext) {
-  const { register, client } = ctx;
+  const { register, client, versions } = ctx;
 
-  register("formd.restoreVersion", async (uri?: vscode.Uri) => {
-    const versionUri = resolveVersionUri(uri);
-    const meta = versionUri ? versionMeta.get(versionUri.toString()) : undefined;
+  register<VersionTreeNode>("formd.openVersionDiff", async (node) => {
+    if (!node) return;
+    const target = client(node.server);
+    const detail = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: vscode.l10n.t("Loading v{0}…", node.version.versionNumber),
+      },
+      () => target.versions.get(node.documentId, node.version.id),
+    );
+    const filename = markdownFilename(node.title);
+    const versionUri = vscode.Uri.from({
+      scheme: VERSION_SCHEME,
+      path: `/v${detail.versionNumber}-${filename}`,
+      query: `id=${encodeURIComponent(node.documentId)}`,
+    });
+    versionContents.set(versionUri.toString(), detail.content);
+    versionMeta.set(versionUri.toString(), {
+      server: target.baseUrl,
+      documentId: node.documentId,
+      versionId: detail.id,
+      versionNumber: detail.versionNumber,
+      title: node.title,
+    });
+    const liveUri = documentUri({ server: target.baseUrl, documentId: node.documentId }, filename);
+    await vscode.commands.executeCommand(
+      "vscode.diff",
+      versionUri,
+      liveUri,
+      `${node.title} (v${detail.versionNumber} ↔ Current)`,
+    );
+  });
+
+  register<vscode.Uri | VersionTreeNode>("formd.restoreVersion", async (arg) => {
+    let meta:
+      | {
+          server: string;
+          documentId: string;
+          versionId: string;
+          versionNumber: number;
+          title: string;
+        }
+      | undefined;
+
+    if (arg && !(arg instanceof vscode.Uri) && "version" in arg) {
+      meta = {
+        server: arg.server,
+        documentId: arg.documentId,
+        versionId: arg.version.id,
+        versionNumber: arg.version.versionNumber,
+        title: arg.title,
+      };
+    } else {
+      const versionUri = resolveVersionUri(arg instanceof vscode.Uri ? arg : undefined);
+      meta = versionUri ? versionMeta.get(versionUri.toString()) : undefined;
+    }
+
     if (!meta) return;
     const restoreLabel = vscode.l10n.t("Restore v{0}", meta.versionNumber);
     const choice = await vscode.window.showWarningMessage(
@@ -60,98 +113,27 @@ export function registerVersionCommands(ctx: CommandContext) {
       },
       () => client(meta.server).versions.restore(meta.documentId, meta.versionId),
     );
+    void versions.refresh();
     void vscode.window.showInformationMessage(
       vscode.l10n.t("Restored to v{0}.", meta.versionNumber),
     );
   });
 
-  register("formd.createVersion", async (doc) => {
-    const target = client();
-    const selected = await choose(ctx, doc, target);
-    if (!selected) return;
-    const label = await vscode.window.showInputBox({
-      title: vscode.l10n.t("Save Version Snapshot"),
-      prompt: vscode.l10n.t("Optional label for this version"),
-    });
-    if (label === undefined) return;
-    const created = await vscode.window.withProgress(
-      {
-        location: vscode.ProgressLocation.Window,
-        title: vscode.l10n.t("Saving version snapshot…"),
-      },
-      () => target.versions.create(selected.id, label.trim() || undefined),
-    );
-    void vscode.window.showInformationMessage(
-      vscode.l10n.t("Saved version v{0}.", created.versionNumber),
-    );
-  });
-
   register("formd.versionHistory", async (doc) => {
-    const target = client();
-    const selected = await choose(ctx, doc, target);
-    if (!selected) return;
-
-    const versions = await vscode.window.withProgress(
-      {
-        location: vscode.ProgressLocation.Window,
-        title: vscode.l10n.t("Loading version history…"),
-      },
-      () => target.versions.list(selected.id),
-    );
-
-    if (!versions.length) {
-      const saveLabel = vscode.l10n.t("Save Version Snapshot");
-      const action = await vscode.window.showInformationMessage(
-        vscode.l10n.t("No version history yet."),
-        saveLabel,
-      );
-
-      if (action === saveLabel) {
-        await vscode.commands.executeCommand("formd.createVersion", selected);
-      }
+    if (doc) {
+      await versions.focus({
+        server: client().baseUrl,
+        documentId: doc.id,
+        title: doc.title,
+      });
 
       return;
     }
 
-    const picked = await vscode.window.showQuickPick(
-      versions.map((v) => ({
-        label: `v${v.versionNumber}${v.label ? ` — ${v.label}` : ""}`,
-        description: `${v.createdByName ? `${v.createdByName} · ` : ""}${formatRelativeTime(v.createdAt)}`,
-        version: v,
-      })),
-      {
-        title: vscode.l10n.t("Version History: {0}", selected.title),
-        placeHolder: vscode.l10n.t("Select a version to compare with current"),
-      },
-    );
+    await versions.focus();
+  });
 
-    if (!picked) return;
-    const detail = await vscode.window.withProgress(
-      {
-        location: vscode.ProgressLocation.Window,
-        title: vscode.l10n.t("Loading v{0}…", picked.version.versionNumber),
-      },
-      () => target.versions.get(selected.id, picked.version.id),
-    );
-    const filename = markdownFilename(selected.title);
-    const versionUri = vscode.Uri.from({
-      scheme: VERSION_SCHEME,
-      path: `/${selected.id}/v${detail.versionNumber}-${filename}`,
-    });
-    versionContents.set(versionUri.toString(), detail.content);
-    versionMeta.set(versionUri.toString(), {
-      server: target.baseUrl,
-      documentId: selected.id,
-      versionId: detail.id,
-      versionNumber: detail.versionNumber,
-      title: selected.title,
-    });
-    const liveUri = documentUri({ server: target.baseUrl, documentId: selected.id }, filename);
-    await vscode.commands.executeCommand(
-      "vscode.diff",
-      versionUri,
-      liveUri,
-      `${selected.title} (v${detail.versionNumber} ↔ Current)`,
-    );
+  register("formd.refreshVersions", async () => {
+    await versions.refresh();
   });
 }

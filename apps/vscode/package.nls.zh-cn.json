@@ -65,11 +65,17 @@
   "formd.shareDocument": "分享文档",
   "formd.shareDocument.short": "分享...",
   "formd.versionHistory": "版本历史",
-  "formd.createVersion": "保存版本快照",
   "formd.restoreVersion": "恢复此版本",
+  "formd.refreshVersions": "刷新时间线",
+  "formd.openVersionDiff": "与当前版本对比",
+  "view.versions": "时间线",
+  "view.versions.context": "Formd 时间线",
   "welcome.documents.unauthenticated": "请先登录 Formd 以浏览和编辑协作文档。\n[登录 Formd](command:formd.signIn)\n或先[配置服务器](command:formd.configureServer)。",
   "welcome.documents.empty": "还没有协作文档。\n[新建文档](command:formd.createDocument)\n或先创建一个[新建文件夹](command:formd.createFolder)来整理文档库。",
   "welcome.documents.disconnected": "无法连接到 Formd 服务器。\n[配置服务器](command:formd.configureServer)\n请启动后端或检查地址后[重试](command:formd.refreshDocuments)。",
   "welcome.favorites.empty": "收藏后的文档会集中显示在这里，方便跨文件夹快速访问。",
-  "welcome.recent.empty": "打开协作文档后，会在这里显示最近访问记录。\n[打开文档](command:formd.openDocument)"
+  "welcome.recent.empty": "打开协作文档后，会在这里显示最近访问记录。\n[打开文档](command:formd.openDocument)",
+  "welcome.versions.none": "打开一个 Formd 文档即可查看其版本时间线。",
+  "welcome.versions.empty": "还没有版本历史，编辑内容会自动保存为历史版本。",
+  "welcome.versions.error": "无法加载版本历史。\n[重试](command:formd.refreshVersions)"
 }

@@ -8,6 +8,7 @@ import type { DocumentSessions } from "../documents/session-manager";
 import type { DraftStore } from "../documents/draft-store";
 import type { PresenceController } from "../collaboration/presence";
 import type { RecentView } from "../views/recent-view";
+import type { VersionsView } from "../views/versions-view";
 
 export interface CommandContext {
   auth: VscodeAuthManager;
@@ -16,6 +17,7 @@ export interface CommandContext {
   sessions: DocumentSessions;
   tree: DocumentsView;
   recent: RecentView;
+  versions: VersionsView;
   drafts: DraftStore;
   comments: DocumentComments;
   presence: PresenceController;

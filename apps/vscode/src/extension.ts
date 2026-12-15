@@ -15,6 +15,7 @@ import { createConnectionStatus } from "./views/connection-status";
 import { DocumentsView } from "./views/documents-view";
 import { FavoritesView } from "./views/favorites-view";
 import { RecentView } from "./views/recent-view";
+import { VersionsView } from "./views/versions-view";
 
 Object.defineProperty(globalThis, "WebSocket", {
   value: WebSocket,
@@ -113,6 +114,11 @@ export async function activate(context: vscode.ExtensionContext) {
     },
   );
   const presence = new PresenceController(() => sessions.values());
+  const versions = new VersionsView(
+    client,
+    sessions,
+    (documentId) => tree.findDocument(documentId)?.title,
+  );
   const provider = createFileSystemProvider(sessions, changes.event);
 
   context.subscriptions.push(
@@ -134,6 +140,7 @@ export async function activate(context: vscode.ExtensionContext) {
     favorites,
     presence,
     recent,
+    versions,
     comments,
     createConnectionStatus(sessions),
     createVersionContentProvider(),
@@ -189,6 +196,7 @@ export async function activate(context: vscode.ExtensionContext) {
     sessions,
     tree,
     recent,
+    versions,
     drafts,
     comments,
     presence,

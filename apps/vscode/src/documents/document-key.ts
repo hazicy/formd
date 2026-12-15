@@ -14,17 +14,18 @@ export function documentUri(key: DocumentKey, filename: string) {
   return vscode.Uri.from({
     scheme: "formd",
     authority: Buffer.from(key.server).toString("hex"),
-    path: `/${key.documentId}/${filename}`,
+    path: `/${filename}`,
+    query: `id=${encodeURIComponent(key.documentId)}`,
   });
 }
 
 export function keyFromUri(uri: vscode.Uri): DocumentKey | undefined {
-  const [, documentId] = uri.path.split("/");
+  const documentId = new URLSearchParams(uri.query).get("id") ?? "";
   const server = Buffer.from(uri.authority, "hex").toString();
 
   if (
     uri.scheme !== "formd" ||
-    !isDocumentId(documentId ?? "") ||
+    !isDocumentId(documentId) ||
     Buffer.from(server).toString("hex") !== uri.authority ||
     !/^https?:\/\//.test(server)
   ) {

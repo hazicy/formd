@@ -116,6 +116,18 @@
         "icon": "$(sync)"
       },
       {
+        "command": "formd.refreshVersions",
+        "title": "%formd.refreshVersions%",
+        "category": "Formd",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "formd.openVersionDiff",
+        "title": "%formd.openVersionDiff%",
+        "category": "Formd",
+        "icon": "$(diff)"
+      },
+      {
         "command": "formd.togglePin",
         "title": "%formd.togglePin%",
         "category": "Formd",
@@ -167,12 +179,6 @@
         "title": "%formd.versionHistory%",
         "category": "Formd",
         "icon": "$(history)"
-      },
-      {
-        "command": "formd.createVersion",
-        "title": "%formd.createVersion%",
-        "category": "Formd",
-        "icon": "$(save)"
       },
       {
         "command": "formd.restoreVersion",
@@ -383,6 +389,11 @@
           "id": "formd.recent",
           "name": "%view.recent%",
           "contextualTitle": "%view.recent.context%"
+        },
+        {
+          "id": "formd.versions",
+          "name": "%view.versions%",
+          "contextualTitle": "%view.versions.context%"
         }
       ]
     },
@@ -411,6 +422,21 @@
         "view": "formd.recent",
         "contents": "%welcome.recent.empty%",
         "when": "!formd.hasRecent"
+      },
+      {
+        "view": "formd.versions",
+        "contents": "%welcome.versions.none%",
+        "when": "formd.versionsState == 'none'"
+      },
+      {
+        "view": "formd.versions",
+        "contents": "%welcome.versions.empty%",
+        "when": "formd.versionsState == 'empty'"
+      },
+      {
+        "view": "formd.versions",
+        "contents": "%welcome.versions.error%",
+        "when": "formd.versionsState == 'error'"
       }
     ],
     "menus": {
@@ -527,9 +553,24 @@
           "command": "formd.clearRecent",
           "when": "view == formd.recent",
           "group": "navigation"
+        },
+        {
+          "command": "formd.refreshVersions",
+          "when": "view == formd.versions && formd.versionsState != 'none'",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
+        {
+          "command": "formd.restoreVersion",
+          "when": "view == formd.versions && viewItem == formd-version",
+          "group": "inline@1"
+        },
+        {
+          "command": "formd.restoreVersion",
+          "when": "view == formd.versions && viewItem == formd-version",
+          "group": "1_actions@1"
+        },
         {
           "command": "formd.createDocumentInFolder",
           "when": "view == formd.documents && viewItem == formdFolder",
@@ -584,16 +625,6 @@
           "command": "formd.unfavoriteDocument",
           "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument.*:favorited/",
           "group": "2_mark@2"
-        },
-        {
-          "command": "formd.versionHistory",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "3_version@1"
-        },
-        {
-          "command": "formd.createVersion",
-          "when": "(view == formd.documents || view == formd.favorites || view == formd.recent) && viewItem =~ /^formdDocument/",
-          "group": "3_version@2"
         },
         {
           "command": "formd.renameDocument",
@@ -659,10 +690,6 @@
         },
         {
           "command": "formd.versionHistory",
-          "when": "resourceScheme == formd"
-        },
-        {
-          "command": "formd.createVersion",
           "when": "resourceScheme == formd"
         },
         {
@@ -744,6 +771,14 @@
         {
           "command": "formd.restoreVersion",
           "when": "resourceScheme == formd-version"
+        },
+        {
+          "command": "formd.openVersionDiff",
+          "when": "false"
+        },
+        {
+          "command": "formd.refreshVersions",
+          "when": "false"
         },
         {
           "command": "formd.jumpToMember",

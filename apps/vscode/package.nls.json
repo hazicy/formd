@@ -65,11 +65,17 @@
   "formd.shareDocument": "Share Document",
   "formd.shareDocument.short": "Share...",
   "formd.versionHistory": "Version History",
-  "formd.createVersion": "Save Version Snapshot",
   "formd.restoreVersion": "Restore This Version",
+  "formd.refreshVersions": "Refresh Timeline",
+  "formd.openVersionDiff": "Compare with Current",
+  "view.versions": "Timeline",
+  "view.versions.context": "Formd Timeline",
   "welcome.documents.unauthenticated": "Sign in to Formd to browse and edit your collaborative documents.\n[Sign In](command:formd.signIn)\nOr [Configure Server](command:formd.configureServer) first.",
   "welcome.documents.empty": "No collaborative documents yet.\n[New Document](command:formd.createDocument)\nOr create a [New Folder](command:formd.createFolder) to organize your library.",
   "welcome.documents.disconnected": "Could not connect to the Formd server.\n[Configure Server](command:formd.configureServer)\nStart the backend or check your URL, then [Retry](command:formd.refreshDocuments).",
   "welcome.favorites.empty": "Favorite documents will appear here for quick access across folders.",
-  "welcome.recent.empty": "Recently opened collaborative documents will appear here.\n[Open Document](command:formd.openDocument)"
+  "welcome.recent.empty": "Recently opened collaborative documents will appear here.\n[Open Document](command:formd.openDocument)",
+  "welcome.versions.none": "Open a Formd document to view its version timeline.",
+  "welcome.versions.empty": "No version history yet. Changes are saved automatically.",
+  "welcome.versions.error": "Could not load version history.\n[Retry](command:formd.refreshVersions)"
 }

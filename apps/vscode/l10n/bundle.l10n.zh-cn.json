@@ -198,5 +198,6 @@
   "Reconnect Now": "立即重连",
   "Reconnect to the collaboration server immediately": "立即重新连接到协作服务器",
   "$(lock) Formd Read-Only": "$(lock) Formd 只读",
-  "You have read-only access to this document.": "你对该文档仅有只读权限。"
+  "You have read-only access to this document.": "你对该文档仅有只读权限。",
+  "Compare with Current": "与当前版本对比"
 }
