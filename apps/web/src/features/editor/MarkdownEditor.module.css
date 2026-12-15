@@ -20,7 +20,7 @@
 }
 .editor :global(.cm-content) {
   width: 100%;
-  max-width: var(--editor-width, min(100%, clamp(56rem, 78vw, 80rem)));
+  max-width: var(--editor-width, min(100%, clamp(50rem, 64vw, 58rem)));
   margin-inline: auto;
   padding: var(--space-4) var(--editor-inset, 16px) 5rem;
   caret-color: var(--color-text);

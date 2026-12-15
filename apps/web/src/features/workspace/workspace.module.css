@@ -266,7 +266,7 @@
   font-size: var(--text-sm);
 }
 .main {
-  --editor-width: min(100%, clamp(56rem, 78vw, 80rem));
+  --editor-width: min(100%, clamp(50rem, 64vw, 58rem));
   --editor-inset: clamp(16px, 4vw, 32px);
   container-type: inline-size;
   min-width: 0;
