@@ -9,8 +9,9 @@ import {
   ViewPlugin,
   WidgetType,
   type DecorationSet,
+  type ViewUpdate,
 } from "@codemirror/view";
-import { StateField, type EditorState, type Range } from "@codemirror/state";
+import { StateField, type EditorState, type Extension, type Range } from "@codemirror/state";
 
 const marks: Record<string, string> = {
   StrongEmphasis: "strong",
@@ -42,6 +43,89 @@ class BulletWidget extends WidgetType {
     span.setAttribute("aria-hidden", "true");
 
     return span;
+  }
+}
+
+class TaskCheckboxWidget extends WidgetType {
+  readonly checked: boolean;
+  readonly pos: number;
+
+  constructor(checked: boolean, pos: number) {
+    super();
+    this.checked = checked;
+    this.pos = pos;
+  }
+
+  eq(other: TaskCheckboxWidget) {
+    return this.checked === other.checked && this.pos === other.pos;
+  }
+
+  toDOM(view: EditorView) {
+    const button = view.dom.ownerDocument.createElement("button");
+    button.type = "button";
+    button.className = "md-task-checkbox";
+    button.setAttribute("role", "checkbox");
+    button.setAttribute("aria-checked", String(this.checked));
+    button.setAttribute("aria-label", this.checked ? "取消完成" : "标记为已完成");
+    button.textContent = this.checked ? "✓" : "";
+    button.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      if (view.state.readOnly) return;
+      view.dispatch({
+        changes: {
+          from: this.pos,
+          to: this.pos + 3,
+          insert: this.checked ? "[ ]" : "[x]",
+        },
+        userEvent: "input",
+      });
+    });
+
+    return button;
+  }
+}
+
+class CodeHeaderWidget extends WidgetType {
+  readonly lang: string;
+  readonly code: string;
+
+  constructor(lang: string, code: string) {
+    super();
+    this.lang = lang;
+    this.code = code;
+  }
+
+  eq(other: CodeHeaderWidget) {
+    return this.lang === other.lang && this.code === other.code;
+  }
+
+  toDOM(view: EditorView) {
+    const doc = view.dom.ownerDocument;
+    const bar = doc.createElement("span");
+    bar.className = "md-code-header";
+
+    const label = doc.createElement("span");
+    label.className = "md-code-lang";
+    label.textContent = this.lang || "text";
+    bar.appendChild(label);
+
+    const copyBtn = doc.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "md-code-copy";
+    copyBtn.textContent = "复制";
+    copyBtn.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void navigator.clipboard?.writeText(this.code).then(() => {
+        copyBtn.textContent = "已复制";
+        window.setTimeout(() => {
+          copyBtn.textContent = "复制";
+        }, 1400);
+      });
+    });
+    bar.appendChild(copyBtn);
+
+    return bar;
   }
 }
 
@@ -163,10 +247,28 @@ function decorate(view: EditorView): DecorationSet {
         if (name === "QuoteMark")
           ranges.push(Decoration.mark({ class: "md-marker" }).range(from, to));
 
+        if (name === "TaskMarker") {
+          const text = state.sliceDoc(from, to);
+          const checked = text === "[x]" || text === "[X]";
+          ranges.push(
+            Decoration.replace({ widget: new TaskCheckboxWidget(checked, from) }).range(from, to),
+          );
+          if (checked) {
+            const line = state.doc.lineAt(from);
+            if (to < line.to) {
+              ranges.push(Decoration.mark({ class: "md-task-done" }).range(to, line.to));
+            }
+          }
+        }
+
         if (name === "ListMark") {
+          const lineText = state.doc.lineAt(from).text;
+          const isTaskLine = /^\s*[-*+]\s+\[[ xX]\]/.test(lineText);
           const text = state.sliceDoc(from, to);
           const isBullet = text === "-" || text === "*" || text === "+";
-          if (isBullet && !isActive(state, from, to)) {
+          if (isTaskLine && !isActive(state, from, to)) {
+            ranges.push(Decoration.replace({}).range(from, Math.min(to + 1, state.doc.length)));
+          } else if (isBullet && !isActive(state, from, to)) {
             ranges.push(Decoration.replace({ widget: new BulletWidget() }).range(from, to));
           } else {
             ranges.push(Decoration.mark({ class: "md-marker" }).range(from, to));
@@ -175,8 +277,40 @@ function decorate(view: EditorView): DecorationSet {
 
         if (name === "Blockquote" || name === "FencedCode" || name === "CodeBlock") {
           const isQuote = name === "Blockquote";
-          const firstLine = state.doc.lineAt(from).number;
-          const lastLine = state.doc.lineAt(Math.max(from, to - 1)).number;
+          const firstLineObj = state.doc.lineAt(from);
+          const lastLineObj = state.doc.lineAt(Math.max(from, to - 1));
+          const firstLine = firstLineObj.number;
+          const lastLine = lastLineObj.number;
+
+          if (name === "FencedCode" && !isActive(state, firstLineObj.from, firstLineObj.to)) {
+            const langMatch = /^\s*`{3,}\s*([^\s`]*)/.exec(firstLineObj.text);
+            const lang = langMatch?.[1] ?? "";
+            const codeStart = Math.min(firstLineObj.to + 1, to);
+            const codeEnd =
+              lastLine > firstLine && /^\s*`{3,}\s*$/.test(lastLineObj.text)
+                ? Math.max(codeStart, lastLineObj.from - 1)
+                : to;
+            const codeBody = state.sliceDoc(codeStart, codeEnd);
+            ranges.push(
+              Decoration.replace({
+                widget: new CodeHeaderWidget(lang, codeBody),
+              }).range(firstLineObj.from, firstLineObj.to),
+            );
+          }
+
+          if (
+            name === "FencedCode" &&
+            lastLine > firstLine &&
+            /^\s*`{3,}\s*$/.test(lastLineObj.text) &&
+            !isActive(state, lastLineObj.from, lastLineObj.to)
+          ) {
+            ranges.push(
+              Decoration.mark({ class: "md-code-fence-muted" }).range(
+                lastLineObj.from,
+                lastLineObj.to,
+              ),
+            );
+          }
 
           for (
             let line = state.doc.lineAt(Math.max(from, visible.from));
@@ -244,7 +378,7 @@ const inlinePreview = ViewPlugin.fromClass(
       this.decorations = decorate(view);
     }
 
-    update(update: import("@codemirror/view").ViewUpdate) {
+    update(update: ViewUpdate) {
       if (
         update.docChanged ||
         update.selectionSet ||
@@ -258,4 +392,4 @@ const inlinePreview = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
-export const markdownLive = [tables, inlinePreview];
+export const livePreview: Extension = [tables, inlinePreview];
