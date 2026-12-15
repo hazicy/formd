@@ -1,8 +1,6 @@
 import { Button, Input } from "../../ui";
 import { type Folder, type DocumentMeta, type PresenceUser } from "@formd/shared";
 import {
-  ChevronDown,
-  ChevronRight,
   Clock,
   FilePlus2,
   FileText,
@@ -77,7 +75,6 @@ export function WorkspaceSidebar({
   onOpenSettings: () => void;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [libraryExpanded, setLibraryExpanded] = useState(true);
   const [focusedFolderId, setFocusedFolderId] = useState<string | null>(currentFolderId);
   const [inlineCreate, setInlineCreate] = useState<InlineCreateState>(null);
   const [query, setQuery] = useState("");
@@ -251,25 +248,14 @@ export function WorkspaceSidebar({
           )}
           {!searchingSidebar && (
             <div className={styles["section-header"]}>
-              <button
-                type="button"
-                className={styles["section-toggle"]}
-                aria-expanded={libraryExpanded}
-                onClick={() => setLibraryExpanded((expanded) => !expanded)}
-              >
-                <span>我的文档库</span>
-                {libraryExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </button>
+              <span className={styles["section-title"]}>我的文档库</span>
               <div className={styles["section-actions"]}>
                 <Button
                   className={styles["section-add"]}
                   aria-label="新建文档"
                   title="新建文档"
                   disabled={busy}
-                  onClick={() => {
-                    setLibraryExpanded(true);
-                    setInlineCreate({ type: "document", parentId: focusedFolderId });
-                  }}
+                  onClick={() => setInlineCreate({ type: "document", parentId: focusedFolderId })}
                 >
                   <FilePlus2 size={14} />
                 </Button>
@@ -278,10 +264,7 @@ export function WorkspaceSidebar({
                   aria-label="新建文件夹"
                   title="新建文件夹"
                   disabled={busy}
-                  onClick={() => {
-                    setLibraryExpanded(true);
-                    setInlineCreate({ type: "folder", parentId: focusedFolderId });
-                  }}
+                  onClick={() => setInlineCreate({ type: "folder", parentId: focusedFolderId })}
                 >
                   <FolderPlus size={14} />
                 </Button>
@@ -293,7 +276,7 @@ export function WorkspaceSidebar({
             docs={docs}
             selected={focusedFolderId}
             activeDocument={activeDocumentId}
-            hidden={searchingSidebar || !libraryExpanded}
+            hidden={searchingSidebar}
             busy={busy}
             inlineCreate={inlineCreate}
             onCommitCreate={(name) => {
@@ -311,7 +294,7 @@ export function WorkspaceSidebar({
             onOpen={onOpenDocument}
             onChoose={(id) => setFocusedFolderId(id)}
           />
-          {!searchingSidebar && libraryExpanded && !folders.length && !docs.length && (
+          {!searchingSidebar && !folders.length && !docs.length && (
             <p className={styles["sidebar-empty"]}>暂无文档</p>
           )}
         </div>
