@@ -257,8 +257,8 @@ export function WorkspaceSidebar({
                 aria-expanded={libraryExpanded}
                 onClick={() => setLibraryExpanded((expanded) => !expanded)}
               >
-                {libraryExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                 <span>我的文档库</span>
+                {libraryExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
               </button>
               <div className={styles["section-actions"]}>
                 <Button

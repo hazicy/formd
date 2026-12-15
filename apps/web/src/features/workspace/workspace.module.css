@@ -25,6 +25,8 @@
   flex-direction: column;
   gap: 2px;
   margin-top: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .sidebar-content {
   flex: 1;
@@ -112,13 +114,13 @@
   color: var(--color-meta);
   font-size: 11.5px;
   font-weight: 500;
-  padding: var(--space-4) var(--space-2) var(--space-1);
+  padding: var(--space-3) 12px var(--space-1);
 }
 .section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-4) var(--space-1) var(--space-1);
+  padding: var(--space-3) 4px var(--space-1) 6px;
 }
 .section-toggle {
   display: inline-flex;
@@ -187,16 +189,16 @@
 }
 .doc.active,
 .tree-item[aria-current] {
-  background: var(--color-selected);
+  background: var(--color-hover);
   color: var(--color-text);
-  font-weight: 500;
-  box-shadow: inset 0 0 0 1px var(--color-control-border);
+  font-weight: 550;
+  box-shadow: none;
 }
 .sidebar-create {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-control);
   color: var(--color-text);
   font-weight: 500;
