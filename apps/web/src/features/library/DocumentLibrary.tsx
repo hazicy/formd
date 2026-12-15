@@ -1,10 +1,11 @@
-import { m } from "motion/react";
+import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button, Input } from "../../ui";
 import { islandSpring } from "../../ui/motion";
 import { type DocumentMeta, type DocumentSearchHit, type Folder } from "@formd/shared";
 import {
+  ChevronLeft,
   Clock,
   FileText,
   FolderClosed,
@@ -273,6 +274,18 @@ function DocumentCollection({
   onManage: (entry: Folder | DocumentMeta, command: EntryCommand) => void;
   onDownload: (doc: DocumentMeta) => void;
 }) {
+  const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openFolderId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenFolderId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openFolderId]);
+
   const recentOrder = new Map(recent.map((id, index) => [id, index]));
   const normalizedQuery = query.trim().toLowerCase();
   const snippetById = new Map<string, string>();
@@ -325,56 +338,64 @@ function DocumentCollection({
       const totalItems = folderDocs.length + subFolderCount;
       const leadDoc = folderDocs[0];
 
+      const isOpened = openFolderId === folder.id;
+
       return (
-        <m.article
-          key={folder.id}
-          className={styles["doc-card"]}
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.985 }}
-          transition={islandSpring}
-          onClick={(event) => {
-            if (!(event.target as HTMLElement).closest("button")) onChooseFolder(folder.id);
-          }}
-        >
-          <div className={styles["doc-card-actions"]}>
-            <EntryMenu
-              name={folder.name}
-              busy={busy}
-              onManage={(command) => onManage(folder, command)}
-            />
-          </div>
-          <div className={styles["doc-paper"]}>
-            <div className={styles["doc-paper-content"]} aria-hidden="true">
-              {leadDoc ? (
-                <>
-                  <div className={styles["doc-paper-title"]}>{leadDoc.title}</div>
-                  {leadDoc.excerpt ? (
-                    <div className={styles["doc-card-preview"]}>
-                      <Markdown remarkPlugins={[remarkGfm]}>{leadDoc.excerpt}</Markdown>
-                    </div>
-                  ) : (
-                    <p className={styles["doc-card-empty"]}>空白文档</p>
-                  )}
-                </>
-              ) : (
-                <p className={styles["doc-card-empty"]}>空文件夹</p>
-              )}
-            </div>
-          </div>
-          <div className={styles["doc-caption"]}>
-            <button
-              type="button"
-              className={styles["doc-caption-title"]}
-              onClick={() => onChooseFolder(folder.id)}
+        <div key={folder.id} className={styles["folder-slot"]}>
+          {!isOpened && (
+            <m.article
+              layoutId={`folder-shell-${folder.id}`}
+              className={styles["folder-card"]}
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.985 }}
+              transition={islandSpring}
+              onClick={(event) => {
+                if (!(event.target as HTMLElement).closest("button")) {
+                  setOpenFolderId(folder.id);
+                }
+              }}
             >
-              {folder.name}
-            </button>
-            <div className={styles["doc-caption-meta"]}>
-              <FolderClosed size={11} aria-hidden="true" />
-              <span>{totalItems} 项</span>
-            </div>
-          </div>
-        </m.article>
+              <div className={styles["doc-card-actions"]}>
+                <EntryMenu
+                  name={folder.name}
+                  busy={busy}
+                  onManage={(command) => onManage(folder, command)}
+                />
+              </div>
+              <div className={styles["doc-paper"]}>
+                <div className={styles["doc-paper-content"]} aria-hidden="true">
+                  {leadDoc ? (
+                    <>
+                      <div className={styles["doc-paper-title"]}>{leadDoc.title}</div>
+                      {leadDoc.excerpt ? (
+                        <div className={styles["doc-card-preview"]}>
+                          <Markdown remarkPlugins={[remarkGfm]}>{leadDoc.excerpt}</Markdown>
+                        </div>
+                      ) : (
+                        <p className={styles["doc-card-empty"]}>空白文档</p>
+                      )}
+                    </>
+                  ) : (
+                    <p className={styles["doc-card-empty"]}>空文件夹</p>
+                  )}
+                </div>
+              </div>
+              <div className={styles["doc-caption"]}>
+                <button
+                  type="button"
+                  className={styles["doc-caption-title"]}
+                  onClick={() => setOpenFolderId(folder.id)}
+                >
+                  {folder.name}
+                </button>
+                <div className={styles["doc-caption-meta"]}>
+                  <FolderClosed size={11} aria-hidden="true" />
+                  <span>{totalItems} 项</span>
+                </div>
+              </div>
+            </m.article>
+          )}
+        </div>
       );
     };
 
@@ -455,65 +476,216 @@ function DocumentCollection({
       </m.article>
     );
 
+    const activeModalFolder = openFolderId
+      ? folders.find((folder) => folder.id === openFolderId) ?? null
+      : null;
+    const modalSubFolders = activeModalFolder
+      ? folders.filter((folder) => folder.parentId === activeModalFolder.id)
+      : [];
+    const modalDocs = activeModalFolder
+      ? docs
+          .filter((doc) => doc.folderId === activeModalFolder.id)
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      : [];
+
     return (
-      <section className={styles["library-results"]} aria-label="工作空间文档">
-        {visibleDocuments.length || childFolders.length ? (
-          <div className={styles["library-sections"]}>
-            {childFolders.length > 0 && (
-              <div className={styles["library-section"]}>
-                <h2 className={styles["library-section-title"]}>文件夹</h2>
-                <div className={styles["doc-grid"]}>{childFolders.map(renderFolderCard)}</div>
-              </div>
-            )}
-            {pinnedDocs.length > 0 && (
-              <div className={styles["library-section"]}>
-                <h2 className={styles["library-section-title"]}>置顶</h2>
-                <div className={styles["doc-grid"]}>{pinnedDocs.map(renderCard)}</div>
-              </div>
-            )}
-            <div className={styles["library-section"]}>
-              {(pinnedDocs.length > 0 || childFolders.length > 0) && (
-                <h2 className={styles["library-section-title"]}>文档</h2>
+      <LayoutGroup>
+        <section className={styles["library-results"]} aria-label="工作空间文档">
+          {visibleDocuments.length || childFolders.length ? (
+            <div className={styles["library-sections"]}>
+              {childFolders.length > 0 && (
+                <div className={styles["library-section"]}>
+                  <h2 className={styles["library-section-title"]}>文件夹</h2>
+                  <div className={styles["doc-grid"]}>{childFolders.map(renderFolderCard)}</div>
+                </div>
               )}
-              <div className={styles["doc-grid"]}>
-                {regularDocs.map(renderCard)}
-                {!normalizedQuery && view === "all" && (
-                  <button
-                    type="button"
-                    className={styles["doc-card-new"]}
-                    disabled={busy}
-                    onClick={onCreate}
-                  >
-                    <span className={styles["doc-paper-new"]} aria-hidden="true">
-                      <Plus size={20} strokeWidth={1.5} />
-                    </span>
-                    <span className={styles["doc-caption-title-muted"]}>新建文档</span>
-                  </button>
+              {pinnedDocs.length > 0 && (
+                <div className={styles["library-section"]}>
+                  <h2 className={styles["library-section-title"]}>置顶</h2>
+                  <div className={styles["doc-grid"]}>{pinnedDocs.map(renderCard)}</div>
+                </div>
+              )}
+              <div className={styles["library-section"]}>
+                {(pinnedDocs.length > 0 || childFolders.length > 0) && (
+                  <h2 className={styles["library-section-title"]}>文档</h2>
                 )}
+                <div className={styles["doc-grid"]}>
+                  {regularDocs.map(renderCard)}
+                  {!normalizedQuery && view === "all" && (
+                    <button
+                      type="button"
+                      className={styles["doc-card-new"]}
+                      disabled={busy}
+                      onClick={onCreate}
+                    >
+                      <span className={styles["doc-paper-new"]} aria-hidden="true">
+                        <Plus size={20} strokeWidth={1.5} />
+                      </span>
+                      <span className={styles["doc-caption-title-muted"]}>新建文档</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ) : (
-          <div className={styles["library-empty"]}>
-            <span className={styles["library-empty-icon"]} aria-hidden="true">
-              <FileText size={22} />
-            </span>
-            <p>
-              {loading || searching
-                ? "正在加载文档…"
-                : normalizedQuery
-                  ? "没有匹配的文档"
-                  : documentViews[view].empty}
-            </p>
-            {!loading && !searching && !normalizedQuery && (
-              <Button className={styles.primary} disabled={busy} onClick={onCreate}>
-                <Plus size={15} />
-                新建文档
-              </Button>
+          ) : (
+            <div className={styles["library-empty"]}>
+              <span className={styles["library-empty-icon"]} aria-hidden="true">
+                <FileText size={22} />
+              </span>
+              <p>
+                {loading || searching
+                  ? "正在加载文档…"
+                  : normalizedQuery
+                    ? "没有匹配的文档"
+                    : documentViews[view].empty}
+              </p>
+              {!loading && !searching && !normalizedQuery && (
+                <Button className={styles.primary} disabled={busy} onClick={onCreate}>
+                  <Plus size={15} />
+                  新建文档
+                </Button>
+              )}
+            </div>
+          )}
+
+          <AnimatePresence>
+            {activeModalFolder && (
+              <div
+                className={styles["folder-stage-root"]}
+                role="dialog"
+                aria-modal="true"
+                aria-label={activeModalFolder.name}
+              >
+                <m.div
+                  className={styles["folder-modal-backdrop"]}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setOpenFolderId(null)}
+                />
+
+                <div className={styles["folder-fan-overlay"]}>
+                  <div className={styles["folder-fan-stage"]}>
+                    {modalSubFolders.length > 0 || modalDocs.length > 0 ? (
+                      <div className={styles["folder-fan-hand"]}>
+                        {(() => {
+                          const total = modalSubFolders.length + modalDocs.length;
+                          const mid = (total - 1) / 2;
+                          const spreadAngle = total > 7 ? 2.4 : 4.5;
+
+                          return (
+                            <>
+                              {modalSubFolders.map((sub, index) => {
+                                const offset = index - mid;
+                                const rotate = Math.max(-18, Math.min(18, offset * spreadAngle));
+                                const arcY = Math.min(36, offset * offset * 3.8);
+
+                                return (
+                                  <m.div
+                                    key={sub.id}
+                                    className={styles["folder-fan-card"]}
+                                    style={{ zIndex: index + 1 }}
+                                    initial={{ opacity: 0, y: 185, scale: 0.72, rotate: 0 }}
+                                    animate={{ opacity: 1, y: arcY, scale: 1, rotate }}
+                                    exit={{ opacity: 0, y: 185, scale: 0.72, rotate: 0 }}
+                                    whileHover={{
+                                      y: arcY - 28,
+                                      rotate: 0,
+                                      scale: 1.07,
+                                      zIndex: 60,
+                                    }}
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 330,
+                                      damping: 26,
+                                      delay: Math.min(0.06 + index * 0.045, 0.32),
+                                    }}
+                                  >
+                                    {renderFolderCard(sub)}
+                                  </m.div>
+                                );
+                              })}
+                              {modalDocs.map((entry, idx) => {
+                                const index = modalSubFolders.length + idx;
+                                const offset = index - mid;
+                                const rotate = Math.max(-18, Math.min(18, offset * spreadAngle));
+                                const arcY = Math.min(36, offset * offset * 3.8);
+
+                                return (
+                                  <m.div
+                                    key={entry.id}
+                                    className={styles["folder-fan-card"]}
+                                    style={{ zIndex: index + 1 }}
+                                    initial={{ opacity: 0, y: 185, scale: 0.72, rotate: 0 }}
+                                    animate={{ opacity: 1, y: arcY, scale: 1, rotate }}
+                                    exit={{ opacity: 0, y: 185, scale: 0.72, rotate: 0 }}
+                                    whileHover={{
+                                      y: arcY - 28,
+                                      rotate: 0,
+                                      scale: 1.07,
+                                      zIndex: 60,
+                                    }}
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 330,
+                                      damping: 26,
+                                      delay: Math.min(0.06 + index * 0.045, 0.34),
+                                    }}
+                                    onClick={() => setOpenFolderId(null)}
+                                  >
+                                    {renderCard(entry)}
+                                  </m.div>
+                                );
+                              })}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    ) : (
+                      <div className={styles["folder-fan-empty"]}>这个文件夹里还没有文档</div>
+                    )}
+                  </div>
+
+                  {/* Shared-element Folder Pocket Dock at bottom center */}
+                  <m.div
+                    layoutId={`folder-shell-${activeModalFolder.id}`}
+                    className={styles["folder-pocket-dock"]}
+                    transition={islandSpring}
+                  >
+                    <div className={styles["folder-pocket-mouth"]} aria-hidden="true" />
+                    <div className={styles["folder-pocket-front"]}>
+                      <div className={styles["folder-modal-title"]}>
+                        {activeModalFolder.parentId && (
+                          <Button
+                            className={styles["icon-action"]}
+                            aria-label="返回上级文件夹"
+                            onClick={() => setOpenFolderId(activeModalFolder.parentId)}
+                          >
+                            <ChevronLeft size={16} />
+                          </Button>
+                        )}
+                        <FolderClosed size={16} aria-hidden="true" />
+                        <h2>{activeModalFolder.name}</h2>
+                        <span className={styles["folder-modal-count"]}>
+                          {modalSubFolders.length + modalDocs.length} 项
+                        </span>
+                      </div>
+                      <Button
+                        className={styles["icon-action"]}
+                        aria-label="关闭文件夹"
+                        onClick={() => setOpenFolderId(null)}
+                      >
+                        <X size={16} />
+                      </Button>
+                    </div>
+                  </m.div>
+                </div>
+              </div>
             )}
-          </div>
-        )}
-      </section>
+          </AnimatePresence>
+        </section>
+      </LayoutGroup>
     );
   }
 
