@@ -24,7 +24,7 @@ Object.defineProperty(globalThis, "WebSocket", {
 export async function activate(context: vscode.ExtensionContext) {
   const changes = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
   const output = vscode.window.createOutputChannel("Formd");
-  const auth = new VscodeAuthManager(context.secrets);
+  const auth = new VscodeAuthManager(context.secrets, context.globalState);
   await auth.init();
   const getProfile = createProfileResolver(() => auth.getUser());
   const persistence = createVscodePersistence(context.globalStorageUri);
